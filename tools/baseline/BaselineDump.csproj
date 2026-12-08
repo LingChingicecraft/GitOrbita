@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Baseline dump tool (M0 / C2.2).
+
+    It compiles the *unmodified* upstream GitReader sources (Core + C# facade) into a
+    console app, walks the fixture repositories, and writes the golden JSON.
+
+    Prerequisite: a checkout of https://github.com/kekyo/GitReader at 079ea85.
+    Usage:
+      dotnet run --project tools/baseline -c Release -- <repoPath> <outputFile> <label> <baseDir>
+
+    Do not reference this project from the solution: it must never participate in the build.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>CS1591;CS1570;CS0659;CS8981;NU1903</NoWarn>
+    <GitReaderRoot Condition="'$(GitReaderRoot)' == ''">../../GitReader</GitReaderRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(GitReaderRoot)\GitReader.Core\**\*.cs"
+             Exclude="$(GitReaderRoot)\GitReader.Core\obj\**\*.cs;$(GitReaderRoot)\GitReader.Core\bin\**\*.cs" />
+    <Compile Include="$(GitReaderRoot)\GitReader\**\*.cs"
+             Exclude="$(GitReaderRoot)\GitReader\obj\**\*.cs;$(GitReaderRoot)\GitReader\bin\**\*.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+</Project>

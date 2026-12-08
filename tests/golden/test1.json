@@ -1,0 +1,4794 @@
+{
+  "Label": "test1",
+  "GitPath": "test1/.git",
+  "TryingPaths": [
+    "test1/.git"
+  ],
+  "RemoteUrls": {
+    "origin": "https://github.com/kekyo/CenterCLR.NamingFormatter"
+  },
+  "Head": {
+    "Name": "master",
+    "Hash": "9bb78d13405cab568d3e213130f31beda1ce21d1"
+  },
+  "Branches": [
+    {
+      "Name": "master",
+      "Hash": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "IsRemote": false
+    },
+    {
+      "Name": "origin/HEAD",
+      "Hash": "1a85b097bde6e9800a1700f702202b3f232c8bda",
+      "IsRemote": true
+    },
+    {
+      "Name": "origin/appveyor",
+      "Hash": "0a064ec9cd2199e1ecf879496b55d5e956e546ac",
+      "IsRemote": true
+    },
+    {
+      "Name": "origin/devel",
+      "Hash": "f2f51b6fe6076ca630ca66c5c9f451217762652a",
+      "IsRemote": true
+    },
+    {
+      "Name": "origin/develop",
+      "Hash": "d1e1a7d34cadde9a4cd3579a7f676180549677ca",
+      "IsRemote": true
+    },
+    {
+      "Name": "origin/expression-tree",
+      "Hash": "d449e3191e52be96c29ef47992a3bf78b0c759b1",
+      "IsRemote": true
+    },
+    {
+      "Name": "origin/master",
+      "Hash": "1a85b097bde6e9800a1700f702202b3f232c8bda",
+      "IsRemote": true
+    },
+    {
+      "Name": "origin/netcore",
+      "Hash": "f690f0e7bf703582a1fad7e6f1c2d1586390f43d",
+      "IsRemote": true
+    }
+  ],
+  "Tags": [
+    {
+      "Name": "0.9.5",
+      "Type": "Commit",
+      "ObjectHash": "63723bd7bc1321ffdd2b72c3bc743fa57455d137",
+      "TagHash": "3ef21313178355e27bd787db51ed86c190236760",
+      "Annotation": {
+        "Tagger": "Kouji Matsui <k@kekyo.net> 1454076656 +0900",
+        "Message": ""
+      }
+    },
+    {
+      "Name": "0.9.6",
+      "Type": "Commit",
+      "ObjectHash": "a7187601f4b4b9dacc3c78895397bb2911d190d6",
+      "TagHash": "907b533f97fe2a5cefb51d73d856953872efc51c",
+      "Annotation": {
+        "Tagger": "Kouji Matsui <k@kekyo.net> 1454078650 +0900",
+        "Message": ""
+      }
+    },
+    {
+      "Name": "0.9.7",
+      "Type": "Commit",
+      "ObjectHash": "819ad16b1d3b7ffa0f315dd417eb61e4b7264c53",
+      "TagHash": "6f0ea23fc9acf42ba547fa7886d1a57f7724c24e",
+      "Annotation": {
+        "Tagger": "Kouji Matsui <k@kekyo.net> 1454153293 +0900",
+        "Message": ""
+      }
+    },
+    {
+      "Name": "1.0.0",
+      "Type": "Commit",
+      "ObjectHash": "3b0431e8764dbb627a44aeaca55bd41336c3b4a7",
+      "TagHash": "f64b3080ed198060dc4878d86085111b49e36df8",
+      "Annotation": {
+        "Tagger": "Kouji Matsui <k@kekyo.net> 1454333532 +0900",
+        "Message": ""
+      }
+    },
+    {
+      "Name": "1.1.0",
+      "Type": "Commit",
+      "ObjectHash": "d53bc0fa81fc8b2a4cd57d7e327a115ff338bb0c",
+      "TagHash": "f690a87062ac0f833e7c250db8ba30ccbc130f15",
+      "Annotation": {
+        "Tagger": "Kouji Matsui <k@kekyo.net> 1456116286 +0900",
+        "Message": ""
+      }
+    },
+    {
+      "Name": "1.1.1",
+      "Type": "Commit",
+      "ObjectHash": "6961a50ef3ad4e43ed9774daffd8457d32cf5e75",
+      "TagHash": "8641a1e6608d72aec10bedf62b937d585f6d746a",
+      "Annotation": {
+        "Tagger": "Kouji Matsui <k@kekyo.net> 1456194114 +0900",
+        "Message": ""
+      }
+    },
+    {
+      "Name": "2.0.0",
+      "Type": "Commit",
+      "ObjectHash": "f64de5e3ad34528757207109e68f626bf8cc1a31",
+      "TagHash": null,
+      "Annotation": null
+    },
+    {
+      "Name": "2.0.12",
+      "Type": "Commit",
+      "ObjectHash": "d852c9b28e21cfd6d32fda05bc316528c6805ce7",
+      "TagHash": null,
+      "Annotation": null
+    },
+    {
+      "Name": "2.0.15",
+      "Type": "Commit",
+      "ObjectHash": "828bfa5f9794d78ebc58af03500e8bfeed8f8dda",
+      "TagHash": null,
+      "Annotation": null
+    },
+    {
+      "Name": "2.0.16",
+      "Type": "Commit",
+      "ObjectHash": "001ea63de0c2967a898a0ef96caff6ee8f7c6b52",
+      "TagHash": null,
+      "Annotation": null
+    },
+    {
+      "Name": "2.0.17",
+      "Type": "Commit",
+      "ObjectHash": "0fad4e52989d259eea5c68afc74516b5b8358bc7",
+      "TagHash": null,
+      "Annotation": null
+    },
+    {
+      "Name": "2.0.18",
+      "Type": "Commit",
+      "ObjectHash": "1205dc34ce48bda28fc543daaf9525a9bb6e6d10",
+      "TagHash": null,
+      "Annotation": null
+    },
+    {
+      "Name": "2.0.22",
+      "Type": "Commit",
+      "ObjectHash": "3195237679829c06b3ca764484b0554ccb67562a",
+      "TagHash": null,
+      "Annotation": null
+    },
+    {
+      "Name": "2.1.0",
+      "Type": "Commit",
+      "ObjectHash": "30aaea993cc0a3cb1dad2968d3e5f4d90a287e25",
+      "TagHash": null,
+      "Annotation": null
+    },
+    {
+      "Name": "2.2.0",
+      "Type": "Commit",
+      "ObjectHash": "63a8f2c84a8c1b2cf6eabd3e1bd7f1971b912a91",
+      "TagHash": null,
+      "Annotation": null
+    }
+  ],
+  "Stashes": [
+    {
+      "Hash": "01513a037003eae04bae543fd21f3f06cefd991b",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684004341 +0200",
+      "Message": "On master: Stash with custom message"
+    },
+    {
+      "Hash": "8a770120d675b4e78872475cfd69c7aba6097eae",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684004284 +0200",
+      "Message": "WIP on master: 9bb78d1 Added installation .NET 6 SDK on GitHub Actions."
+    }
+  ],
+  "Commits": [
+    {
+      "Hash": "001ea63de0c2967a898a0ef96caff6ee8f7c6b52",
+      "Parents": [
+        "828bfa5f9794d78ebc58af03500e8bfeed8f8dda"
+      ],
+      "Tree": "10635e425f5b9428e754d8ca64fa6ac18aec9004",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608251499 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608251548 +0900",
+      "Message": "Updated packing script.\n\n"
+    },
+    {
+      "Hash": "01513a037003eae04bae543fd21f3f06cefd991b",
+      "Parents": [
+        "9bb78d13405cab568d3e213130f31beda1ce21d1",
+        "42ddb17f3369d79f17789ccec29bbf7c7af148ae"
+      ],
+      "Tree": "080b77b68a1dc4f99582c88cf8bb2ca85a433e31",
+      "Author": "Julien Richard <julien.richard@ubisoft.com> 1684004341 +0200",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684004341 +0200",
+      "Message": "On master: Stash with custom message"
+    },
+    {
+      "Hash": "01c78604dc4a22a6662f8afb41c4c3bf795d2fe6",
+      "Parents": [
+        "f2f51b6fe6076ca630ca66c5c9f451217762652a"
+      ],
+      "Tree": "f1441ad99e94eecada3043f2e45fc71a16cf3765",
+      "Author": "Kouji Matsui <k@kekyo.net> 1611154848 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1611154848 +0900",
+      "Message": "Added fallback delegate features.\n\n"
+    },
+    {
+      "Hash": "0a064ec9cd2199e1ecf879496b55d5e956e546ac",
+      "Parents": [
+        "6fdf8e1dd7b7571314fa5b4f48aa75cda3498b10"
+      ],
+      "Tree": "24af17d5d3a1125c0330f23c1426fbf29a808173",
+      "Author": "Kouji Matsui <k@kekyo.net> 1456194058 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1456194058 +0900",
+      "Message": "Bit changed.\n"
+    },
+    {
+      "Hash": "0c6ebe23102e7f62636bd5053cd55dabb5eae621",
+      "Parents": [
+        "527ac45276dd0622c42d098ab48b64609422c06c"
+      ],
+      "Tree": "d705948a8c8948ed00e51ebc26a8c2bf22787fe1",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608195843 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608195843 +0900",
+      "Message": "Bit changed (WIP).\n\n"
+    },
+    {
+      "Hash": "0fad4e52989d259eea5c68afc74516b5b8358bc7",
+      "Parents": [
+        "001ea63de0c2967a898a0ef96caff6ee8f7c6b52",
+        "330c1d88245efc7c608ca6834e80c81895b85c8f"
+      ],
+      "Tree": "d42985bdb3a4046be8a1c57933d40459c127e032",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608555215 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608556672 +0900",
+      "Message": "Merge branch 'devel'\n\n"
+    },
+    {
+      "Hash": "1205dc34ce48bda28fc543daaf9525a9bb6e6d10",
+      "Parents": [
+        "0fad4e52989d259eea5c68afc74516b5b8358bc7",
+        "c8d16aa17c9684ce321f2363ad07d5b7f1906fed"
+      ],
+      "Tree": "5462bf28fdc4681762057cac7704730b1c590b38",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608784043 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608784043 +0900",
+      "Message": "Merge branch 'devel'\n\n"
+    },
+    {
+      "Hash": "181610580108195ae804f34315f798f5a19510d3",
+      "Parents": [
+        "f275f5fae17d41a08cb12cdc2c377bf769bd1731"
+      ],
+      "Tree": "5e4099e7fd7d63cb68fcb65832bddbb9ef5578fc",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608198699 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608198699 +0900",
+      "Message": "Update packing script.\n\n"
+    },
+    {
+      "Hash": "1a85b097bde6e9800a1700f702202b3f232c8bda",
+      "Parents": [
+        "63a8f2c84a8c1b2cf6eabd3e1bd7f1971b912a91"
+      ],
+      "Tree": "01a1ea8e5ea1997c90512e6187723efd6b7aac6a",
+      "Author": "Kouji Matsui <k@kekyo.net> 1682249508 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1682249508 +0900",
+      "Message": "Updated GA script.\n\n"
+    },
+    {
+      "Hash": "22e01ef154fd137fd574c0df037327fa389788a0",
+      "Parents": [
+        "001ea63de0c2967a898a0ef96caff6ee8f7c6b52"
+      ],
+      "Tree": "9a8d2671d2b549824128284971b55a9c06623c79",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608511357 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608511357 +0900",
+      "Message": "Refactored.\n\n"
+    },
+    {
+      "Hash": "24a6ae57f76c9fd077fb85e7deca5740528b4f2c",
+      "Parents": [
+        "9bb78d13405cab568d3e213130f31beda1ce21d1"
+      ],
+      "Tree": "6f5188b7bb74c18a9454cedf52c4d72bfc3741a5",
+      "Author": "Kouji Matsui <k@kekyo.net> 1682246795 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1682247572 +0900",
+      "Message": "Updated package.\n\n"
+    },
+    {
+      "Hash": "2875072f2b0e45c2447e211d09d11797e68da468",
+      "Parents": [
+        "a7187601f4b4b9dacc3c78895397bb2911d190d6"
+      ],
+      "Tree": "850cc81dd6ab8f8efc215b86614636e09d694fc8",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454079526 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454079526 +0900",
+      "Message": "Bit changed.\n"
+    },
+    {
+      "Hash": "30aaea993cc0a3cb1dad2968d3e5f4d90a287e25",
+      "Parents": [
+        "cb9b168ff973ce766d55e8697b3aea2c93ad3986"
+      ],
+      "Tree": "44e287276bd844143678a0e3c388e1db81b0366a",
+      "Author": "Kouji Matsui <k@kekyo.net> 1636552212 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1636552212 +0900",
+      "Message": "Upgraded .NET 6.0.\n\n"
+    },
+    {
+      "Hash": "3195237679829c06b3ca764484b0554ccb67562a",
+      "Parents": [
+        "01c78604dc4a22a6662f8afb41c4c3bf795d2fe6"
+      ],
+      "Tree": "561b9d988b35514a618e93a687364df476d45996",
+      "Author": "Kouji Matsui <k@kekyo.net> 1611155541 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1611155541 +0900",
+      "Message": "Update readmes.\n\n"
+    },
+    {
+      "Hash": "330c1d88245efc7c608ca6834e80c81895b85c8f",
+      "Parents": [
+        "43890563b8dae95d6bc9c9a6e5b3435b251dbeaf"
+      ],
+      "Tree": "656af3ae6e02585607d964fca437c9547e3d5191",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608555200 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608555200 +0900",
+      "Message": "Fixed lacks nullable attribute expression.\n\n"
+    },
+    {
+      "Hash": "3a8bd55cc0b5453e53777c2d841d65e4efa3a2d7",
+      "Parents": [
+        "f2aef5e90c511b0d7e262f16ceb88dd05e489cfd"
+      ],
+      "Tree": "f2097148caaa1b58e4d71562a1a9a355218ed909",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608196962 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608196962 +0900",
+      "Message": "Bit changed (WIP).\n\n"
+    },
+    {
+      "Hash": "3b0431e8764dbb627a44aeaca55bd41336c3b4a7",
+      "Parents": [
+        "819ad16b1d3b7ffa0f315dd417eb61e4b7264c53"
+      ],
+      "Tree": "be48b9c02b5b763eaebda083061a014f96c8c020",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454333523 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454333523 +0900",
+      "Message": "Omit IFormatProvider method extension attribute.\n"
+    },
+    {
+      "Hash": "42ddb17f3369d79f17789ccec29bbf7c7af148ae",
+      "Parents": [
+        "9bb78d13405cab568d3e213130f31beda1ce21d1"
+      ],
+      "Tree": "e6d9dd7ac6252f145bc13b7b7f7512a6cf933525",
+      "Author": "Julien Richard <julien.richard@ubisoft.com> 1684004341 +0200",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684004341 +0200",
+      "Message": "index on master: 9bb78d1 Added installation .NET 6 SDK on GitHub Actions.\n"
+    },
+    {
+      "Hash": "43890563b8dae95d6bc9c9a6e5b3435b251dbeaf",
+      "Parents": [
+        "9c4ed1c4a56eecbfa10e0fc83a0f10f2639c1a6c"
+      ],
+      "Tree": "ece2b66572a971f61c9731d942e7d5b1d89627e2",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608552136 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608552136 +0900",
+      "Message": "Added asynchronous overrides.\n\n"
+    },
+    {
+      "Hash": "440f99adb667cc652ecb7601cc802e563458dd86",
+      "Parents": [
+        "4b208e358d7af9f02a3607e1cac7eeda2a7352b8"
+      ],
+      "Tree": "5c1c741deb63af67a094bc46abe4ef646e2acf7d",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454914168 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454914168 +0900",
+      "Message": "Bit changed.\n"
+    },
+    {
+      "Hash": "4b208e358d7af9f02a3607e1cac7eeda2a7352b8",
+      "Parents": [
+        "964cd08750becd18e1a43927cced4698bbec6ede"
+      ],
+      "Tree": "999bf70c9f9cbb19c2fae2b6655e2e48d641086d",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454914084 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454914084 +0900",
+      "Message": "Add badge.\n"
+    },
+    {
+      "Hash": "51fd2b5f595f2e2e1c6cf64352494aae3065511c",
+      "Parents": [
+        "d852c9b28e21cfd6d32fda05bc316528c6805ce7"
+      ],
+      "Tree": "6da4484e22220dbeeb5a4a1aed05ba018e32866f",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608200213 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608200213 +0900",
+      "Message": "Updated readme.\n\n"
+    },
+    {
+      "Hash": "527ac45276dd0622c42d098ab48b64609422c06c",
+      "Parents": [
+        "8a6b3634ed7ace23972921461189e72ab9f20718"
+      ],
+      "Tree": "a1e7c5f7f334784506363db5ecbbd7357fab0215",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608195057 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608195057 +0900",
+      "Message": "Bit changed (WIP).\n\n"
+    },
+    {
+      "Hash": "5586b2b2a4b3ddf662807db84dfc2e567734b42f",
+      "Parents": [
+        "b4c38b714339c49fd827a99650b5c193bbcc078e"
+      ],
+      "Tree": "8c0e4bc2271c86a0f1d1beee12dc42835059e59a",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608542344 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608542344 +0900",
+      "Message": "Applied C# nullable reference types.\n\n"
+    },
+    {
+      "Hash": "5d790aa5fa7ea664b85323295104cce14e0dd3c2",
+      "Parents": [
+        "2875072f2b0e45c2447e211d09d11797e68da468"
+      ],
+      "Tree": "1e6d259c5f0d1c52696658c7068815f690ab8dec",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454079908 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454079908 +0900",
+      "Message": "Bit changed.\n"
+    },
+    {
+      "Hash": "5f590c6c53bb74c6341c829a0d2551f7aad1e6d4",
+      "Parents": [
+        "a79e0ca884b0f6fac5dc13585395c93f2ad9c422"
+      ],
+      "Tree": "5986c9564cf451795e393129c40f0360d67a2b30",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608198009 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608198009 +0900",
+      "Message": "Bit changed (WIP).\n\n"
+    },
+    {
+      "Hash": "63723bd7bc1321ffdd2b72c3bc743fa57455d137",
+      "Parents": [
+        "7a95e0c5cb9b3c3bd4bae0a43526c6c74d1e30da"
+      ],
+      "Tree": "1834a196e71fefdb28e6d6f049b4f1935babd676",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454076644 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454076644 +0900",
+      "Message": "Add nuget package, Support structual-key, Support .NET 2/.NET 3.5.\n"
+    },
+    {
+      "Hash": "63a8f2c84a8c1b2cf6eabd3e1bd7f1971b912a91",
+      "Parents": [
+        "9bb78d13405cab568d3e213130f31beda1ce21d1",
+        "d1e1a7d34cadde9a4cd3579a7f676180549677ca"
+      ],
+      "Tree": "945e9e7e705435425f27a8c3a875aa91e10b8f5a",
+      "Author": "Kouji Matsui <k@kekyo.net> 1682249133 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1682249133 +0900",
+      "Message": "Merge branch 'develop'\n\n"
+    },
+    {
+      "Hash": "661f6da9adfb81435c48a8b6f4adb91980044019",
+      "Parents": [
+        "24a6ae57f76c9fd077fb85e7deca5740528b4f2c"
+      ],
+      "Tree": "13dfda2cb62dcedf19b3df3f2c459054c6bd3bd9",
+      "Author": "Kouji Matsui <k@kekyo.net> 1682248797 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1682248797 +0900",
+      "Message": "Added field lookup ability.\n\n"
+    },
+    {
+      "Hash": "66e9fa1859ec45714b259450702a15b264e2cbea",
+      "Parents": [
+        "a5984c4c0b6d1565ea7521a3503d58ff79b53ba8"
+      ],
+      "Tree": "8476da821713c9d215ff7db637fe3d181a551cee",
+      "Author": "Kouji Matsui <k@kekyo.net> 1455547206 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1455547206 +0900",
+      "Message": "Test AppVeyor\n"
+    },
+    {
+      "Hash": "6961a50ef3ad4e43ed9774daffd8457d32cf5e75",
+      "Parents": [
+        "d53bc0fa81fc8b2a4cd57d7e327a115ff338bb0c",
+        "0a064ec9cd2199e1ecf879496b55d5e956e546ac"
+      ],
+      "Tree": "24af17d5d3a1125c0330f23c1426fbf29a808173",
+      "Author": "Kouji Matsui <k@kekyo.net> 1456194075 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1456194075 +0900",
+      "Message": "Merge branch 'appveyor'\n"
+    },
+    {
+      "Hash": "6b7fe206653544060c5d8025895533fe77ca552f",
+      "Parents": [
+        "5d790aa5fa7ea664b85323295104cce14e0dd3c2"
+      ],
+      "Tree": "80acc1428eadfd234cc58bd79664f8090d04579e",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454146976 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454146976 +0900",
+      "Message": "Fixed alignment format.\n"
+    },
+    {
+      "Hash": "6fbb4b17e447429a4a5c244b89297f2496897b80",
+      "Parents": [
+        "f64de5e3ad34528757207109e68f626bf8cc1a31"
+      ],
+      "Tree": "492900e5e99d8f6d5a5a1e6e1b3115017cd64a4c",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608193731 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608193731 +0900",
+      "Message": "Added supports net5.0, net35-client and net40-client.\n\n"
+    },
+    {
+      "Hash": "6fdf8e1dd7b7571314fa5b4f48aa75cda3498b10",
+      "Parents": [
+        "66e9fa1859ec45714b259450702a15b264e2cbea",
+        "d53bc0fa81fc8b2a4cd57d7e327a115ff338bb0c"
+      ],
+      "Tree": "d65cf040d82825871186d8715a4b7938f3d7ea7f",
+      "Author": "Kouji Matsui <k@kekyo.net> 1456193510 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1456193510 +0900",
+      "Message": "* Merge branch 'master' into appveyor\n* Update RelaxVersioner\n\n# Conflicts:\n#\tCenterCLR.NamingFormatter.NET2/CenterCLR.NamingFormatter.NET2.csproj\n#\tCenterCLR.NamingFormatter.NET2/packages.config\n#\tCenterCLR.NamingFormatter.NET35/CenterCLR.NamingFormatter.NET35.csproj\n#\tCenterCLR.NamingFormatter.NET35/packages.config\n#\tCenterCLR.NamingFormatter.PCL2/CenterCLR.NamingFormatter.PCL2.csproj\n#\tCenterCLR.NamingFormatter.PCL2/packages.config\n#\tCenterCLR.NamingFormatter.vs2015.sln\n#\tCenterCLR.NamingFormatterTests.NET2/CenterCLR.NamingFormatterTests.NET2.csproj\n#\tCenterCLR.NamingFormatterTests.NET2/packages.config\n#\tCenterCLR.NamingFormatterTests.NET35/CenterCLR.NamingFormatterTests.NET35.csproj\n#\tCenterCLR.NamingFormatterTests.NET35/packages.config\n#\tCenterCLR.NamingFormatterTests.PCL2/CenterCLR.NamingFormatterTests.PCL2.csproj\n#\tCenterCLR.NamingFormatterTests.PCL2/packages.config\n"
+    },
+    {
+      "Hash": "72fdee3e858dfd04d7ae6439c1da3f76b985d861",
+      "Parents": [],
+      "Tree": "c64f84148d67d15d3f1578b9e17eddd4ffeaf19d",
+      "Author": "Kouji Matsui <k@kekyo.net> 1453821816 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1453821816 +0900",
+      "Message": "Initial commit.\n"
+    },
+    {
+      "Hash": "77d96b83124cda11f475ec43dd9419eda147c508",
+      "Parents": [
+        "9bb78d13405cab568d3e213130f31beda1ce21d1"
+      ],
+      "Tree": "e6d9dd7ac6252f145bc13b7b7f7512a6cf933525",
+      "Author": "Julien Richard <julien.richard@ubisoft.com> 1684004284 +0200",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684004284 +0200",
+      "Message": "index on master: 9bb78d1 Added installation .NET 6 SDK on GitHub Actions.\n"
+    },
+    {
+      "Hash": "7a95e0c5cb9b3c3bd4bae0a43526c6c74d1e30da",
+      "Parents": [
+        "72fdee3e858dfd04d7ae6439c1da3f76b985d861"
+      ],
+      "Tree": "5a1dcf491e2c3b495007adee29282c31f13789e9",
+      "Author": "Kouji Matsui <k@kekyo.net> 1453992471 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1453992471 +0900",
+      "Message": "Use RelaxVersioner\n"
+    },
+    {
+      "Hash": "819ad16b1d3b7ffa0f315dd417eb61e4b7264c53",
+      "Parents": [
+        "8f37599aed21ad44da6301b72395a2aea2b38e05",
+        "6b7fe206653544060c5d8025895533fe77ca552f"
+      ],
+      "Tree": "ff2d5429c6d0455bf2724e10bda07d0575067910",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454153259 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454153259 +0900",
+      "Message": "Merge commit '6b7fe206653544060c5d8025895533fe77ca552f'\n"
+    },
+    {
+      "Hash": "81b50b4b72cf696471dd897377d921e77f2bfeae",
+      "Parents": [
+        "51fd2b5f595f2e2e1c6cf64352494aae3065511c"
+      ],
+      "Tree": "4c948e37b08b7f70d39c2e9477a6a625ee6b6d62",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608249066 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608249066 +0900",
+      "Message": "Updated readme.\n\n"
+    },
+    {
+      "Hash": "828bfa5f9794d78ebc58af03500e8bfeed8f8dda",
+      "Parents": [
+        "81b50b4b72cf696471dd897377d921e77f2bfeae"
+      ],
+      "Tree": "a2dca81dca1f274c92266a8e287de1303087b764",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608250567 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608250567 +0900",
+      "Message": "Updated namespace name.\n\n"
+    },
+    {
+      "Hash": "8a2786ff6485e1d5d8aca7ad6fcf53fcf9a521a8",
+      "Parents": [
+        "1205dc34ce48bda28fc543daaf9525a9bb6e6d10"
+      ],
+      "Tree": "cf2f854c665603166cbb485372c06ec162ca4e9d",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608785549 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608785549 +0900",
+      "Message": "Updated readme.\n\n"
+    },
+    {
+      "Hash": "8a6b3634ed7ace23972921461189e72ab9f20718",
+      "Parents": [
+        "6fbb4b17e447429a4a5c244b89297f2496897b80"
+      ],
+      "Tree": "6950a7d0499cc9330b18b5e2f5485732baea6467",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608194825 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608194825 +0900",
+      "Message": "Added GitHub Actions script and omit older.\n\n"
+    },
+    {
+      "Hash": "8a770120d675b4e78872475cfd69c7aba6097eae",
+      "Parents": [
+        "9bb78d13405cab568d3e213130f31beda1ce21d1",
+        "77d96b83124cda11f475ec43dd9419eda147c508"
+      ],
+      "Tree": "09b097124b2bf6b2c3194bab1f9a471d342ee007",
+      "Author": "Julien Richard <julien.richard@ubisoft.com> 1684004284 +0200",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684004284 +0200",
+      "Message": "WIP on master: 9bb78d1 Added installation .NET 6 SDK on GitHub Actions."
+    },
+    {
+      "Hash": "8f37599aed21ad44da6301b72395a2aea2b38e05",
+      "Parents": [
+        "5d790aa5fa7ea664b85323295104cce14e0dd3c2"
+      ],
+      "Tree": "ff2d5429c6d0455bf2724e10bda07d0575067910",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454146976 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454153216 +0900",
+      "Message": "Fixed alignment format.\n"
+    },
+    {
+      "Hash": "964cd08750becd18e1a43927cced4698bbec6ede",
+      "Parents": [
+        "3b0431e8764dbb627a44aeaca55bd41336c3b4a7"
+      ],
+      "Tree": "d9f12caa0025484a32bb16ad125620d3d40f696b",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454907228 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454907228 +0900",
+      "Message": "Add badge.\n"
+    },
+    {
+      "Hash": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "Parents": [
+        "30aaea993cc0a3cb1dad2968d3e5f4d90a287e25"
+      ],
+      "Tree": "e6d9dd7ac6252f145bc13b7b7f7512a6cf933525",
+      "Author": "Kouji Matsui <k@kekyo.net> 1636591212 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1636591212 +0900",
+      "Message": "Added installation .NET 6 SDK on GitHub Actions.\n\n"
+    },
+    {
+      "Hash": "9c4ed1c4a56eecbfa10e0fc83a0f10f2639c1a6c",
+      "Parents": [
+        "5586b2b2a4b3ddf662807db84dfc2e567734b42f"
+      ],
+      "Tree": "c7037416181afbfad33c0133524cd0e5fd398c25",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608549618 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608549618 +0900",
+      "Message": "Added ValueTuple overloads.\n\n"
+    },
+    {
+      "Hash": "a47f27183eec5a969785f514f1693195a60bb6d6",
+      "Parents": [
+        "adf749ec8e52e339597f478d70c12bec8bdf6e40"
+      ],
+      "Tree": "0ec343c6ebb66a972b916ac174b2365a8c475140",
+      "Author": "Kouji Matsui <k@kekyo.net> 1465518736 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1465518736 +0900",
+      "Message": "CI test.\n"
+    },
+    {
+      "Hash": "a5984c4c0b6d1565ea7521a3503d58ff79b53ba8",
+      "Parents": [
+        "440f99adb667cc652ecb7601cc802e563458dd86"
+      ],
+      "Tree": "494975a72e2102b1b05af3f0944077ee84110efc",
+      "Author": "Kouji Matsui <k@kekyo.net> 1455545862 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1455545862 +0900",
+      "Message": "Test AppVeyor\n"
+    },
+    {
+      "Hash": "a7187601f4b4b9dacc3c78895397bb2911d190d6",
+      "Parents": [
+        "b9f583ce2f3bce0a1dd16128d0f050888d7328d7"
+      ],
+      "Tree": "1106afe303141dfdefc7642ff4e197c31fe163e6",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454078637 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454078637 +0900",
+      "Message": "Use RelaxVersioner on .NET2/35\n"
+    },
+    {
+      "Hash": "a79e0ca884b0f6fac5dc13585395c93f2ad9c422",
+      "Parents": [
+        "3a8bd55cc0b5453e53777c2d841d65e4efa3a2d7"
+      ],
+      "Tree": "38d331d6c99cd24d77ca03b12dd96c987ee841df",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608197541 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608197541 +0900",
+      "Message": "Bit changed (WIP).\n\n"
+    },
+    {
+      "Hash": "adf749ec8e52e339597f478d70c12bec8bdf6e40",
+      "Parents": [
+        "6961a50ef3ad4e43ed9774daffd8457d32cf5e75"
+      ],
+      "Tree": "bae623c4cd3d8f786129ce8ab48c934575d08be3",
+      "Author": "Kouji Matsui <k@kekyo.net> 1456195333 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1456195333 +0900",
+      "Message": "Bit changed.\n"
+    },
+    {
+      "Hash": "b4c38b714339c49fd827a99650b5c193bbcc078e",
+      "Parents": [
+        "22e01ef154fd137fd574c0df037327fa389788a0"
+      ],
+      "Tree": "724dd6f58839cdf7f4d130a644864697d47de51e",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608511489 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608511489 +0900",
+      "Message": "Updated badges.\n\n"
+    },
+    {
+      "Hash": "b9f583ce2f3bce0a1dd16128d0f050888d7328d7",
+      "Parents": [
+        "63723bd7bc1321ffdd2b72c3bc743fa57455d137"
+      ],
+      "Tree": "853afb048784d6474ce6f0db6698a0ce0b7b0236",
+      "Author": "Kouji Matsui <k@kekyo.net> 1454076833 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1454076833 +0900",
+      "Message": "Bit changed\n"
+    },
+    {
+      "Hash": "c8d16aa17c9684ce321f2363ad07d5b7f1906fed",
+      "Parents": [
+        "0fad4e52989d259eea5c68afc74516b5b8358bc7"
+      ],
+      "Tree": "5462bf28fdc4681762057cac7704730b1c590b38",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608778662 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608784034 +0900",
+      "Message": "Added target net461, because nuget will implicitly mischoice between net45 and netstandard2.0.\n\n"
+    },
+    {
+      "Hash": "c935384a01bb2237e3725fa477240888216dd883",
+      "Parents": [
+        "440f99adb667cc652ecb7601cc802e563458dd86"
+      ],
+      "Tree": "f22d0ad2557e494ca9a261dab75bc4bbc15577a2",
+      "Author": "Kouji Matsui <k@kekyo.net> 1456106198 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1456106198 +0900",
+      "Message": "Add platform id \"dnxcore\".\n"
+    },
+    {
+      "Hash": "cb9b168ff973ce766d55e8697b3aea2c93ad3986",
+      "Parents": [
+        "3195237679829c06b3ca764484b0554ccb67562a"
+      ],
+      "Tree": "3dae1f4ba48c80ae8cf9dfafc4d5c780b42962a2",
+      "Author": "Kouji Matsui <k@kekyo.net> 1611156092 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1611156092 +0900",
+      "Message": "Update badge.\n\n"
+    },
+    {
+      "Hash": "d1e1a7d34cadde9a4cd3579a7f676180549677ca",
+      "Parents": [
+        "661f6da9adfb81435c48a8b6f4adb91980044019"
+      ],
+      "Tree": "945e9e7e705435425f27a8c3a875aa91e10b8f5a",
+      "Author": "Kouji Matsui <k@kekyo.net> 1682249127 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1682249127 +0900",
+      "Message": "Reduced package dependency.\n\n"
+    },
+    {
+      "Hash": "d449e3191e52be96c29ef47992a3bf78b0c759b1",
+      "Parents": [
+        "440f99adb667cc652ecb7601cc802e563458dd86"
+      ],
+      "Tree": "043d93c63862b9db4fbd6c096affc0fd612a4895",
+      "Author": "Kouji Matsui <k@kekyo.net> 1455542015 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1455542015 +0900",
+      "Message": "Still working (broken)\n"
+    },
+    {
+      "Hash": "d53bc0fa81fc8b2a4cd57d7e327a115ff338bb0c",
+      "Parents": [
+        "dc45301eeb49ec94ee043755124802497d0079ec"
+      ],
+      "Tree": "e65d64eede2412078409236a8db645fcdc98fe8b",
+      "Author": "Kouji Matsui <k@kekyo.net> 1456116279 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1456116279 +0900",
+      "Message": "Bit changed.\n"
+    },
+    {
+      "Hash": "d852c9b28e21cfd6d32fda05bc316528c6805ce7",
+      "Parents": [
+        "e38a3bac2919b87483eaf547d75681a9a5faa42a"
+      ],
+      "Tree": "6a11890821f40f7bc2883871d0d7c722742135bb",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608199331 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608199679 +0900",
+      "Message": "Changed the NuGet package name from \"CenterCLR.NamingFormatter\" to \"NamingFormatter\".\n\n"
+    },
+    {
+      "Hash": "dc45301eeb49ec94ee043755124802497d0079ec",
+      "Parents": [
+        "440f99adb667cc652ecb7601cc802e563458dd86",
+        "f690f0e7bf703582a1fad7e6f1c2d1586390f43d"
+      ],
+      "Tree": "b411c831083f7b736c17c60db19f43fd8b58b3f3",
+      "Author": "Kouji Matsui <k@kekyo.net> 1456115929 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1456115929 +0900",
+      "Message": "Merge branch 'netcore'\n"
+    },
+    {
+      "Hash": "e38a3bac2919b87483eaf547d75681a9a5faa42a",
+      "Parents": [
+        "181610580108195ae804f34315f798f5a19510d3"
+      ],
+      "Tree": "3327b41da41b5463f40e802d01c31aa4b56d3251",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608198865 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608198969 +0900",
+      "Message": "Update readme.\n\n"
+    },
+    {
+      "Hash": "f275f5fae17d41a08cb12cdc2c377bf769bd1731",
+      "Parents": [
+        "5f590c6c53bb74c6341c829a0d2551f7aad1e6d4"
+      ],
+      "Tree": "10f201899a725a031a197f3581f1a95dc3cf0fb4",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608198457 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608198457 +0900",
+      "Message": "Reenable building by dotnet command.\n\n"
+    },
+    {
+      "Hash": "f2aef5e90c511b0d7e262f16ceb88dd05e489cfd",
+      "Parents": [
+        "0c6ebe23102e7f62636bd5053cd55dabb5eae621"
+      ],
+      "Tree": "4ea749a103e1ff5d5f32072b51def7b980ed48c3",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608196365 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608196365 +0900",
+      "Message": "Bit changed (WIP).\n\n"
+    },
+    {
+      "Hash": "f2f51b6fe6076ca630ca66c5c9f451217762652a",
+      "Parents": [
+        "8a2786ff6485e1d5d8aca7ad6fcf53fcf9a521a8"
+      ],
+      "Tree": "cc2b563b8b002dac82ca506bd80fbfcf557c7d3c",
+      "Author": "Kouji Matsui <k@kekyo.net> 1608797737 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1608798062 +0900",
+      "Message": "Updates test nuget refs.\n\n"
+    },
+    {
+      "Hash": "f64de5e3ad34528757207109e68f626bf8cc1a31",
+      "Parents": [
+        "a47f27183eec5a969785f514f1693195a60bb6d6"
+      ],
+      "Tree": "e76c74b542c9b9246670481b4c13ea3acd009d3b",
+      "Author": "Kouji Matsui <k@kekyo.net> 1549010108 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1549011032 +0900",
+      "Message": "Upgraded new MSBuild format and omit PCL versions.\n\n"
+    },
+    {
+      "Hash": "f690f0e7bf703582a1fad7e6f1c2d1586390f43d",
+      "Parents": [
+        "c935384a01bb2237e3725fa477240888216dd883"
+      ],
+      "Tree": "b411c831083f7b736c17c60db19f43fd8b58b3f3",
+      "Author": "Kouji Matsui <k@kekyo.net> 1456114153 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1456115908 +0900",
+      "Message": "Add UWP and .NETCore test projects.\n"
+    }
+  ],
+  "Trees": {
+    "01a1ea8e5ea1997c90512e6187723efd6b7aac6a": [
+      {
+        "Name": ".github",
+        "Hash": "350b29fa037e8fa81c7ae8bc20e3b45beaba2eb7",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "27cbb3490bb54b11af7ff08c6a0fb60468b8f3b2",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "2537f96f73eb43fc9eb97fab69b81d55177b56cb",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "f8343b93e4bb50b25e43a1cc5574ee2c2f4f746b",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "fa5ee5539964f612c9f48b11aa2af3e34701c740",
+        "Modes": 420
+      }
+    ],
+    "043d93c63862b9db4fbd6c096affc0fd612a4895": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "79a39a7b4108c4ed61f5232378cf14e23ef1befe",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "9c020953d2c3e152d26dfdfac0c39d1920d95e7c",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "399b8fabcfdb5fc0ba6dc3d1be1689adbdc0ff39",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "c297e0a94b9df22065eeb34989c3cfcfafa79dc7",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "8237fa29610f416f89a57a12384790985326249f",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "25c8d5c106ca10bad68f552d13b755174b7e7397",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "411b5b9d0d579089c8bb3f49d37699e3b1e9ea06",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "4c60002678177b25f12c97b6b091e84b6b6edae6",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "e1b523c732fc8f012e59e54fc50a16a9bfe2da7a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "589bf1879697d8262e4cf263a2722888268f3944",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "1e22d27833ebaccdedea9b2e049724120b7ebc64",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "b30bc52018b32b3d16fb0da7c44537952a04f839",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "edc78c81db7898f637a3a3f14546b2d63f3643c9",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "f741c7f996a6ef526eab5ba9492627a958b189f7",
+        "Modes": 420
+      }
+    ],
+    "080b77b68a1dc4f99582c88cf8bb2ca85a433e31": [
+      {
+        "Name": ".github",
+        "Hash": "150896c6aac607a4c7e5611712d04efc5dc0e981",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "48320a8406c94315a70ed689427a725d1f920aaa",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "dd487180686d91afe3dba409b1649c1366ed5d2e",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "95b744f75c2ff3268268c88e83cd4c18ff6bb942",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "09b097124b2bf6b2c3194bab1f9a471d342ee007": [
+      {
+        "Name": ".github",
+        "Hash": "150896c6aac607a4c7e5611712d04efc5dc0e981",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "48320a8406c94315a70ed689427a725d1f920aaa",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "dd487180686d91afe3dba409b1649c1366ed5d2e",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "92cab8cf56caa2be6e3f26fbc03cb091530cee19",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "0ec343c6ebb66a972b916ac174b2365a8c475140": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "7b419ea20a6902efbf7ef7d4f6f99aeb88123c83",
+        "Modes": 0
+      },
+      {
+        "Name": ".travis.yml",
+        "Hash": "472fb15e3fe578aa43ac71ed7e7616e6f82fd5d9",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "47f602f486878eabd9cf029d08f0287118793b88",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "3046f4056c775d0ef4e233d78512ee16f290ae8d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "a202c7a81dbe7d1a43272433fa01910f735c861a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "8836150e1862b63df04741e96de1da8413060913",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "e9c8c100afbd7ae511593b239c92d2b5eff0fab6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "513c7cfee816cd5169678be34001e127c7edcd97",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "e999017a2702a44e43211701ce4e070f78e946fd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "82a7a769d945204851c31a117ebfd56cbe17e943",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "9e2f1f488703dd697a60fcd89492ddf66c995c08",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "9b0a1e1522cf21f5347757f2f1aa091c65615db7",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "d7e3c1f15bac2125f2ebd008142fb2662117a905",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "NetCore.Test",
+        "Hash": "5e0c57bd6147627b9cd447ce82d4fb77bcffbfd0",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "9f93579d5ab28ad0e2f90deb36d5e3acf2408b0b",
+        "Modes": 420
+      },
+      {
+        "Name": "UWP.Test",
+        "Hash": "404cc95d70cc6ce7b2ed6e49682d373c8a8364ba",
+        "Modes": 0
+      },
+      {
+        "Name": "appveyor.yml",
+        "Hash": "266c0759da24111b9a4148900109c9d70e0fb0b5",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "76924899451df019f9ac7aac269135a655d6434d",
+        "Modes": 420
+      }
+    ],
+    "10635e425f5b9428e754d8ca64fa6ac18aec9004": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "8a9d8999316e3b5db6f572bdef42d4c5966cbbfd",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "31ddaec172ec5501ffaf4301606e61ae9b78fa22",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "791a3d1119a1bcc685555c059f75cad59fa2d6a6",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "10f201899a725a031a197f3581f1a95dc3cf0fb4": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "75de013de35723b77d3a553d715da932803224f3",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "8974b11fede755c28bc012a98970c3f65109a3f8",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "945420208c2042e8da83284a71c660f365c50aef",
+        "Modes": 420
+      }
+    ],
+    "1106afe303141dfdefc7642ff4e197c31fe163e6": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "9b44e3f2c286cfd511043d7195c06a4d8548c04e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "7a1c833051b011647c92a221589fa98fb64fd50d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "a1d4fd2b395cb813a926565ca15c71b6718b206c",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "e08743055fe9939c2116500b7d1d5ea96181cb97",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "03db237574cb5c3da17d544b3996725b579e9e2f",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "a6626d6ca64aac29fd0db47bfafafce8a9ec57a9",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "0d5f03626cda3ae452dd5a4ad4afd7a6b01716cf",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "f09cf3d280b6e31aabef751f2989c99265a8abab",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "684d57f91d400dc5b683541e51c7fc04ea4a1b01",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "07df86929f348b4836a3007148f7187c4e052a75",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "README.md",
+        "Hash": "58bb1886b8adb84023fd720c27f958de75acea07",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "1c20000d7ab6d16f4f042cd22be94e44339e693c",
+        "Modes": 420
+      }
+    ],
+    "13dfda2cb62dcedf19b3df3f2c459054c6bd3bd9": [
+      {
+        "Name": ".github",
+        "Hash": "150896c6aac607a4c7e5611712d04efc5dc0e981",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "5678324956f9ddb5792b2361595eb2293f45b3c9",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "2537f96f73eb43fc9eb97fab69b81d55177b56cb",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "2df61da8cb8becc3af544ba5b57d4ad11ed3c663",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "fa5ee5539964f612c9f48b11aa2af3e34701c740",
+        "Modes": 420
+      }
+    ],
+    "1834a196e71fefdb28e6d6f049b4f1935babd676": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "eb1b382de1dd15a3d304a1a8166db092f079b629",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "934e1d07aa2b53cf60aafd250732aed1f43ab84b",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "a1d4fd2b395cb813a926565ca15c71b6718b206c",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "a91f967ee5d295731a86c92ee5d0845b7ebf7f13",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "34d3730ba9e8538a9a8fdeee1164859217b2d82b",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "9c5edc0a43b9ec06bc0ee6514d7e5eb6cbf1d2a2",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "562ec59de04b8156b6f9038eabfc0a547c1aa5b2",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "0f28158f82bda6490d45362efe1a9d44a3fb8ca8",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "684d57f91d400dc5b683541e51c7fc04ea4a1b01",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "66aa895fce883ed48b75ebfe0cb086215975327f",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "README.md",
+        "Hash": "362f9909530e922c3b957d98510da2e8b5185617",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "3183b71e631e2f53ca3de473c18b8ae326aead2e",
+        "Modes": 420
+      }
+    ],
+    "1e6d259c5f0d1c52696658c7068815f690ab8dec": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "9b44e3f2c286cfd511043d7195c06a4d8548c04e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "7a1c833051b011647c92a221589fa98fb64fd50d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "a1d4fd2b395cb813a926565ca15c71b6718b206c",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "e08743055fe9939c2116500b7d1d5ea96181cb97",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "03db237574cb5c3da17d544b3996725b579e9e2f",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "a6626d6ca64aac29fd0db47bfafafce8a9ec57a9",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "0d5f03626cda3ae452dd5a4ad4afd7a6b01716cf",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "f09cf3d280b6e31aabef751f2989c99265a8abab",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "684d57f91d400dc5b683541e51c7fc04ea4a1b01",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "07df86929f348b4836a3007148f7187c4e052a75",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "README.md",
+        "Hash": "c03c220cafb230d3baf3c1cf8cdf0dd5e66bde34",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "1c20000d7ab6d16f4f042cd22be94e44339e693c",
+        "Modes": 420
+      }
+    ],
+    "24af17d5d3a1125c0330f23c1426fbf29a808173": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "7b419ea20a6902efbf7ef7d4f6f99aeb88123c83",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "47f602f486878eabd9cf029d08f0287118793b88",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "3046f4056c775d0ef4e233d78512ee16f290ae8d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "a202c7a81dbe7d1a43272433fa01910f735c861a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "8836150e1862b63df04741e96de1da8413060913",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "e9c8c100afbd7ae511593b239c92d2b5eff0fab6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "513c7cfee816cd5169678be34001e127c7edcd97",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "e999017a2702a44e43211701ce4e070f78e946fd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "82a7a769d945204851c31a117ebfd56cbe17e943",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "9e2f1f488703dd697a60fcd89492ddf66c995c08",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "9b0a1e1522cf21f5347757f2f1aa091c65615db7",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "d7e3c1f15bac2125f2ebd008142fb2662117a905",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "NetCore.Test",
+        "Hash": "5e0c57bd6147627b9cd447ce82d4fb77bcffbfd0",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "398599e5b285adb746ce3e5b35b0e48dcc5a5505",
+        "Modes": 420
+      },
+      {
+        "Name": "UWP.Test",
+        "Hash": "404cc95d70cc6ce7b2ed6e49682d373c8a8364ba",
+        "Modes": 0
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "76924899451df019f9ac7aac269135a655d6434d",
+        "Modes": 420
+      }
+    ],
+    "3327b41da41b5463f40e802d01c31aa4b56d3251": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "75de013de35723b77d3a553d715da932803224f3",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "119335dc2414fb1e80d8178b4f5ac0211a6b0805",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "6f4c356cfb17a580a991f917ebff5941119b20dc",
+        "Modes": 420
+      }
+    ],
+    "38d331d6c99cd24d77ca03b12dd96c987ee841df": [
+      {
+        "Name": ".github",
+        "Hash": "ec363a7e905f452779668b4d6f4ea6be0261ec88",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "68d7d1ef7f8c864337e1fd298d0c3960d981ef3e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "8974b11fede755c28bc012a98970c3f65109a3f8",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "945420208c2042e8da83284a71c660f365c50aef",
+        "Modes": 420
+      }
+    ],
+    "3dae1f4ba48c80ae8cf9dfafc4d5c780b42962a2": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "c5dbb3d2631554cdfcfdf96f15c5aae275ef052d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "7e384a425b66353a882778231af04e35f18624c9",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "60b743254a451c5f9206d958bf1724e2ac391006",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "44e287276bd844143678a0e3c388e1db81b0366a": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "48320a8406c94315a70ed689427a725d1f920aaa",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "dd487180686d91afe3dba409b1649c1366ed5d2e",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "e72c10c73324a1fc8ce751ad4b97172738ae92d6",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "492900e5e99d8f6d5a5a1e6e1b3115017cd64a4c": [
+      {
+        "Name": ".gitignore",
+        "Hash": "3323090044ea233145d25bea534ccb0bb18fe8e6",
+        "Modes": 420
+      },
+      {
+        "Name": ".travis.yml",
+        "Hash": "116b327dd5f76e134a3dd82826809d2e4160ef86",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "b20f4367122424b85faa1f2102fb78886daa6dc9",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b5c19ede3fa242ba61271041a5f692bf03b78cfc",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "7ce34fa8407d3dc29053348c00e792d4c3ddd8ec",
+        "Modes": 420
+      },
+      {
+        "Name": "appveyor.yml",
+        "Hash": "8f11e397ec3419e569d76244f56478a397176f1c",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "945420208c2042e8da83284a71c660f365c50aef",
+        "Modes": 420
+      }
+    ],
+    "494975a72e2102b1b05af3f0944077ee84110efc": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "656ce82234d6726480f6d02b68f7f48132ffc2dd",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "424eab61f242df1a7aec820155cca26d1c576f18",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "156350002bb9ae6a02dffbff2f597c7b22c03c76",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "d9a6764cfda73ffbc9a7c5ee462bef2c1a73f894",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "2cd60aa71aec01bc3583a1f6357af64428186ba6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "411b5b9d0d579089c8bb3f49d37699e3b1e9ea06",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "dff89c1c36f34ba64ae57c6ccd30622cce42b989",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "b253963a05fd3d196c595307d575cc8965f47ab8",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "157277534dc7d022eea7ce14cb11ec3b1583893c",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "1976c7fb3dea9197feb958dada46a19733bd446a",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "73cd9d8277403b7de41f7e8e731748208012fff9",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "85aa88ef06e061ec2e3e279044ea0b2873041b67",
+        "Modes": 420
+      }
+    ],
+    "4c948e37b08b7f70d39c2e9477a6a625ee6b6d62": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "6efdda3a4f24f474aeb5631a704663786b4a9acd",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "33cb02eab098b0dfc0be0c49f484c54721f4e6de",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "b85dc89ee2ed7b2f3dce49279ef61cdfa0a2492d",
+        "Modes": 420
+      }
+    ],
+    "4ea749a103e1ff5d5f32072b51def7b980ed48c3": [
+      {
+        "Name": ".github",
+        "Hash": "89782a81e98ba7cab22fd8084fb17234ecc26d43",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "b20f4367122424b85faa1f2102fb78886daa6dc9",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b5c19ede3fa242ba61271041a5f692bf03b78cfc",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "8974b11fede755c28bc012a98970c3f65109a3f8",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "945420208c2042e8da83284a71c660f365c50aef",
+        "Modes": 420
+      }
+    ],
+    "5462bf28fdc4681762057cac7704730b1c590b38": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "deeac68f4a9e88e0e9c01c83deee1aceb3a05cdb",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "c53d90ac78df69109f6bac85e7496ad52fcde4a7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "6289549e5b22c0dbd64ba1d72c2fe5a6f02128b9",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "561b9d988b35514a618e93a687364df476d45996": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "c5dbb3d2631554cdfcfdf96f15c5aae275ef052d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "7e384a425b66353a882778231af04e35f18624c9",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "54020112be7b1f5e287efc09c05d2a2f1a2d4806",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "5986c9564cf451795e393129c40f0360d67a2b30": [
+      {
+        "Name": ".github",
+        "Hash": "ec363a7e905f452779668b4d6f4ea6be0261ec88",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "75de013de35723b77d3a553d715da932803224f3",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "8974b11fede755c28bc012a98970c3f65109a3f8",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "945420208c2042e8da83284a71c660f365c50aef",
+        "Modes": 420
+      }
+    ],
+    "5a1dcf491e2c3b495007adee29282c31f13789e9": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "d2652e75f937629c1eaa98b472312000cd792ddd",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "5e3b504fb3c8fa59b0c83bb8a6ff077fd76485f9",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "a53142a4f102d82b0a775b650417af7eb4827b72",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "f7aaffbf5f787896af4d48561971370bec794ae4",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "39193f74373c1b1da639bc6b419a0c3d18a64357",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "ea09e54665dbe0f3de130e15360fc998fcfa5491",
+        "Modes": 420
+      },
+      {
+        "Name": "README.md",
+        "Hash": "d51ea076020efa7b1e4451aaf0dbf3a41517cae0",
+        "Modes": 420
+      }
+    ],
+    "5c1c741deb63af67a094bc46abe4ef646e2acf7d": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "79a39a7b4108c4ed61f5232378cf14e23ef1befe",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "08fdb5fb6e76aa91872c334988e046a854e840eb",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "9c127b09a0b40ecdddd4c8cff7dd48d46ec2b6f1",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "6775a7da1c437a57bf7ec651a489f22a4994632a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "2cd60aa71aec01bc3583a1f6357af64428186ba6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "411b5b9d0d579089c8bb3f49d37699e3b1e9ea06",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "4c60002678177b25f12c97b6b091e84b6b6edae6",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "e1b523c732fc8f012e59e54fc50a16a9bfe2da7a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "589bf1879697d8262e4cf263a2722888268f3944",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "1e22d27833ebaccdedea9b2e049724120b7ebc64",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "73cd9d8277403b7de41f7e8e731748208012fff9",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "85aa88ef06e061ec2e3e279044ea0b2873041b67",
+        "Modes": 420
+      }
+    ],
+    "5e4099e7fd7d63cb68fcb65832bddbb9ef5578fc": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "75de013de35723b77d3a553d715da932803224f3",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "8974b11fede755c28bc012a98970c3f65109a3f8",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "6f4c356cfb17a580a991f917ebff5941119b20dc",
+        "Modes": 420
+      }
+    ],
+    "656af3ae6e02585607d964fca437c9547e3d5191": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "45e60f3902c6dffaaebe394934fb6e8ef1f6b656",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "ee26c7f54359394a2118524e706206e86a300af2",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "5a99a874df4c50b2e7d3094c001fedff3a27f165",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "6950a7d0499cc9330b18b5e2f5485732baea6467": [
+      {
+        "Name": ".github",
+        "Hash": "f2c623f357dd01b4bbae3f481a9e63d7509f6cc7",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "b20f4367122424b85faa1f2102fb78886daa6dc9",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b5c19ede3fa242ba61271041a5f692bf03b78cfc",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "4e8e0db284ec248097db4d9fdb4a37f969821956",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "945420208c2042e8da83284a71c660f365c50aef",
+        "Modes": 420
+      }
+    ],
+    "6a11890821f40f7bc2883871d0d7c722742135bb": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "6efdda3a4f24f474aeb5631a704663786b4a9acd",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "0e153f6f66b2d1c4434dffd53fe895264027ab6f",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "b85dc89ee2ed7b2f3dce49279ef61cdfa0a2492d",
+        "Modes": 420
+      }
+    ],
+    "6da4484e22220dbeeb5a4a1aed05ba018e32866f": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "6efdda3a4f24f474aeb5631a704663786b4a9acd",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "07b6d83f09c22d523aec05ff8e1fc904ccea2ade",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "b85dc89ee2ed7b2f3dce49279ef61cdfa0a2492d",
+        "Modes": 420
+      }
+    ],
+    "6f5188b7bb74c18a9454cedf52c4d72bfc3741a5": [
+      {
+        "Name": ".github",
+        "Hash": "150896c6aac607a4c7e5611712d04efc5dc0e981",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "c95bc9d5b0fc1f700fb4861f29c72af7984c2991",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "fa0a2eb1527e6131f07b0101b4daae1f2f4c9c45",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "337c68bc20467ee488569412e94ac6b0f1f6cee1",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "fa5ee5539964f612c9f48b11aa2af3e34701c740",
+        "Modes": 420
+      }
+    ],
+    "724dd6f58839cdf7f4d130a644864697d47de51e": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "5eab6adf54d45d91cc4450b0a7d5f86ad6a9fbd0",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "31ddaec172ec5501ffaf4301606e61ae9b78fa22",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "5a99a874df4c50b2e7d3094c001fedff3a27f165",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "80acc1428eadfd234cc58bd79664f8090d04579e": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "9b44e3f2c286cfd511043d7195c06a4d8548c04e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "7a1c833051b011647c92a221589fa98fb64fd50d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "a1d4fd2b395cb813a926565ca15c71b6718b206c",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "c0f8dc03d6437217aa40169b4598ee854c5d2544",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "03db237574cb5c3da17d544b3996725b579e9e2f",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "a6626d6ca64aac29fd0db47bfafafce8a9ec57a9",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "0d5f03626cda3ae452dd5a4ad4afd7a6b01716cf",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "f09cf3d280b6e31aabef751f2989c99265a8abab",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "684d57f91d400dc5b683541e51c7fc04ea4a1b01",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "c394d966acd44985d6900091daae07b3c4e9e370",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "README.md",
+        "Hash": "c03c220cafb230d3baf3c1cf8cdf0dd5e66bde34",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "269d6c706cec13756a10e331774856b89d7ce7dd",
+        "Modes": 420
+      }
+    ],
+    "8476da821713c9d215ff7db637fe3d181a551cee": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "7b419ea20a6902efbf7ef7d4f6f99aeb88123c83",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "d6182f31322fd811e5efc0bee9f05e600a003009",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "46a2d067264662695679aad637f3a0afac808aa0",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "156350002bb9ae6a02dffbff2f597c7b22c03c76",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "4584d1441e5f26c1ed736fd27ad310854d8394df",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "2cd60aa71aec01bc3583a1f6357af64428186ba6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "513c7cfee816cd5169678be34001e127c7edcd97",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "4d4e13d5c207970435c2860bdf38c89d5efd35e1",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "cd2a2738aea476ea5952c6631c502cd611a0bcbc",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "3eacd0300ccce56c8dc8f536db008d42427188ef",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "157277534dc7d022eea7ce14cb11ec3b1583893c",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "cb3081a883b6d232f5748e1323598a6ecb4aef25",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "73cd9d8277403b7de41f7e8e731748208012fff9",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "85aa88ef06e061ec2e3e279044ea0b2873041b67",
+        "Modes": 420
+      }
+    ],
+    "850cc81dd6ab8f8efc215b86614636e09d694fc8": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "9b44e3f2c286cfd511043d7195c06a4d8548c04e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "7a1c833051b011647c92a221589fa98fb64fd50d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "a1d4fd2b395cb813a926565ca15c71b6718b206c",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "e08743055fe9939c2116500b7d1d5ea96181cb97",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "03db237574cb5c3da17d544b3996725b579e9e2f",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "a6626d6ca64aac29fd0db47bfafafce8a9ec57a9",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "0d5f03626cda3ae452dd5a4ad4afd7a6b01716cf",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "f09cf3d280b6e31aabef751f2989c99265a8abab",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "684d57f91d400dc5b683541e51c7fc04ea4a1b01",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "07df86929f348b4836a3007148f7187c4e052a75",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "README.md",
+        "Hash": "d831a27cf8ffd93b68634763eda18ab4cbc13472",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "1c20000d7ab6d16f4f042cd22be94e44339e693c",
+        "Modes": 420
+      }
+    ],
+    "853afb048784d6474ce6f0db6698a0ce0b7b0236": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "eb1b382de1dd15a3d304a1a8166db092f079b629",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "934e1d07aa2b53cf60aafd250732aed1f43ab84b",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "a1d4fd2b395cb813a926565ca15c71b6718b206c",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "a91f967ee5d295731a86c92ee5d0845b7ebf7f13",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "34d3730ba9e8538a9a8fdeee1164859217b2d82b",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "9c5edc0a43b9ec06bc0ee6514d7e5eb6cbf1d2a2",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "562ec59de04b8156b6f9038eabfc0a547c1aa5b2",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "0f28158f82bda6490d45362efe1a9d44a3fb8ca8",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "684d57f91d400dc5b683541e51c7fc04ea4a1b01",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "66aa895fce883ed48b75ebfe0cb086215975327f",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "README.md",
+        "Hash": "58bb1886b8adb84023fd720c27f958de75acea07",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "3183b71e631e2f53ca3de473c18b8ae326aead2e",
+        "Modes": 420
+      }
+    ],
+    "8c0e4bc2271c86a0f1d1beee12dc42835059e59a": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "39a053530f9f54c136c605a984ab3a48e7d937cf",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "3235442ad68006a59f2e008ce7bbb231d06c1707",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "5a99a874df4c50b2e7d3094c001fedff3a27f165",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "945e9e7e705435425f27a8c3a875aa91e10b8f5a": [
+      {
+        "Name": ".github",
+        "Hash": "150896c6aac607a4c7e5611712d04efc5dc0e981",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "27cbb3490bb54b11af7ff08c6a0fb60468b8f3b2",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "2537f96f73eb43fc9eb97fab69b81d55177b56cb",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "f8343b93e4bb50b25e43a1cc5574ee2c2f4f746b",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "fa5ee5539964f612c9f48b11aa2af3e34701c740",
+        "Modes": 420
+      }
+    ],
+    "999bf70c9f9cbb19c2fae2b6655e2e48d641086d": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "79a39a7b4108c4ed61f5232378cf14e23ef1befe",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "08fdb5fb6e76aa91872c334988e046a854e840eb",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "9c127b09a0b40ecdddd4c8cff7dd48d46ec2b6f1",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "6775a7da1c437a57bf7ec651a489f22a4994632a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "2cd60aa71aec01bc3583a1f6357af64428186ba6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "411b5b9d0d579089c8bb3f49d37699e3b1e9ea06",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "4c60002678177b25f12c97b6b091e84b6b6edae6",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "e1b523c732fc8f012e59e54fc50a16a9bfe2da7a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "589bf1879697d8262e4cf263a2722888268f3944",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "1e22d27833ebaccdedea9b2e049724120b7ebc64",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "9832772ac284f962f3c4e3d5080c1f44594d6f1a",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "85aa88ef06e061ec2e3e279044ea0b2873041b67",
+        "Modes": 420
+      }
+    ],
+    "9a8d2671d2b549824128284971b55a9c06623c79": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "5eab6adf54d45d91cc4450b0a7d5f86ad6a9fbd0",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "31ddaec172ec5501ffaf4301606e61ae9b78fa22",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "791a3d1119a1bcc685555c059f75cad59fa2d6a6",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "a1e7c5f7f334784506363db5ecbbd7357fab0215": [
+      {
+        "Name": ".github",
+        "Hash": "0ee4389ee6792e0d256199bb1b5756c2597bf0e5",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "b20f4367122424b85faa1f2102fb78886daa6dc9",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b5c19ede3fa242ba61271041a5f692bf03b78cfc",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "8974b11fede755c28bc012a98970c3f65109a3f8",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "945420208c2042e8da83284a71c660f365c50aef",
+        "Modes": 420
+      }
+    ],
+    "a2dca81dca1f274c92266a8e287de1303087b764": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "8a9d8999316e3b5db6f572bdef42d4c5966cbbfd",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "31ddaec172ec5501ffaf4301606e61ae9b78fa22",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "0c0bc6788c108f7952afbda7cd6859da27400059",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "aef10d2f657e77d0c890e0ac159d238cfb8476cc",
+        "Modes": 420
+      }
+    ],
+    "b411c831083f7b736c17c60db19f43fd8b58b3f3": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "222e69385e19c161fdaff437f0e575ede2673f07",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "8e915cb6704cfeaddee16917c4aa19ad308d2290",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "9c127b09a0b40ecdddd4c8cff7dd48d46ec2b6f1",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "e15c97c575f68a24a591b5adea1e5cf2556ad0bb",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "e9c8c100afbd7ae511593b239c92d2b5eff0fab6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "79a599f16748ba707e2feace5811fd4a9a624510",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "1653228f807cb17eff54fe3b00656800aa6bec1d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "fd9549513ac8bc7cd3c552e05e8151ae48494029",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "589bf1879697d8262e4cf263a2722888268f3944",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "e6f15f157bac6eaa32bc275ba5e5822cfc7d7c09",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "NetCore.Test",
+        "Hash": "da8131d0878aefd4dcc5532de3fc0c11092d8767",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "73cd9d8277403b7de41f7e8e731748208012fff9",
+        "Modes": 420
+      },
+      {
+        "Name": "UWP.Test",
+        "Hash": "4e9114e1db32efd9d11f6056a32493b54edadd31",
+        "Modes": 0
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "b85513fac71ebbb7a54c1c1962175d6e64a970bf",
+        "Modes": 420
+      }
+    ],
+    "bae623c4cd3d8f786129ce8ab48c934575d08be3": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "7b419ea20a6902efbf7ef7d4f6f99aeb88123c83",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "47f602f486878eabd9cf029d08f0287118793b88",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "3046f4056c775d0ef4e233d78512ee16f290ae8d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "a202c7a81dbe7d1a43272433fa01910f735c861a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "8836150e1862b63df04741e96de1da8413060913",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "e9c8c100afbd7ae511593b239c92d2b5eff0fab6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "513c7cfee816cd5169678be34001e127c7edcd97",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "e999017a2702a44e43211701ce4e070f78e946fd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "82a7a769d945204851c31a117ebfd56cbe17e943",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "9e2f1f488703dd697a60fcd89492ddf66c995c08",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "9b0a1e1522cf21f5347757f2f1aa091c65615db7",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "d7e3c1f15bac2125f2ebd008142fb2662117a905",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "NetCore.Test",
+        "Hash": "5e0c57bd6147627b9cd447ce82d4fb77bcffbfd0",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "9f93579d5ab28ad0e2f90deb36d5e3acf2408b0b",
+        "Modes": 420
+      },
+      {
+        "Name": "UWP.Test",
+        "Hash": "404cc95d70cc6ce7b2ed6e49682d373c8a8364ba",
+        "Modes": 0
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "76924899451df019f9ac7aac269135a655d6434d",
+        "Modes": 420
+      }
+    ],
+    "be48b9c02b5b763eaebda083061a014f96c8c020": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "79a39a7b4108c4ed61f5232378cf14e23ef1befe",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "08fdb5fb6e76aa91872c334988e046a854e840eb",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "9c127b09a0b40ecdddd4c8cff7dd48d46ec2b6f1",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "6775a7da1c437a57bf7ec651a489f22a4994632a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "2cd60aa71aec01bc3583a1f6357af64428186ba6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "411b5b9d0d579089c8bb3f49d37699e3b1e9ea06",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "4c60002678177b25f12c97b6b091e84b6b6edae6",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "e1b523c732fc8f012e59e54fc50a16a9bfe2da7a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "589bf1879697d8262e4cf263a2722888268f3944",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "1e22d27833ebaccdedea9b2e049724120b7ebc64",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "ba204c555d990437d72d375f58e0b7119cc41bdd",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "85aa88ef06e061ec2e3e279044ea0b2873041b67",
+        "Modes": 420
+      }
+    ],
+    "c64f84148d67d15d3f1578b9e17eddd4ffeaf19d": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "af146fa8a4746d70c32fcac449eaf7abd74fd79b",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "5e3b504fb3c8fa59b0c83bb8a6ff077fd76485f9",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "a53142a4f102d82b0a775b650417af7eb4827b72",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "98bffda73766533bc95d2f87fe9b4ce7722d197e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "39193f74373c1b1da639bc6b419a0c3d18a64357",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "ea09e54665dbe0f3de130e15360fc998fcfa5491",
+        "Modes": 420
+      },
+      {
+        "Name": "README.md",
+        "Hash": "d51ea076020efa7b1e4451aaf0dbf3a41517cae0",
+        "Modes": 420
+      }
+    ],
+    "c7037416181afbfad33c0133524cd0e5fd398c25": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "1b8c994e83b0c451114413e5bffc7d3f439c08c2",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "ee26c7f54359394a2118524e706206e86a300af2",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "5a99a874df4c50b2e7d3094c001fedff3a27f165",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "cc2b563b8b002dac82ca506bd80fbfcf557c7d3c": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "e28672015e42bfeab7c062bc9ce466df173ba168",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "a3bf282f51a3dcb20519dc641afdc6faa4a5d019",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "c48ff2138d1ea7574c91a75a5e8afb15db469266",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "cf2f854c665603166cbb485372c06ec162ca4e9d": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "deeac68f4a9e88e0e9c01c83deee1aceb3a05cdb",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "c53d90ac78df69109f6bac85e7496ad52fcde4a7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "c48ff2138d1ea7574c91a75a5e8afb15db469266",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "d42985bdb3a4046be8a1c57933d40459c127e032": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "45e60f3902c6dffaaebe394934fb6e8ef1f6b656",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "ee26c7f54359394a2118524e706206e86a300af2",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "6289549e5b22c0dbd64ba1d72c2fe5a6f02128b9",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "d65cf040d82825871186d8715a4b7938f3d7ea7f": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "7b419ea20a6902efbf7ef7d4f6f99aeb88123c83",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "47f602f486878eabd9cf029d08f0287118793b88",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "3046f4056c775d0ef4e233d78512ee16f290ae8d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "a202c7a81dbe7d1a43272433fa01910f735c861a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "8836150e1862b63df04741e96de1da8413060913",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "e9c8c100afbd7ae511593b239c92d2b5eff0fab6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "513c7cfee816cd5169678be34001e127c7edcd97",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "e999017a2702a44e43211701ce4e070f78e946fd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "82a7a769d945204851c31a117ebfd56cbe17e943",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "9e2f1f488703dd697a60fcd89492ddf66c995c08",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "9b0a1e1522cf21f5347757f2f1aa091c65615db7",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "d7e3c1f15bac2125f2ebd008142fb2662117a905",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "NetCore.Test",
+        "Hash": "5e0c57bd6147627b9cd447ce82d4fb77bcffbfd0",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "abb9851401d496d905fb4fd9699fc63ec8688ec8",
+        "Modes": 420
+      },
+      {
+        "Name": "UWP.Test",
+        "Hash": "404cc95d70cc6ce7b2ed6e49682d373c8a8364ba",
+        "Modes": 0
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "76924899451df019f9ac7aac269135a655d6434d",
+        "Modes": 420
+      }
+    ],
+    "d705948a8c8948ed00e51ebc26a8c2bf22787fe1": [
+      {
+        "Name": ".github",
+        "Hash": "2dec4faaff7e2440560b558bc7ca524302d0edcc",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "b20f4367122424b85faa1f2102fb78886daa6dc9",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b5c19ede3fa242ba61271041a5f692bf03b78cfc",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "8974b11fede755c28bc012a98970c3f65109a3f8",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "945420208c2042e8da83284a71c660f365c50aef",
+        "Modes": 420
+      }
+    ],
+    "d9f12caa0025484a32bb16ad125620d3d40f696b": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "79a39a7b4108c4ed61f5232378cf14e23ef1befe",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "08fdb5fb6e76aa91872c334988e046a854e840eb",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "9c127b09a0b40ecdddd4c8cff7dd48d46ec2b6f1",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "6775a7da1c437a57bf7ec651a489f22a4994632a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "2cd60aa71aec01bc3583a1f6357af64428186ba6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "411b5b9d0d579089c8bb3f49d37699e3b1e9ea06",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "4c60002678177b25f12c97b6b091e84b6b6edae6",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "e1b523c732fc8f012e59e54fc50a16a9bfe2da7a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "589bf1879697d8262e4cf263a2722888268f3944",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "1e22d27833ebaccdedea9b2e049724120b7ebc64",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "02cf90329b9a38e6d37c9d20a2ca59308c58db23",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "85aa88ef06e061ec2e3e279044ea0b2873041b67",
+        "Modes": 420
+      }
+    ],
+    "e65d64eede2412078409236a8db645fcdc98fe8b": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "222e69385e19c161fdaff437f0e575ede2673f07",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "8e915cb6704cfeaddee16917c4aa19ad308d2290",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "9c127b09a0b40ecdddd4c8cff7dd48d46ec2b6f1",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "e15c97c575f68a24a591b5adea1e5cf2556ad0bb",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "e9c8c100afbd7ae511593b239c92d2b5eff0fab6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "6139db27bd43c3638af0e53025f8545799959821",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "1653228f807cb17eff54fe3b00656800aa6bec1d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "fd9549513ac8bc7cd3c552e05e8151ae48494029",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "589bf1879697d8262e4cf263a2722888268f3944",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "e6f15f157bac6eaa32bc275ba5e5822cfc7d7c09",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "NetCore.Test",
+        "Hash": "da8131d0878aefd4dcc5532de3fc0c11092d8767",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "abb9851401d496d905fb4fd9699fc63ec8688ec8",
+        "Modes": 420
+      },
+      {
+        "Name": "UWP.Test",
+        "Hash": "4e9114e1db32efd9d11f6056a32493b54edadd31",
+        "Modes": 0
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "f741c7f996a6ef526eab5ba9492627a958b189f7",
+        "Modes": 420
+      }
+    ],
+    "e6d9dd7ac6252f145bc13b7b7f7512a6cf933525": [
+      {
+        "Name": ".github",
+        "Hash": "150896c6aac607a4c7e5611712d04efc5dc0e981",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "48320a8406c94315a70ed689427a725d1f920aaa",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "dd487180686d91afe3dba409b1649c1366ed5d2e",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "e72c10c73324a1fc8ce751ad4b97172738ae92d6",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "e76c74b542c9b9246670481b4c13ea3acd009d3b": [
+      {
+        "Name": ".gitignore",
+        "Hash": "3323090044ea233145d25bea534ccb0bb18fe8e6",
+        "Modes": 420
+      },
+      {
+        "Name": ".travis.yml",
+        "Hash": "116b327dd5f76e134a3dd82826809d2e4160ef86",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "61325e34dfb2ce22e455485bff6d2138db8eb0e6",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "ca1da3b500904021e0d9df73972127c4b19f4344",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "ab012b74e5dd7ffc338ac4e8769d94ec807cf99f",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "7ce34fa8407d3dc29053348c00e792d4c3ddd8ec",
+        "Modes": 420
+      },
+      {
+        "Name": "appveyor.yml",
+        "Hash": "8f11e397ec3419e569d76244f56478a397176f1c",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "945420208c2042e8da83284a71c660f365c50aef",
+        "Modes": 420
+      }
+    ],
+    "ece2b66572a971f61c9731d942e7d5b1d89627e2": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "80e5f823fd905335f85308ad38358f8d243e9e3a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "ee26c7f54359394a2118524e706206e86a300af2",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "5a99a874df4c50b2e7d3094c001fedff3a27f165",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "f1441ad99e94eecada3043f2e45fc71a16cf3765": [
+      {
+        "Name": ".github",
+        "Hash": "8efbe3e1a885781cd4af635fc36c8f7c3e4a61b4",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "c5dbb3d2631554cdfcfdf96f15c5aae275ef052d",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "7e384a425b66353a882778231af04e35f18624c9",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "c48ff2138d1ea7574c91a75a5e8afb15db469266",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "Modes": 420
+      }
+    ],
+    "f2097148caaa1b58e4d71562a1a9a355218ed909": [
+      {
+        "Name": ".github",
+        "Hash": "ec363a7e905f452779668b4d6f4ea6be0261ec88",
+        "Modes": 0
+      },
+      {
+        "Name": ".gitignore",
+        "Hash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter",
+        "Hash": "b20f4367122424b85faa1f2102fb78886daa6dc9",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.sln",
+        "Hash": "b5c19ede3fa242ba61271041a5f692bf03b78cfc",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests",
+        "Hash": "cb0266171250bcf8685ce099bc228b6ba7e52df7",
+        "Modes": 0
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "8974b11fede755c28bc012a98970c3f65109a3f8",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "945420208c2042e8da83284a71c660f365c50aef",
+        "Modes": 420
+      }
+    ],
+    "f22d0ad2557e494ca9a261dab75bc4bbc15577a2": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "79a39a7b4108c4ed61f5232378cf14e23ef1befe",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "08fdb5fb6e76aa91872c334988e046a854e840eb",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "9c127b09a0b40ecdddd4c8cff7dd48d46ec2b6f1",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "6775a7da1c437a57bf7ec651a489f22a4994632a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "e9c8c100afbd7ae511593b239c92d2b5eff0fab6",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "411b5b9d0d579089c8bb3f49d37699e3b1e9ea06",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "4c60002678177b25f12c97b6b091e84b6b6edae6",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "e1b523c732fc8f012e59e54fc50a16a9bfe2da7a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "589bf1879697d8262e4cf263a2722888268f3944",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "1e22d27833ebaccdedea9b2e049724120b7ebc64",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "Images",
+        "Hash": "d4cb9825ee137b53148b9776a20ba093debb8ef5",
+        "Modes": 0
+      },
+      {
+        "Name": "NetCore.Test",
+        "Hash": "f91f54cd247850f7ecef7305dcc1859b9ce923e1",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "73cd9d8277403b7de41f7e8e731748208012fff9",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "b85513fac71ebbb7a54c1c1962175d6e64a970bf",
+        "Modes": 420
+      }
+    ],
+    "ff2d5429c6d0455bf2724e10bda07d0575067910": [
+      {
+        "Name": ".gitignore",
+        "Hash": "94420dc1ce23b623d17047946883ff7017112cb8",
+        "Modes": 420
+      },
+      {
+        "Name": ".nuget",
+        "Hash": "10e1356dc90a4ffaeaa99ae679db7e8c92c5385e",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET2",
+        "Hash": "79a39a7b4108c4ed61f5232378cf14e23ef1befe",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.NET35",
+        "Hash": "08fdb5fb6e76aa91872c334988e046a854e840eb",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL1",
+        "Hash": "9c127b09a0b40ecdddd4c8cff7dd48d46ec2b6f1",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.PCL2",
+        "Hash": "88e8fc52638e380953c7d1d51351f2cd349e55d8",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.nuspec",
+        "Hash": "03db237574cb5c3da17d544b3996725b579e9e2f",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.snk",
+        "Hash": "7c3b1a3dbfaf9a7bf07d2a624a9dd9d7b7205c51",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2012.sln",
+        "Hash": "f4d984c0005bae9c3e3980c7e1ecdb67923dbd46",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatter.vs2015.sln",
+        "Hash": "a6626d6ca64aac29fd0db47bfafafce8a9ec57a9",
+        "Modes": 420
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET2",
+        "Hash": "4c60002678177b25f12c97b6b091e84b6b6edae6",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.NET35",
+        "Hash": "e1b523c732fc8f012e59e54fc50a16a9bfe2da7a",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL1",
+        "Hash": "589bf1879697d8262e4cf263a2722888268f3944",
+        "Modes": 0
+      },
+      {
+        "Name": "CenterCLR.NamingFormatterTests.PCL2",
+        "Hash": "1e22d27833ebaccdedea9b2e049724120b7ebc64",
+        "Modes": 0
+      },
+      {
+        "Name": "CommonAssemblyInfo.cs",
+        "Hash": "698d1ed5f577ebfe2a503d6e500c7c181e453fcb",
+        "Modes": 420
+      },
+      {
+        "Name": "README.md",
+        "Hash": "c03c220cafb230d3baf3c1cf8cdf0dd5e66bde34",
+        "Modes": 420
+      },
+      {
+        "Name": "build-nupkg.bat",
+        "Hash": "269d6c706cec13756a10e331774856b89d7ce7dd",
+        "Modes": 420
+      }
+    ]
+  },
+  "Status": {
+    "Staged": [],
+    "Unstaged": [
+      {
+        "Path": ".github/workflows/build.yml",
+        "Status": "Deleted",
+        "IndexHash": "9ee1b54f6d9d28fdc504fc197b6d9be62ac465ef",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": ".gitignore",
+        "Status": "Deleted",
+        "IndexHash": "7c6cf618d6b78d36a307f576ae218505d186cdcd",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter.sln",
+        "Status": "Deleted",
+        "IndexHash": "b76f410760b42d7b2822e463ec06e91946b7a56a",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/CenterCLR.NamingFormatter.csproj",
+        "Status": "Deleted",
+        "IndexHash": "de990499516d8003d81384043045b895953268f8",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/DIctionary.cs",
+        "Status": "Deleted",
+        "IndexHash": "327ebf5571b6ee7f3ece567df75388cf66b78017",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/Enumerable.cs",
+        "Status": "Deleted",
+        "IndexHash": "3ca213e756fe5d5aa2eca7f2ab705be2af09d6e2",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/EqualityComparer.cs",
+        "Status": "Deleted",
+        "IndexHash": "46ae5f6b3fbdce8e5dee44391dd2b67bf388f6fe",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/IDictionary.cs",
+        "Status": "Deleted",
+        "IndexHash": "5dea9266f88114bb1cb99511c69129a0b1bcfd4b",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/IReadOnlyDictionary.cs",
+        "Status": "Deleted",
+        "IndexHash": "84791f95e9afcdbdf9cc3e4486798a5ece01b2ab",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/Internal/Formatter.cs",
+        "Status": "Deleted",
+        "IndexHash": "8cdbcd2ec386ce3b14939f1e8983db396e850e59",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/Internal/KeyValuePair.cs",
+        "Status": "Deleted",
+        "IndexHash": "18ca55ec148eea4808d2fecb0f3f494bdcd62ef4",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/Internal/ValueTuple.cs",
+        "Status": "Deleted",
+        "IndexHash": "0a6b12f8df4cd69e1b12ec969c8cd7e70589f0c8",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/Named.cs",
+        "Status": "Deleted",
+        "IndexHash": "0cad171c564cf90ba34e4acdeab1c1df6f727635",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/Predicate.cs",
+        "Status": "Deleted",
+        "IndexHash": "519e40b594dd2f2f88f88058d278270275cf4251",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatter/Selector.cs",
+        "Status": "Deleted",
+        "IndexHash": "7618f38f71a4e881af2f8da929ee72f6335b9b92",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatterTests/CenterCLR.NamingFormatterTests.csproj",
+        "Status": "Deleted",
+        "IndexHash": "514fb2e872e87bbaea8b102f8281e02847c6b62a",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatterTests/FormatProviderOverloadTests.cs",
+        "Status": "Deleted",
+        "IndexHash": "3ac4ee63fb4fef048ec76ca67431f06c1b1c97a7",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatterTests/KeyReplaceTests.cs",
+        "Status": "Deleted",
+        "IndexHash": "c0344c13640cab8759b0787d2b34b0e8860d3893",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatterTests/OverloadTests.cs",
+        "Status": "Deleted",
+        "IndexHash": "77c24864e9d66edaf19c042917a6d87fb7421f5a",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "CenterCLR.NamingFormatterTests/WriteFormatTests.cs",
+        "Status": "Deleted",
+        "IndexHash": "e62e6a1990cb8ca5c104826dc041fcb57f6e4816",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "Images/CenterCLR.NamingFormatter.100.png",
+        "Status": "Deleted",
+        "IndexHash": "326aa6142120f0b8dc9240853af9858384498af5",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "Images/CenterCLR.NamingFormatter.128.png",
+        "Status": "Deleted",
+        "IndexHash": "3965a3ff9507bd13f0913e602447891bef9dc7d6",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "Images/CenterCLR.NamingFormatter.design",
+        "Status": "Deleted",
+        "IndexHash": "e5d4a3088590d9a3f94c58c3215ca71d128d9813",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "Images/Japanese.256.png",
+        "Status": "Deleted",
+        "IndexHash": "d9a13dc7f3de1f0a7aa8e4e2b0d3f00e77bb8e3a",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "README.md",
+        "Status": "Deleted",
+        "IndexHash": "e72c10c73324a1fc8ce751ad4b97172738ae92d6",
+        "WorkingTreeHash": null
+      },
+      {
+        "Path": "build-nupkg.bat",
+        "Status": "Deleted",
+        "IndexHash": "0dc4f6eba2a37054088754456f63dd7b34b24753",
+        "WorkingTreeHash": null
+      }
+    ],
+    "Untracked": []
+  },
+  "Worktrees": [
+    {
+      "Name": "(main)",
+      "Path": "test1",
+      "Head": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "Branch": "master",
+      "Status": "Normal"
+    }
+  ],
+  "HeadReflogs": [
+    {
+      "Commit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "OldCommit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1684370743 +0900",
+      "Message": "discard: [43960e1cc08acd5e665417e8e548c12dbc626e0d]"
+    },
+    {
+      "Commit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "OldCommit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684065061 +0200",
+      "Message": "checkout: moving from master to master"
+    },
+    {
+      "Commit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "OldCommit": "1a85b097bde6e9800a1700f702202b3f232c8bda",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684065028 +0200",
+      "Message": "reset: moving to 9bb78d13405cab568d3e213130f31beda1ce21d1"
+    },
+    {
+      "Commit": "1a85b097bde6e9800a1700f702202b3f232c8bda",
+      "OldCommit": "1a85b097bde6e9800a1700f702202b3f232c8bda",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684065018 +0200",
+      "Message": "reset: moving to HEAD"
+    },
+    {
+      "Commit": "1a85b097bde6e9800a1700f702202b3f232c8bda",
+      "OldCommit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684064356 +0200",
+      "Message": "pull: Fast-forward"
+    },
+    {
+      "Commit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "OldCommit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684004341 +0200",
+      "Message": "reset: moving to HEAD"
+    },
+    {
+      "Commit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "OldCommit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684004284 +0200",
+      "Message": "reset: moving to HEAD"
+    },
+    {
+      "Commit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "OldCommit": "9bb78d13405cab568d3e213130f31beda1ce21d1",
+      "Committer": "Julien Richard <julien.richard@ubisoft.com> 1684004254 +0200",
+      "Message": "reset: moving to HEAD"
+    }
+  ],
+  "StatusError": null,
+  "ReflogError": null
+}

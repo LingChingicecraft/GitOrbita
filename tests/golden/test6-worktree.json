@@ -1,0 +1,130 @@
+{
+  "Label": "test6-worktree",
+  "GitPath": "test6/root/.git",
+  "TryingPaths": [
+    "test6/root/.git/worktrees/worktree",
+    "test6/root/.git"
+  ],
+  "RemoteUrls": {},
+  "Head": {
+    "Name": "worktree-main",
+    "Hash": "348d3ea9cc80b769056f7f67966a9ea3f1a95947"
+  },
+  "Branches": [
+    {
+      "Name": "main",
+      "Hash": "37021d38937107d5782f063f78f502f2da14c751",
+      "IsRemote": false
+    },
+    {
+      "Name": "worktree-main",
+      "Hash": "348d3ea9cc80b769056f7f67966a9ea3f1a95947",
+      "IsRemote": false
+    }
+  ],
+  "Tags": [],
+  "Stashes": [],
+  "Commits": [
+    {
+      "Hash": "348d3ea9cc80b769056f7f67966a9ea3f1a95947",
+      "Parents": [],
+      "Tree": "ba047d537040ab26df71c3835f343e03dbf37085",
+      "Author": "Kouji Matsui <k@kekyo.net> 1699171613 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1699171613 +0900",
+      "Message": "Initial commit\n"
+    },
+    {
+      "Hash": "37021d38937107d5782f063f78f502f2da14c751",
+      "Parents": [
+        "348d3ea9cc80b769056f7f67966a9ea3f1a95947"
+      ],
+      "Tree": "880cd06bdab7ca3d7ea4314ef1f6978e18645332",
+      "Author": "Kouji Matsui <k@kekyo.net> 1699171789 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1699171789 +0900",
+      "Message": "Added GitReader at that submodule.\n"
+    }
+  ],
+  "Trees": {
+    "880cd06bdab7ca3d7ea4314ef1f6978e18645332": [
+      {
+        "Name": ".gitmodules",
+        "Hash": "9e25548b7da62615673abaf01eda4550c35ee530",
+        "Modes": 420
+      },
+      {
+        "Name": "GitReader",
+        "Hash": "ce68b633419a8b16d642e6ea1ec3492cdbdf2584",
+        "Modes": 0
+      },
+      {
+        "Name": "README.md",
+        "Hash": "9b0baa06c65d4fcccc186222fa1a92436b96623d",
+        "Modes": 420
+      }
+    ],
+    "ba047d537040ab26df71c3835f343e03dbf37085": [
+      {
+        "Name": "README.md",
+        "Hash": "9b0baa06c65d4fcccc186222fa1a92436b96623d",
+        "Modes": 420
+      }
+    ]
+  },
+  "Status": {
+    "Staged": [
+      {
+        "Path": ".gitmodules",
+        "Status": "Added",
+        "IndexHash": null,
+        "WorkingTreeHash": "9e25548b7da62615673abaf01eda4550c35ee530"
+      },
+      {
+        "Path": "GitReader",
+        "Status": "Added",
+        "IndexHash": null,
+        "WorkingTreeHash": "ce68b633419a8b16d642e6ea1ec3492cdbdf2584"
+      }
+    ],
+    "Unstaged": [
+      {
+        "Path": ".gitmodules",
+        "Status": "Modified",
+        "IndexHash": "9e25548b7da62615673abaf01eda4550c35ee530",
+        "WorkingTreeHash": "5765c4b50fe3c83c92f7abf9620979a01f541fce"
+      },
+      {
+        "Path": "README.md",
+        "Status": "Modified",
+        "IndexHash": "9b0baa06c65d4fcccc186222fa1a92436b96623d",
+        "WorkingTreeHash": "93258ee90a308968338197f4265880d2b26bae42"
+      }
+    ],
+    "Untracked": []
+  },
+  "Worktrees": [
+    {
+      "Name": "(main)",
+      "Path": "test6/root",
+      "Head": "348d3ea9cc80b769056f7f67966a9ea3f1a95947",
+      "Branch": "main",
+      "Status": "Normal"
+    },
+    {
+      "Name": "worktree",
+      "Path": "D:/Projects/test6/worktree",
+      "Head": "348d3ea9cc80b769056f7f67966a9ea3f1a95947",
+      "Branch": "worktree-main",
+      "Status": "Prunable"
+    }
+  ],
+  "HeadReflogs": [
+    {
+      "Commit": "348d3ea9cc80b769056f7f67966a9ea3f1a95947",
+      "OldCommit": "348d3ea9cc80b769056f7f67966a9ea3f1a95947",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1741162541 +0900",
+      "Message": "reset: moving to HEAD"
+    }
+  ],
+  "StatusError": null,
+  "ReflogError": null
+}

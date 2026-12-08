@@ -1,0 +1,18 @@
+# Build outputs
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Runtime logs and local settings
+*.log
+settings.json
+
+# OS metadata
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 内部文件
+/DeveloperDocuments/

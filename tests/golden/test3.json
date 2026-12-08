@@ -1,0 +1,87 @@
+{
+  "Label": "test3",
+  "GitPath": "test3/.git",
+  "TryingPaths": [
+    "test3/.git"
+  ],
+  "RemoteUrls": {
+    "origin": "https://github.com/kekyo/GitReader.Test3",
+    "test1": "https://github.com/kekyo/GitReader.Test3.1",
+    "test2": "https://github.com/kekyo/GitReader.Test3.2"
+  },
+  "Head": {
+    "Name": "main",
+    "Hash": "0ad5095defface2c4637857a5d51da36030cd232"
+  },
+  "Branches": [
+    {
+      "Name": "main",
+      "Hash": "0ad5095defface2c4637857a5d51da36030cd232",
+      "IsRemote": false
+    }
+  ],
+  "Tags": [],
+  "Stashes": [],
+  "Commits": [
+    {
+      "Hash": "0ad5095defface2c4637857a5d51da36030cd232",
+      "Parents": [],
+      "Tree": "2662274c245a99cd3355ff0f25b36fcd7a701aee",
+      "Author": "Kouji Matsui <k@kekyo.net> 1698634236 +0900",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1698634236 +0900",
+      "Message": "Initial commit.\n"
+    }
+  ],
+  "Trees": {
+    "2662274c245a99cd3355ff0f25b36fcd7a701aee": [
+      {
+        "Name": "README.md",
+        "Hash": "feb46dd523f267d5d22faaf851959bd4be71be6a",
+        "Modes": 420
+      }
+    ]
+  },
+  "Status": {
+    "Staged": [],
+    "Unstaged": [
+      {
+        "Path": "README.md",
+        "Status": "Modified",
+        "IndexHash": "feb46dd523f267d5d22faaf851959bd4be71be6a",
+        "WorkingTreeHash": "7d512e5f9232bf234ee0b8d285a96e59e4bad880"
+      }
+    ],
+    "Untracked": []
+  },
+  "Worktrees": [
+    {
+      "Name": "(main)",
+      "Path": "test3",
+      "Head": "0ad5095defface2c4637857a5d51da36030cd232",
+      "Branch": "main",
+      "Status": "Normal"
+    }
+  ],
+  "HeadReflogs": [
+    {
+      "Commit": "0ad5095defface2c4637857a5d51da36030cd232",
+      "OldCommit": "0000000000000000000000000000000000000000",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1698634302 +0900",
+      "Message": "Branch: renamed refs/heads/master to refs/heads/main"
+    },
+    {
+      "Commit": "0000000000000000000000000000000000000000",
+      "OldCommit": "0ad5095defface2c4637857a5d51da36030cd232",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1698634302 +0900",
+      "Message": "Branch: renamed refs/heads/master to refs/heads/main"
+    },
+    {
+      "Commit": "0ad5095defface2c4637857a5d51da36030cd232",
+      "OldCommit": "0000000000000000000000000000000000000000",
+      "Committer": "Kouji Matsui <k@kekyo.net> 1698634236 +0900",
+      "Message": "commit (initial): Initial commit."
+    }
+  ],
+  "StatusError": null,
+  "ReflogError": null
+}
