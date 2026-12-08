@@ -135,6 +135,7 @@
                     <TextBlock x:Name="DetailAuthor" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
                     <TextBlock x:Name="DetailCommitter" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
                     <TextBlock x:Name="DetailParents" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
+                    <TextBlock x:Name="DetailRefs" Foreground="#F0C674" FontSize="11" TextWrapping="Wrap" />
                     <TextBlock x:Name="DetailBody" Foreground="#CFE3FF" FontSize="11" TextWrapping="Wrap" MaxHeight="80" />
                   </StackPanel>
 

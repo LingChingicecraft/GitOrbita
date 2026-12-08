@@ -35,6 +35,8 @@ public sealed class GraphRow
     public required string?[] LanesAfter { get; init; }
 
     public required string[] Parents { get; init; }
+
+    public required string[] Refs { get; init; }
 }
 
 public sealed class CommitGraph
@@ -68,6 +70,51 @@ public static class CommitGraphBuilder
         foreach (var branch in repository.BranchesAll.Values.SelectMany(b => b))
         {
             tips.Add(branch.Head);
+        }
+
+        var refs = new Dictionary<ContentAddress, List<string>>();
+        void AddRef(ContentAddress address, string label)
+        {
+            if (!refs.TryGetValue(address, out var list))
+            {
+                list = new List<string>();
+                refs[address] = list;
+            }
+
+            if (!list.Contains(label))
+            {
+                list.Add(label);
+            }
+        }
+
+        var headBranch = repository.Head;
+        if (headBranch is not null)
+        {
+            AddRef(headBranch.Head, $"HEAD → {headBranch.Name}");
+        }
+
+        foreach (var branch in repository.BranchesAll.Values.SelectMany(b => b))
+        {
+            // HEAD already names the current branch; remote HEAD is a symbolic ref.
+            if (headBranch is not null && !branch.IsRemote && branch.Name == headBranch.Name)
+            {
+                continue;
+            }
+
+            if (branch.IsRemote && branch.Name.EndsWith("/HEAD", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            AddRef(branch.Head, branch.IsRemote ? "remotes/" + branch.Name : branch.Name);
+        }
+
+        foreach (var tag in repository.Tags.Values)
+        {
+            if (tag.Type == ContentKind.Commit)
+            {
+                AddRef(tag.TargetAddress, "tag: " + tag.Name);
+            }
         }
 
         var nodes = new Dictionary<ContentAddress, NodeInfo>();
@@ -116,7 +163,7 @@ public static class CommitGraphBuilder
         }
 
         var order = TopologicalOrder(nodes, maxRows);
-        var rows = AssignLanes(nodes, order);
+        var rows = AssignLanes(nodes, order, refs);
         var maxLanes = rows.Count == 0 ? 0 : rows.Max(r => Math.Max(r.LanesBefore.Length, r.LanesAfter.Length));
 
         return new CommitGraph
@@ -174,7 +221,7 @@ public static class CommitGraphBuilder
         return order;
     }
 
-    private static List<GraphRow> AssignLanes(Dictionary<ContentAddress, NodeInfo> nodes, List<ContentAddress> order)
+    private static List<GraphRow> AssignLanes(Dictionary<ContentAddress, NodeInfo> nodes, List<ContentAddress> order, Dictionary<ContentAddress, List<string>> refs)
     {
         var rows = new List<GraphRow>(order.Count);
         var lanes = new List<ContentAddress?>();
@@ -245,6 +292,7 @@ public static class CommitGraphBuilder
                 LanesBefore = beforePadded.Select(v => v?.ToString()).ToArray(),
                 LanesAfter = after.Select(v => v?.ToString()).ToArray(),
                 Parents = info.Parents.Select(p => p.ToString()).ToArray(),
+                Refs = refs.TryGetValue(sha, out var shaRefs) ? shaRefs.ToArray() : Array.Empty<string>(),
             });
         }
 
@@ -271,6 +319,7 @@ public static class CommitGraphBuilder
                 LanesBefore = Pad(row.LanesBefore, maxLanes),
                 LanesAfter = Pad(row.LanesAfter, maxLanes),
                 Parents = row.Parents,
+                Refs = row.Refs,
             };
         }
 

@@ -164,6 +164,9 @@ public partial class MainWindow : Window
         this.DetailParents.Text = row.Parents.Length == 0
             ? "父提交：无（根提交）"
             : "父提交：" + string.Join("  ", row.Parents.Select(p => p[..7]));
+        this.DetailRefs.Text = row.Refs.Length == 0
+            ? "引用：无"
+            : "引用：" + string.Join("  ", row.Refs);
         this.DetailBody.Text = string.IsNullOrWhiteSpace(row.Body) ? "（无正文）" : row.Body;
         this.selectedRow = row;
 
