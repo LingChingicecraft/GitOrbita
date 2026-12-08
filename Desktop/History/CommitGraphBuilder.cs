@@ -18,6 +18,14 @@ public sealed class GraphRow
 
     public required string Author { get; init; }
 
+    public required string AuthorEmail { get; init; }
+
+    public required string Body { get; init; }
+
+    public required string Committer { get; init; }
+
+    public required DateTimeOffset CommitterTime { get; init; }
+
     public required DateTimeOffset Time { get; init; }
 
     public required int Lane { get; init; }
@@ -91,8 +99,12 @@ public static class CommitGraphBuilder
             nodes[sha] = new NodeInfo(
                 parents,
                 commit.Subject,
+                commit.Body,
                 commit.Author.Name,
-                commit.Committer.Date);
+                commit.Author.MailAddress ?? string.Empty,
+                commit.Committer.Name,
+                commit.Committer.Date,
+                commit.Author.Date);
 
             foreach (var parent in parents)
             {
@@ -134,7 +146,7 @@ public static class CommitGraphBuilder
         {
             if (kv.Value == 0)
             {
-                ready.Enqueue(kv.Key, -nodes[kv.Key].Time.ToUnixTimeSeconds());
+                ready.Enqueue(kv.Key, -nodes[kv.Key].AuthorTime.ToUnixTimeSeconds());
             }
         }
 
@@ -154,7 +166,7 @@ public static class CommitGraphBuilder
                 childCount[parent]--;
                 if (childCount[parent] == 0)
                 {
-                    ready.Enqueue(parent, -nodes[parent].Time.ToUnixTimeSeconds());
+                    ready.Enqueue(parent, -nodes[parent].AuthorTime.ToUnixTimeSeconds());
                 }
             }
         }
@@ -223,8 +235,12 @@ public static class CommitGraphBuilder
                 Sha = sha.ToString(),
                 ShortSha = sha.ToString()[..7],
                 Subject = info.Subject,
+                Body = info.Body,
                 Author = info.Author,
-                Time = info.Time,
+                AuthorEmail = info.AuthorEmail,
+                Committer = info.Committer,
+                CommitterTime = info.CommitterTime,
+                Time = info.AuthorTime,
                 Lane = lane,
                 LanesBefore = beforePadded.Select(v => v?.ToString()).ToArray(),
                 LanesAfter = after.Select(v => v?.ToString()).ToArray(),
@@ -245,7 +261,11 @@ public static class CommitGraphBuilder
                 Sha = row.Sha,
                 ShortSha = row.ShortSha,
                 Subject = row.Subject,
+                Body = row.Body,
                 Author = row.Author,
+                AuthorEmail = row.AuthorEmail,
+                Committer = row.Committer,
+                CommitterTime = row.CommitterTime,
                 Time = row.Time,
                 Lane = row.Lane,
                 LanesBefore = Pad(row.LanesBefore, maxLanes),
@@ -272,6 +292,10 @@ public static class CommitGraphBuilder
     private readonly record struct NodeInfo(
         ContentAddress[] Parents,
         string Subject,
+        string Body,
         string Author,
-        DateTimeOffset Time);
+        string AuthorEmail,
+        string Committer,
+        DateTimeOffset CommitterTime,
+        DateTimeOffset AuthorTime);
 }

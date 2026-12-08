@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using GitOrbita.Desktop.History;
 
@@ -32,19 +33,46 @@ public sealed class SwimlaneView : Control
     private static readonly IBrush MutedBrush = new SolidColorBrush(Color.Parse("#8AA4C8"));
     private static readonly Typeface Mono = new(new FontFamily("Cascadia Mono, Consolas"));
 
+    private static readonly IBrush SelectionBrush = new SolidColorBrush(Color.Parse("#14233B"));
+
     private IReadOnlyList<GraphRow> rows = Array.Empty<GraphRow>();
     private int maxLanes;
+    private int selectedIndex = -1;
 
     public double RowHeight { get; set; } = 22;
 
     public double LaneWidth { get; set; } = 14;
 
+    public event EventHandler<GraphRow>? RowSelected;
+
     public void SetRows(IReadOnlyList<GraphRow> newRows, int newMaxLanes)
     {
         this.rows = newRows;
         this.maxLanes = newMaxLanes;
+        this.selectedIndex = -1;
         this.InvalidateMeasure();
         this.InvalidateVisual();
+    }
+
+    public void SelectIndex(int index)
+    {
+        this.selectedIndex = index;
+        this.InvalidateVisual();
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+
+        var index = (int)(e.GetPosition(this).Y / this.RowHeight);
+        if (index < 0 || index >= this.rows.Count)
+        {
+            return;
+        }
+
+        this.selectedIndex = index;
+        this.InvalidateVisual();
+        this.RowSelected?.Invoke(this, this.rows[index]);
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -67,6 +95,11 @@ public sealed class SwimlaneView : Control
             var row = this.rows[i];
             var top = i * this.RowHeight;
             var middle = top + (this.RowHeight / 2);
+
+            if (i == this.selectedIndex)
+            {
+                context.FillRectangle(SelectionBrush, new Rect(0, top, this.Bounds.Width, this.RowHeight));
+            }
 
             // Lanes that continue through this row.
             for (var lane = 0; lane < this.maxLanes; lane++)

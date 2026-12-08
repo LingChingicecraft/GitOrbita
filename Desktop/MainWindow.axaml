@@ -88,11 +88,32 @@
                        FontSize="11" />
           </Border>
 
-          <ScrollViewer Grid.Row="2"
-                        HorizontalScrollBarVisibility="Disabled"
-                        VerticalScrollBarVisibility="Auto">
-            <controls:SwimlaneView x:Name="Swimlane" />
-          </ScrollViewer>
+          <Grid Grid.Row="2" ColumnDefinitions="*,340">
+            <ScrollViewer Grid.Column="0"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+              <controls:SwimlaneView x:Name="Swimlane" />
+            </ScrollViewer>
+
+            <Border Grid.Column="1"
+                    Background="#080E1A"
+                    BorderBrush="#1B2A44"
+                    BorderThickness="1,0,0,0"
+                    Padding="14">
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="7">
+                  <TextBlock Text="提交详情" Foreground="#CFE3FF" FontSize="14" />
+                  <TextBlock x:Name="DetailSubject" Foreground="#CFE3FF" FontSize="13" TextWrapping="Wrap" />
+                  <TextBlock x:Name="DetailSha" Foreground="#79C0FF" FontSize="11" TextWrapping="Wrap" />
+                  <TextBlock x:Name="DetailAuthor" Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
+                  <TextBlock x:Name="DetailCommitter" Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
+                  <TextBlock x:Name="DetailParents" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
+                  <Border Height="1" Background="#1B2A44" Margin="0,4" />
+                  <TextBlock x:Name="DetailBody" Foreground="#CFE3FF" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </ScrollViewer>
+            </Border>
+          </Grid>
         </Grid>
       </TabItem>
 

@@ -12,6 +12,9 @@ public partial class App : Application
     /// <summary>Optional repository path from --repo (developer convenience).</summary>
     internal static string? InitialRepository { get; set; }
 
+    /// <summary>Optional screenshot path; when set the shell renders itself and exits.</summary>
+    internal static string? ScreenshotPath { get; set; }
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()

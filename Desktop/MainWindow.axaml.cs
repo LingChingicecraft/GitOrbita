@@ -1,10 +1,13 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using GitOrbita.Desktop.History;
 
@@ -13,6 +16,7 @@ namespace GitOrbita.Desktop;
 public partial class MainWindow : Window
 {
     private bool starMapAttached;
+    private bool screenshotScheduled;
 
     public MainWindow()
     {
@@ -34,11 +38,18 @@ public partial class MainWindow : Window
             this.Opened += (_, _) => this.TryAttachStarMap();
         }
 
+        this.Swimlane.RowSelected += (_, row) => this.ShowDetail(row);
+        this.DetailBody.Text = "选择左侧一条提交查看详情。";
+
         var detected = App.InitialRepository ?? FindRepositoryRoot(AppContext.BaseDirectory);
         if (detected is not null)
         {
             this.RepoPathBox.Text = detected;
             _ = this.LoadRepositoryAsync(detected);
+        }
+        else
+        {
+            _ = this.MaybeScreenshotAsync();
         }
     }
 
@@ -109,11 +120,67 @@ public partial class MainWindow : Window
             this.Swimlane.SetRows(graph.Rows, graph.MaxLanes);
             this.SwimlaneStatus.Text =
                 $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道";
+
+            if (graph.Rows.Count > 0)
+            {
+                this.Swimlane.SelectIndex(0);
+                this.ShowDetail(graph.Rows[0]);
+            }
+            else
+            {
+                this.DetailBody.Text = "该仓库没有可显示的提交。";
+            }
         }
         catch (Exception ex)
         {
             this.SwimlaneStatus.Text = $"加载失败：{ex.GetType().Name}: {ex.Message}";
         }
+
+        await this.MaybeScreenshotAsync();
+    }
+
+    private void ShowDetail(GraphRow row)
+    {
+        this.DetailSubject.Text = row.Subject;
+        this.DetailSha.Text = row.Sha;
+        this.DetailAuthor.Text =
+            $"作者：{row.Author} <{row.AuthorEmail}> · {row.Time.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
+        this.DetailCommitter.Text =
+            $"提交者：{row.Committer} · {row.CommitterTime.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
+        this.DetailParents.Text = row.Parents.Length == 0
+            ? "父提交：无（根提交）"
+            : "父提交：" + string.Join("  ", row.Parents.Select(p => p[..7]));
+        this.DetailBody.Text = string.IsNullOrWhiteSpace(row.Body) ? "（无正文）" : row.Body;
+    }
+
+    private async Task MaybeScreenshotAsync()
+    {
+        if (string.IsNullOrEmpty(App.ScreenshotPath) || this.screenshotScheduled)
+        {
+            return;
+        }
+
+        this.screenshotScheduled = true;
+        await Task.Delay(900);
+
+        try
+        {
+            var width = Math.Max(1, (int)this.ClientSize.Width);
+            var height = Math.Max(1, (int)this.ClientSize.Height);
+            using var bitmap = new RenderTargetBitmap(new PixelSize(width, height), new Vector(96, 96));
+            bitmap.Render(this);
+            using (var stream = File.Create(App.ScreenshotPath))
+            {
+                bitmap.Save(stream);
+            }
+            Console.WriteLine($"SCREENSHOT {App.ScreenshotPath} {width}x{height}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"SCREENSHOT FAIL {ex.GetType().Name}: {ex.Message}");
+        }
+
+        this.Close();
     }
 
     private void TryAttachStarMap()

@@ -15,19 +15,29 @@ internal static class Program
             return RunBridgeOnlyAsync().GetAwaiter().GetResult();
         }
 
-        var lifetimeArgs = args;
-        var repoIndex = Array.IndexOf(args, "--repo");
-        if (repoIndex >= 0 && repoIndex + 1 < args.Length)
+        var lifetimeArgs = args.ToList();
+
+        string? TakeArg(string name)
         {
-            App.InitialRepository = args[repoIndex + 1];
-            lifetimeArgs = args.Where((_, i) => i != repoIndex && i != repoIndex + 1).ToArray();
+            var index = lifetimeArgs.IndexOf(name);
+            if (index < 0 || index + 1 >= lifetimeArgs.Count)
+            {
+                return null;
+            }
+
+            var value = lifetimeArgs[index + 1];
+            lifetimeArgs.RemoveRange(index, 2);
+            return value;
         }
+
+        App.InitialRepository = TakeArg("--repo");
+        App.ScreenshotPath = TakeArg("--screenshot");
 
         var bridge = BridgeHost.StartAsync().GetAwaiter().GetResult();
         App.Bridge = bridge;
         try
         {
-            BuildAvaloniaApp().StartWithClassicDesktopLifetime(lifetimeArgs);
+            BuildAvaloniaApp().StartWithClassicDesktopLifetime(lifetimeArgs.ToArray());
         }
         finally
         {
