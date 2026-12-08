@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -20,7 +20,7 @@ namespace GitOrbita.Repository.Primitive;
 /// <summary>
 /// Provides extension methods for primitive repository operations.
 /// </summary>
-public static class RepositoryExtension
+internal static class RepositoryExtension
 {
     /// <summary>
     /// Gets the current head reference from the repository.

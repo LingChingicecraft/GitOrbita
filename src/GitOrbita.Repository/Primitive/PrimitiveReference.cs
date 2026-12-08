@@ -14,7 +14,7 @@ namespace GitOrbita.Repository.Primitive;
 /// <summary>
 /// Represents a primitive Git reference with name, path, and target ContentAddress.
 /// </summary>
-public readonly struct PrimitiveReference : IEquatable<PrimitiveReference>
+internal readonly struct PrimitiveReference : IEquatable<PrimitiveReference>
 {
     /// <summary>
     /// The name of the reference.

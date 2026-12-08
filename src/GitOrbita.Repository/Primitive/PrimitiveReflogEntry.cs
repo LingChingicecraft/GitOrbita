@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -14,7 +14,7 @@ namespace GitOrbita.Repository.Primitive;
 /// <summary>
 /// Represents a Git reflog entry with old and current commit hashes, committer information, and message.
 /// </summary>
-public readonly struct PrimitiveReflogEntry :
+internal readonly struct PrimitiveReflogEntry :
     IEquatable<PrimitiveReflogEntry>
 {
     /// <summary>

@@ -15,7 +15,7 @@ namespace GitOrbita.Repository.Primitive;
 /// <summary>
 /// Represents a primitive Git repository that provides low-level access to Git objects and operations.
 /// </summary>
-public sealed class PrimitiveRepository : Repository
+internal sealed class PrimitiveRepository : Repository
 {
     /// <summary>
     /// Initializes a new instance of the PrimitiveRepository class.

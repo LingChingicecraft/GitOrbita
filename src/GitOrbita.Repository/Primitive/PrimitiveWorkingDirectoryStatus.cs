@@ -18,7 +18,7 @@ namespace GitOrbita.Repository.Primitive;
 /// <summary>
 /// Represents the status of files in a Git working directory, categorized by their staging status.
 /// </summary>
-public readonly struct PrimitiveWorkingDirectoryStatus : IEquatable<PrimitiveWorkingDirectoryStatus>
+internal readonly struct PrimitiveWorkingDirectoryStatus : IEquatable<PrimitiveWorkingDirectoryStatus>
 {
     internal readonly string workingDirectoryPath;
     

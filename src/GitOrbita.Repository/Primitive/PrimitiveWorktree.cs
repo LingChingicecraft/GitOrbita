@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -14,7 +14,7 @@ namespace GitOrbita.Repository.Primitive;
 /// <summary>
 /// Represents a Git worktree with its name, path, and status.
 /// </summary>
-public readonly struct PrimitiveWorktree : IEquatable<PrimitiveWorktree>
+internal readonly struct PrimitiveWorktree : IEquatable<PrimitiveWorktree>
 {
     /// <summary>
     /// The name of the worktree.

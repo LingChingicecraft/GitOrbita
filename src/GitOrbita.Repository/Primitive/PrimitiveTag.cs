@@ -14,7 +14,7 @@ namespace GitOrbita.Repository.Primitive;
 /// <summary>
 /// Represents a primitive Git tag with its basic properties.
 /// </summary>
-public readonly struct PrimitiveTag : IEquatable<PrimitiveTag>
+internal readonly struct PrimitiveTag : IEquatable<PrimitiveTag>
 {
     /// <summary>
     /// The ContentAddress of the tagged object.

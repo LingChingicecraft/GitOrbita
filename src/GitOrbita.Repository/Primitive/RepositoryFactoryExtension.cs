@@ -17,7 +17,7 @@ namespace GitOrbita.Repository.Primitive;
 /// <summary>
 /// Provides extension methods for creating primitive repository instances.
 /// </summary>
-public static class RepositoryFactoryExtension
+internal static class RepositoryFactoryExtension
 {
     /// <summary>
     /// Opens a primitive repository at the specified path using the default file system.

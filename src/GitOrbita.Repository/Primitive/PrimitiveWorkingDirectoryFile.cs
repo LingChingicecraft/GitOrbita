@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -14,7 +14,7 @@ namespace GitOrbita.Repository.Primitive;
 /// <summary>
 /// Represents a file in the working directory with its status and associated hashes.
 /// </summary>
-public readonly struct PrimitiveWorkingDirectoryFile : IEquatable<PrimitiveWorkingDirectoryFile>
+internal readonly struct PrimitiveWorkingDirectoryFile : IEquatable<PrimitiveWorkingDirectoryFile>
 {
     /// <summary>
     /// The path of the file relative to the repository root.

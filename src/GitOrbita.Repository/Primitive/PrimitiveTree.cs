@@ -18,7 +18,7 @@ namespace GitOrbita.Repository.Primitive;
 /// Specifies the primitive file mode flags in Git tree objects.
 /// </summary>
 [Flags]
-public enum PrimitiveModeFlags
+internal enum PrimitiveModeFlags
 {
     /// <summary>
     /// Represents a tree object.
@@ -94,7 +94,7 @@ public enum PrimitiveModeFlags
 /// <summary>
 /// Specifies the special modes for primitive Git objects.
 /// </summary>
-public enum PrimitiveSpecialModes
+internal enum PrimitiveSpecialModes
 {
     /// <summary>
     /// Unknown object type.
@@ -125,7 +125,7 @@ public enum PrimitiveSpecialModes
 /// <summary>
 /// Represents a primitive tree entry in Git objects.
 /// </summary>
-public readonly struct PrimitiveTreeEntry : IEquatable<PrimitiveTreeEntry>
+internal readonly struct PrimitiveTreeEntry : IEquatable<PrimitiveTreeEntry>
 {
     /// <summary>
     /// The ContentAddress identifier of this tree entry.
@@ -227,7 +227,7 @@ public readonly struct PrimitiveTreeEntry : IEquatable<PrimitiveTreeEntry>
 /// <summary>
 /// Represents a primitive Git tree object.
 /// </summary>
-public readonly struct PrimitiveTree : IEquatable<PrimitiveTree>
+internal readonly struct PrimitiveTree : IEquatable<PrimitiveTree>
 {
     /// <summary>
     /// The ContentAddress identifier of this tree.

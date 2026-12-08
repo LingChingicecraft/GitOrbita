@@ -16,7 +16,7 @@ namespace GitOrbita.Repository.Primitive;
 /// <summary>
 /// Represents a primitive Git commit with its basic properties.
 /// </summary>
-public readonly struct PrimitiveCommit : IEquatable<PrimitiveCommit>
+internal readonly struct PrimitiveCommit : IEquatable<PrimitiveCommit>
 {
     /// <summary>
     /// The ContentAddress of the commit.
