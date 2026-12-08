@@ -1,0 +1,159 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="GitOrbita.Desktop.MainWindow"
+        Title="GitOrbita"
+        Width="1280"
+        Height="800"
+        MinWidth="960"
+        MinHeight="600"
+        Background="#05070C"
+        FontFamily="Cascadia Mono, Consolas, monospace"
+        RequestedThemeVariant="Dark">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- Header -->
+    <Border Grid.Row="0"
+            Background="#0A1020"
+            BorderBrush="#1B2A44"
+            BorderThickness="0,0,0,1"
+            Padding="16,10">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <TextBlock Text="GitOrbita" Foreground="#CFE3FF" FontSize="16" />
+          <TextBlock Text="只读 Git 健康中心" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
+        </StackPanel>
+        <Button Grid.Column="1"
+                x:Name="DiagnoseButton"
+                Content="开始 / 更新诊断"
+                Click="OnDiagnoseClick"
+                Background="#11305A"
+                Foreground="#CFE3FF"
+                BorderBrush="#2A5D8F"
+                Padding="14,6" />
+      </Grid>
+    </Border>
+
+    <!-- Core six + star map + settings -->
+        <TabControl Grid.Row="1"
+                x:Name="MainTabs"
+                SelectedIndex="1"
+                Background="Transparent"
+                TabStripPlacement="Left">
+      <TabControl.Styles>
+        <Style Selector="TabItem">
+          <Setter Property="FontSize" Value="13" />
+          <Setter Property="Padding" Value="16,9" />
+          <Setter Property="MinWidth" Value="150" />
+          <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+      </TabControl.Styles>
+
+      <TabItem Header="泳道图">
+        <Border Padding="24">
+          <StackPanel Spacing="10">
+            <TextBlock Text="泳道图" Foreground="#CFE3FF" FontSize="18" />
+            <TextBlock Text="传统 Git UI：全量列表 + 完整 diff（语法高亮）。待接入 History 数据。" Foreground="#8AA4C8" TextWrapping="Wrap" />
+            <TextBlock Text="状态：占位" Foreground="#5E7899" />
+          </StackPanel>
+        </Border>
+      </TabItem>
+
+      <TabItem Header="轨道图">
+        <Border Padding="24">
+          <StackPanel Spacing="10">
+            <TextBlock Text="轨道图（核心卖点）" Foreground="#CFE3FF" FontSize="18" />
+            <TextBlock Text="地铁图式轨道：分支为线、提交为站；概要列表 + 摘要卡，不显示 diff。默认 Tab。" Foreground="#8AA4C8" TextWrapping="Wrap" />
+            <TextBlock Text="状态：占位" Foreground="#5E7899" />
+          </StackPanel>
+        </Border>
+      </TabItem>
+
+      <TabItem Header="共时 · 内部">
+        <Border Padding="24">
+          <StackPanel Spacing="10">
+            <TextBlock Text="共时 · 内部：文件卫生" Foreground="#CFE3FF" FontSize="18" />
+            <TextBlock Text="当前工作区快照：未跟踪污染、忽略规则、大小写、行尾。不显示轨道。" Foreground="#8AA4C8" TextWrapping="Wrap" />
+            <TextBlock Text="状态：未诊断" Foreground="#5E7899" />
+          </StackPanel>
+        </Border>
+      </TabItem>
+
+      <TabItem Header="共时 · 外部">
+        <Border Padding="24">
+          <StackPanel Spacing="10">
+            <TextBlock Text="共时 · 外部：远端同步状态" Foreground="#CFE3FF" FontSize="18" />
+            <TextBlock Text="本地与远端的快照对比：ahead / behind / 分支状态。未配置远端时不适用。" Foreground="#8AA4C8" TextWrapping="Wrap" />
+            <TextBlock Text="状态：未配置远端" Foreground="#5E7899" />
+          </StackPanel>
+        </Border>
+      </TabItem>
+
+      <TabItem Header="历时 · 内部">
+        <Border Padding="24">
+          <StackPanel Spacing="10">
+            <TextBlock Text="历时 · 内部：时间卫生" Foreground="#CFE3FF" FontSize="18" />
+            <TextBlock Text="沿时间轴：时区跳变、author/committer 不一致、时间倒流。单轨时间线，其余轨道退化为可点标签。" Foreground="#8AA4C8" TextWrapping="Wrap" />
+            <TextBlock Text="状态：未诊断" Foreground="#5E7899" />
+          </StackPanel>
+        </Border>
+      </TabItem>
+
+      <TabItem Header="历时 · 外部">
+        <Border Padding="24">
+          <StackPanel Spacing="10">
+            <TextBlock Text="历时 · 外部：演变历史" Foreground="#CFE3FF" FontSize="18" />
+            <TextBlock Text="跨观测记录：远端关系如何演变。首次运行无观测史（不适用，与 D14 一致）。" Foreground="#8AA4C8" TextWrapping="Wrap" />
+            <TextBlock Text="状态：首次运行" Foreground="#5E7899" />
+          </StackPanel>
+        </Border>
+      </TabItem>
+
+      <TabItem Header="星图">
+        <Border Padding="24">
+          <StackPanel Spacing="12">
+            <TextBlock Text="星图（Web 飞地）" Foreground="#CFE3FF" FontSize="18" />
+            <TextBlock Text="3D 吸积盘。运行在 Enclave（Vue + Three.js），由桥接提供数据。" Foreground="#8AA4C8" TextWrapping="Wrap" />
+            <Button x:Name="OpenEnclaveButton"
+                    Content="在浏览器中打开飞地（临时）"
+                    Click="OnOpenEnclaveClick"
+                    HorizontalAlignment="Left"
+                    Background="#11305A"
+                    Foreground="#CFE3FF"
+                    BorderBrush="#2A5D8F"
+                    Padding="14,6" />
+            <TextBlock x:Name="EnclaveUrlText" Text="桥接：未启动" Foreground="#5E7899" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </TabItem>
+
+      <TabItem Header="设置">
+        <Border Padding="24">
+          <StackPanel Spacing="10">
+            <TextBlock Text="设置" Foreground="#CFE3FF" FontSize="18" />
+            <TextBlock Text="只写应用目录、联网克制、诊断缓存位置等。" Foreground="#8AA4C8" TextWrapping="Wrap" />
+            <TextBlock Text="状态：占位" Foreground="#5E7899" />
+          </StackPanel>
+        </Border>
+      </TabItem>
+
+    </TabControl>
+
+    <!-- Global status bar -->
+    <Border Grid.Row="2"
+            MinHeight="28"
+            Background="#0B1730"
+            BorderBrush="#1B2A44"
+            BorderThickness="0,1,0,0"
+            Padding="16,6">
+      <StackPanel Orientation="Horizontal" Spacing="20">
+        <TextBlock x:Name="StatusWrite" Text="写盘：应用目录" Foreground="#5E7899" FontSize="12" />
+        <TextBlock x:Name="StatusNet" Text="联网：关闭" Foreground="#5E7899" FontSize="12" />
+        <TextBlock x:Name="StatusDiag" Text="诊断：未运行" Foreground="#5E7899" FontSize="12" />
+        <TextBlock x:Name="StatusRepo" Text="仓库：未打开" Foreground="#5E7899" FontSize="12" />
+        <TextBlock x:Name="StatusBridge" Text="桥接：未启动" Foreground="#5E7899" FontSize="12" />
+      </StackPanel>
+    </Border>
+
+  </Grid>
+</Window>
