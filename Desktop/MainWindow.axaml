@@ -88,30 +88,55 @@
                        FontSize="11" />
           </Border>
 
-          <Grid Grid.Row="2" ColumnDefinitions="*,340">
+          <Grid Grid.Row="2" ColumnDefinitions="*,5,420">
             <ScrollViewer Grid.Column="0"
                           HorizontalScrollBarVisibility="Disabled"
                           VerticalScrollBarVisibility="Auto">
               <controls:SwimlaneView x:Name="Swimlane" />
             </ScrollViewer>
 
-            <Border Grid.Column="1"
+            <GridSplitter Grid.Column="1"
+                          ResizeDirection="Columns"
+                          Background="#1B2A44"
+                          Cursor="SizeWestEast" />
+
+            <Border Grid.Column="2"
                     Background="#080E1A"
                     BorderBrush="#1B2A44"
                     BorderThickness="1,0,0,0"
-                    Padding="14">
-              <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="7">
+                    Padding="12">
+              <Grid RowDefinitions="Auto,170,*">
+                <StackPanel Grid.Row="0" Spacing="6">
                   <TextBlock Text="提交详情" Foreground="#CFE3FF" FontSize="14" />
                   <TextBlock x:Name="DetailSubject" Foreground="#CFE3FF" FontSize="13" TextWrapping="Wrap" />
                   <TextBlock x:Name="DetailSha" Foreground="#79C0FF" FontSize="11" TextWrapping="Wrap" />
-                  <TextBlock x:Name="DetailAuthor" Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
-                  <TextBlock x:Name="DetailCommitter" Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
+                  <TextBlock x:Name="DetailAuthor" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
+                  <TextBlock x:Name="DetailCommitter" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
                   <TextBlock x:Name="DetailParents" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-                  <Border Height="1" Background="#1B2A44" Margin="0,4" />
-                  <TextBlock x:Name="DetailBody" Foreground="#CFE3FF" FontSize="12" TextWrapping="Wrap" />
+                  <TextBlock x:Name="DetailBody" Foreground="#CFE3FF" FontSize="11" TextWrapping="Wrap" MaxHeight="80" />
                 </StackPanel>
-              </ScrollViewer>
+
+                <ListBox Grid.Row="1"
+                         x:Name="DiffFiles"
+                         Margin="0,8,0,0"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         FontFamily="Cascadia Mono, Consolas"
+                         FontSize="11"
+                         SelectionChanged="OnDiffFileSelected" />
+
+                <TextBox Grid.Row="2"
+                         x:Name="DiffText"
+                         Margin="0,8,0,0"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         TextWrapping="NoWrap"
+                         FontFamily="Cascadia Mono, Consolas"
+                         FontSize="11"
+                         Background="#05070C"
+                         Foreground="#CFE3FF"
+                         BorderBrush="#1B2A44" />
+              </Grid>
             </Border>
           </Grid>
         </Grid>

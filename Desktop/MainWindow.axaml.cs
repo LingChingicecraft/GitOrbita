@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Threading;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -17,6 +19,8 @@ public partial class MainWindow : Window
 {
     private bool starMapAttached;
     private bool screenshotScheduled;
+    private DiffResult? diffResult;
+    private CancellationTokenSource? diffCts;
 
     public MainWindow()
     {
@@ -151,6 +155,75 @@ public partial class MainWindow : Window
             ? "父提交：无（根提交）"
             : "父提交：" + string.Join("  ", row.Parents.Select(p => p[..7]));
         this.DetailBody.Text = string.IsNullOrWhiteSpace(row.Body) ? "（无正文）" : row.Body;
+        _ = this.LoadDiffAsync(row);
+    }
+
+    private async Task LoadDiffAsync(GraphRow row)
+    {
+        this.diffCts?.Cancel();
+        this.diffCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        this.diffCts = cts;
+
+        this.diffResult?.Dispose();
+        this.diffResult = null;
+        this.DiffFiles.ItemsSource = null;
+        this.DiffText.Text = "计算 diff…";
+
+        try
+        {
+            var path = this.RepoPathBox.Text?.Trim();
+            if (string.IsNullOrEmpty(path))
+            {
+                this.DiffText.Text = string.Empty;
+                return;
+            }
+
+            var result = await DiffResult.BuildAsync(path, row.Sha, cts.Token);
+            if (cts.IsCancellationRequested)
+            {
+                result.Dispose();
+                return;
+            }
+
+            this.diffResult = result;
+            this.DiffFiles.ItemsSource = result.Entries.Select(e => e.Display).ToList();
+            if (result.Entries.Count > 0)
+            {
+                this.DiffFiles.SelectedIndex = 0;
+            }
+            else
+            {
+                this.DiffText.Text = "（无文件变更）";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            this.DiffText.Text = $"diff 失败：{ex.GetType().Name}: {ex.Message}";
+        }
+    }
+
+    private async void OnDiffFileSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        var index = this.DiffFiles.SelectedIndex;
+        if (this.diffResult is null || index < 0 || index >= this.diffResult.Entries.Count)
+        {
+            return;
+        }
+
+        var entry = this.diffResult.Entries[index];
+        this.DiffText.Text = "计算中…";
+        try
+        {
+            this.DiffText.Text = await DiffBuilder.BuildTextAsync(entry, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            this.DiffText.Text = $"diff 失败：{ex.GetType().Name}: {ex.Message}";
+        }
     }
 
     private async Task MaybeScreenshotAsync()
@@ -171,7 +244,7 @@ public partial class MainWindow : Window
             bitmap.Render(this);
             using (var stream = File.Create(App.ScreenshotPath))
             {
-                bitmap.Save(stream);
+                bitmap.Save(stream, new PngBitmapEncoderOptions());
             }
             Console.WriteLine($"SCREENSHOT {App.ScreenshotPath} {width}x{height}");
         }

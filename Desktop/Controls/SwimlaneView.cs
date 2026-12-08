@@ -63,9 +63,29 @@ public sealed class SwimlaneView : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        this.SelectAt(e.GetPosition(this).Y);
+    }
 
-        var index = (int)(e.GetPosition(this).Y / this.RowHeight);
-        if (index < 0 || index >= this.rows.Count)
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            this.SelectAt(e.GetPosition(this).Y);
+        }
+    }
+
+    private void SelectAt(double y)
+    {
+        if (this.rows.Count == 0)
+        {
+            return;
+        }
+
+        // Clamp: clicks above the first row or below the last still select the nearest commit.
+        var index = Math.Clamp((int)Math.Floor(y / this.RowHeight), 0, this.rows.Count - 1);
+        if (index == this.selectedIndex)
         {
             return;
         }
