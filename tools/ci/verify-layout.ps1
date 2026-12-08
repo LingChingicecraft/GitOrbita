@@ -118,7 +118,7 @@ foreach ($p in $projects) {
 # ------------------------------------------------- 4) 根目录白名单
 $allowedDirs = @(
     'Repository', 'History', 'Exam', 'Layout', 'Protocol', 'Desktop',
-    'enclave', 'vendor', 'docs', 'tools', 'tests', 'DeveloperDocuments'
+    'enclave', 'docs', 'tools', 'tests', 'DeveloperDocuments'
 )
 $allowedFiles = @(
     'GitOrbita.sln', 'global.json',
