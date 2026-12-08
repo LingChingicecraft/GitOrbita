@@ -4,6 +4,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>GitOrbita.Desktop</AssemblyName>
     <RootNamespace>GitOrbita.Desktop</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,6 +13,7 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent2" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.Controls.WebView" />
     <ProjectReference Include="..\Protocol\Protocol.csproj" />
   </ItemGroup>
 
