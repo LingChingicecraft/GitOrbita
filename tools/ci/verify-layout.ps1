@@ -116,8 +116,16 @@ foreach ($p in $projects) {
 }
 
 # ------------------------------------------------- 4) 根目录白名单
-$allowedDirs = @('Repository', 'Worldline', 'App', 'StarMap', 'tests', 'tools', 'DeveloperDocuments')
-$allowedFiles = @('GitOrbita.sln', 'global.json', 'LICENSE', '.gitignore', '.gitattributes')
+$allowedDirs = @(
+    'Repository', 'History', 'Exam', 'Layout', 'Protocol', 'Desktop',
+    'enclave', 'vendor', 'docs', 'tools', 'tests', 'DeveloperDocuments'
+)
+$allowedFiles = @(
+    'GitOrbita.sln', 'global.json',
+    'Directory.Build.props', 'Directory.Packages.props',
+    'BUILD-WARNING.md', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES',
+    '.gitignore', '.gitattributes'
+)
 $ignoredDirs = @('.git', '.vs', '.idea', 'bin', 'obj', 'TestResults')
 
 foreach ($item in Get-ChildItem -LiteralPath $Root -Force) {
