@@ -1,0 +1,277 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using GitOrbita.Repository;
+using GitOrbita.Repository.Structures;
+using Repo = GitOrbita.Repository.Repository;
+
+namespace GitOrbita.Desktop.History;
+
+public sealed class GraphRow
+{
+    public required string Sha { get; init; }
+
+    public required string ShortSha { get; init; }
+
+    public required string Subject { get; init; }
+
+    public required string Author { get; init; }
+
+    public required DateTimeOffset Time { get; init; }
+
+    public required int Lane { get; init; }
+
+    public required string?[] LanesBefore { get; init; }
+
+    public required string?[] LanesAfter { get; init; }
+
+    public required string[] Parents { get; init; }
+}
+
+public sealed class CommitGraph
+{
+    public required IReadOnlyList<GraphRow> Rows { get; init; }
+
+    public required int MaxLanes { get; init; }
+
+    public required int TotalReachable { get; init; }
+}
+
+/// <summary>
+/// Builds a swimlane graph (git log --graph style) from the repository.
+/// First cut: bounded node count, no virtualization.
+/// </summary>
+public static class CommitGraphBuilder
+{
+    public static async Task<CommitGraph> BuildAsync(
+        string repositoryPath,
+        int maxRows = 300,
+        int collectLimit = 4000)
+    {
+        using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
+
+        var tips = new List<ContentAddress>();
+        if (repository.Head is { } head)
+        {
+            tips.Add(head.Head);
+        }
+
+        foreach (var branch in repository.BranchesAll.Values.SelectMany(b => b))
+        {
+            tips.Add(branch.Head);
+        }
+
+        var nodes = new Dictionary<ContentAddress, NodeInfo>();
+        var seen = new HashSet<ContentAddress>();
+        var queue = new Queue<ContentAddress>();
+        foreach (var tip in tips.Distinct())
+        {
+            if (seen.Add(tip))
+            {
+                queue.Enqueue(tip);
+            }
+        }
+
+        while (queue.Count > 0 && nodes.Count < collectLimit)
+        {
+            var sha = queue.Dequeue();
+            if (nodes.ContainsKey(sha))
+            {
+                continue;
+            }
+
+            var commit = await repository.GetCommitAsync(sha);
+            if (commit is null)
+            {
+                continue;
+            }
+
+            var parents = commit.Parents.ToArray();
+            nodes[sha] = new NodeInfo(
+                parents,
+                commit.Subject,
+                commit.Author.Name,
+                commit.Committer.Date);
+
+            foreach (var parent in parents)
+            {
+                if (seen.Add(parent))
+                {
+                    queue.Enqueue(parent);
+                }
+            }
+        }
+
+        var order = TopologicalOrder(nodes, maxRows);
+        var rows = AssignLanes(nodes, order);
+        var maxLanes = rows.Count == 0 ? 0 : rows.Max(r => Math.Max(r.LanesBefore.Length, r.LanesAfter.Length));
+
+        return new CommitGraph
+        {
+            Rows = rows,
+            MaxLanes = maxLanes,
+            TotalReachable = nodes.Count,
+        };
+    }
+
+    private static List<ContentAddress> TopologicalOrder(Dictionary<ContentAddress, NodeInfo> nodes, int maxRows)
+    {
+        var childCount = nodes.Keys.ToDictionary(k => k, _ => 0);
+        foreach (var node in nodes.Values)
+        {
+            foreach (var parent in node.Parents)
+            {
+                if (childCount.ContainsKey(parent))
+                {
+                    childCount[parent]++;
+                }
+            }
+        }
+
+        var ready = new PriorityQueue<ContentAddress, long>();
+        foreach (var kv in childCount)
+        {
+            if (kv.Value == 0)
+            {
+                ready.Enqueue(kv.Key, -nodes[kv.Key].Time.ToUnixTimeSeconds());
+            }
+        }
+
+        var order = new List<ContentAddress>();
+        while (ready.Count > 0 && order.Count < maxRows)
+        {
+            var sha = ready.Dequeue();
+            order.Add(sha);
+
+            foreach (var parent in nodes[sha].Parents)
+            {
+                if (!childCount.ContainsKey(parent))
+                {
+                    continue;
+                }
+
+                childCount[parent]--;
+                if (childCount[parent] == 0)
+                {
+                    ready.Enqueue(parent, -nodes[parent].Time.ToUnixTimeSeconds());
+                }
+            }
+        }
+
+        return order;
+    }
+
+    private static List<GraphRow> AssignLanes(Dictionary<ContentAddress, NodeInfo> nodes, List<ContentAddress> order)
+    {
+        var rows = new List<GraphRow>(order.Count);
+        var lanes = new List<ContentAddress?>();
+
+        foreach (var sha in order)
+        {
+            var info = nodes[sha];
+
+            var lane = lanes.IndexOf(sha);
+            if (lane < 0)
+            {
+                lane = lanes.IndexOf(null);
+                if (lane < 0)
+                {
+                    lanes.Add(null);
+                    lane = lanes.Count - 1;
+                }
+            }
+
+            var before = lanes.Skip(lane).ToArray();
+            var beforePadded = new ContentAddress?[lane + 1];
+            Array.Copy(lanes.ToArray(), beforePadded, lane + 1);
+
+            // The current lane continues with the first known parent.
+            ContentAddress? firstParent = info.Parents
+                .Where(p => nodes.ContainsKey(p))
+                .Select(p => (ContentAddress?)p)
+                .FirstOrDefault();
+            lanes[lane] = firstParent;
+
+            // Extra parents spawn new lanes right after the current one.
+            for (var i = 1; i < info.Parents.Length; i++)
+            {
+                var parent = info.Parents[i];
+                if (!nodes.ContainsKey(parent) || lanes.Contains(parent))
+                {
+                    continue;
+                }
+
+                lanes.Insert(lane + 1, parent);
+            }
+
+            // First parent already tracked in another lane: this lane merges into it.
+            if (firstParent is { } tracked && lanes.Count(v => v is { } x && x.Equals(tracked)) > 1)
+            {
+                lanes[lane] = null;
+            }
+
+            while (lanes.Count > 0 && lanes[^1] is null)
+            {
+                lanes.RemoveAt(lanes.Count - 1);
+            }
+
+            var after = lanes.ToArray();
+
+            rows.Add(new GraphRow
+            {
+                Sha = sha.ToString(),
+                ShortSha = sha.ToString()[..7],
+                Subject = info.Subject,
+                Author = info.Author,
+                Time = info.Time,
+                Lane = lane,
+                LanesBefore = beforePadded.Select(v => v?.ToString()).ToArray(),
+                LanesAfter = after.Select(v => v?.ToString()).ToArray(),
+                Parents = info.Parents.Select(p => p.ToString()).ToArray(),
+            });
+        }
+
+        var maxLanes = rows.Count == 0
+            ? 0
+            : rows.Max(r => Math.Max(r.LanesBefore.Length, r.LanesAfter.Length));
+
+        // Pad every row to maxLanes so the renderer can index lanes directly.
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            rows[i] = new GraphRow
+            {
+                Sha = row.Sha,
+                ShortSha = row.ShortSha,
+                Subject = row.Subject,
+                Author = row.Author,
+                Time = row.Time,
+                Lane = row.Lane,
+                LanesBefore = Pad(row.LanesBefore, maxLanes),
+                LanesAfter = Pad(row.LanesAfter, maxLanes),
+                Parents = row.Parents,
+            };
+        }
+
+        return rows;
+    }
+
+    private static string?[] Pad(string?[] values, int length)
+    {
+        if (values.Length >= length)
+        {
+            return values;
+        }
+
+        var padded = new string?[length];
+        Array.Copy(values, padded, values.Length);
+        return padded;
+    }
+
+    private readonly record struct NodeInfo(
+        ContentAddress[] Parents,
+        string Subject,
+        string Author,
+        DateTimeOffset Time);
+}

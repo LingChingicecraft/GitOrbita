@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -43,6 +43,12 @@ public sealed class Commit :
     /// The committer of this commit.
     /// </summary>
     public readonly Signature Committer;
+
+    /// <summary>
+    /// Gets the parent commit addresses (empty for a root commit).
+    /// </summary>
+    public ReadOnlyArray<ContentAddress> Parents =>
+        this.parents;
 
     internal Commit(
         WeakReference rwr,

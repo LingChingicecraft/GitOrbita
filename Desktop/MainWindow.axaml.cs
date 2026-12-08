@@ -1,7 +1,12 @@
-using System;
+﻿using System;
 using System.Diagnostics;
+using System.IO;
+using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using GitOrbita.Desktop.History;
 
 namespace GitOrbita.Desktop;
 
@@ -19,14 +24,96 @@ public partial class MainWindow : Window
             this.StatusBridge.Text = "桥接：未启动";
             this.ShowStarMapFallback("桥接未启动：星图无法加载。");
             this.OpenEnclaveButton.IsEnabled = false;
+        }
+        else
+        {
+            this.StatusBridge.Text = $"桥接：{new Uri(bridge.PageUrl).Port}";
+
+            // The native WebView is created lazily: only when the star-map tab is selected.
+            this.MainTabs.SelectionChanged += (_, _) => this.TryAttachStarMap();
+            this.Opened += (_, _) => this.TryAttachStarMap();
+        }
+
+        var detected = App.InitialRepository ?? FindRepositoryRoot(AppContext.BaseDirectory);
+        if (detected is not null)
+        {
+            this.RepoPathBox.Text = detected;
+            _ = this.LoadRepositoryAsync(detected);
+        }
+    }
+
+    private static string? FindRepositoryRoot(string start)
+    {
+        var dir = new DirectoryInfo(start);
+        while (dir is not null)
+        {
+            if (Directory.Exists(Path.Combine(dir.FullName, ".git")))
+            {
+                return dir.FullName;
+            }
+
+            dir = dir.Parent;
+        }
+
+        return null;
+    }
+
+    private async void OnOpenRepoClick(object? sender, RoutedEventArgs e)
+    {
+        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "选择 Git 仓库目录",
+            AllowMultiple = false,
+        });
+
+        if (folders.Count == 0)
+        {
             return;
         }
 
-        this.StatusBridge.Text = $"桥接：{new Uri(bridge.PageUrl).Port}";
+        var path = folders[0].TryGetLocalPath();
+        if (string.IsNullOrEmpty(path))
+        {
+            this.SwimlaneStatus.Text = "无法获取所选目录的本地路径";
+            return;
+        }
 
-        // The native WebView is created lazily: only when the star-map tab is selected.
-        this.MainTabs.SelectionChanged += (_, _) => this.TryAttachStarMap();
-        this.Opened += (_, _) => this.TryAttachStarMap();
+        this.RepoPathBox.Text = path;
+        await this.LoadRepositoryAsync(path);
+    }
+
+    private async void OnRepoPathKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var path = this.RepoPathBox.Text?.Trim();
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.SwimlaneStatus.Text = "路径不存在：" + path;
+            return;
+        }
+
+        await this.LoadRepositoryAsync(path);
+    }
+
+    private async Task LoadRepositoryAsync(string path)
+    {
+        try
+        {
+            this.SwimlaneStatus.Text = "加载中…";
+            var graph = await CommitGraphBuilder.BuildAsync(path);
+            this.Swimlane.SetRows(graph.Rows, graph.MaxLanes);
+            this.SwimlaneStatus.Text =
+                $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道";
+        }
+        catch (Exception ex)
+        {
+            this.SwimlaneStatus.Text = $"加载失败：{ex.GetType().Name}: {ex.Message}";
+        }
     }
 
     private void TryAttachStarMap()

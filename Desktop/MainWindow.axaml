@@ -1,5 +1,6 @@
 ﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:GitOrbita.Desktop.Controls"
         x:Class="GitOrbita.Desktop.MainWindow"
         Title="GitOrbita"
         Width="1280"
@@ -37,7 +38,7 @@
     <!-- Core six + star map + settings -->
         <TabControl Grid.Row="1"
                 x:Name="MainTabs"
-                SelectedIndex="1"
+                SelectedIndex="0"
                 Background="Transparent"
                 TabStripPlacement="Left">
       <TabControl.Styles>
@@ -50,13 +51,49 @@
       </TabControl.Styles>
 
       <TabItem Header="泳道图">
-        <Border Padding="24">
-          <StackPanel Spacing="10">
-            <TextBlock Text="泳道图" Foreground="#CFE3FF" FontSize="18" />
-            <TextBlock Text="传统 Git UI：全量列表 + 完整 diff（语法高亮）。待接入 History 数据。" Foreground="#8AA4C8" TextWrapping="Wrap" />
-            <TextBlock Text="状态：占位" Foreground="#5E7899" />
-          </StackPanel>
-        </Border>
+        <Grid RowDefinitions="Auto,Auto,*">
+          <Border Grid.Row="0"
+                  Padding="16,8"
+                  Background="#0A1020"
+                  BorderBrush="#1B2A44"
+                  BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <TextBlock Text="仓库" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
+              <TextBox x:Name="RepoPathBox"
+                       Grid.Column="1"
+                       Margin="10,0"
+                       FontSize="12"
+                       Background="#0A1020"
+                       Foreground="#CFE3FF"
+                       BorderBrush="#1B2A44"
+                       KeyDown="OnRepoPathKeyDown" />
+              <Button Grid.Column="2"
+                      x:Name="OpenRepoButton"
+                      Content="打开"
+                      Click="OnOpenRepoClick"
+                      Background="#11305A"
+                      Foreground="#CFE3FF"
+                      BorderBrush="#2A5D8F"
+                      Padding="14,4"
+                      FontSize="12" />
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="1"
+                  Padding="16,4"
+                  Background="#05070C">
+            <TextBlock x:Name="SwimlaneStatus"
+                       Text="未加载"
+                       Foreground="#5E7899"
+                       FontSize="11" />
+          </Border>
+
+          <ScrollViewer Grid.Row="2"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+            <controls:SwimlaneView x:Name="Swimlane" />
+          </ScrollViewer>
+        </Grid>
       </TabItem>
 
       <TabItem Header="轨道图">

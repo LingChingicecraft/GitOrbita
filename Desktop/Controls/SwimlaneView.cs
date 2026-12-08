@@ -1,0 +1,179 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using GitOrbita.Desktop.History;
+
+namespace GitOrbita.Desktop.Controls;
+
+/// <summary>
+/// Swimlane graph renderer (git log --graph style): one row per commit, one column per lane.
+/// </summary>
+public sealed class SwimlaneView : Control
+{
+    private static readonly Color[] LaneColors =
+    [
+        Color.Parse("#8FD0FF"),
+        Color.Parse("#F0C674"),
+        Color.Parse("#7EE787"),
+        Color.Parse("#FF9B9B"),
+        Color.Parse("#C792EA"),
+        Color.Parse("#79C0FF"),
+        Color.Parse("#FFA657"),
+        Color.Parse("#56D364"),
+    ];
+
+    private static readonly IBrush[] LaneBrushes = CreateBrushes();
+    private static readonly IPen[] LanePens = CreatePens();
+    private static readonly IBrush SubjectBrush = new SolidColorBrush(Color.Parse("#CFE3FF"));
+    private static readonly IBrush ShaBrush = new SolidColorBrush(Color.Parse("#79C0FF"));
+    private static readonly IBrush MutedBrush = new SolidColorBrush(Color.Parse("#8AA4C8"));
+    private static readonly Typeface Mono = new(new FontFamily("Cascadia Mono, Consolas"));
+
+    private IReadOnlyList<GraphRow> rows = Array.Empty<GraphRow>();
+    private int maxLanes;
+
+    public double RowHeight { get; set; } = 22;
+
+    public double LaneWidth { get; set; } = 14;
+
+    public void SetRows(IReadOnlyList<GraphRow> newRows, int newMaxLanes)
+    {
+        this.rows = newRows;
+        this.maxLanes = newMaxLanes;
+        this.InvalidateMeasure();
+        this.InvalidateVisual();
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var width = double.IsInfinity(availableSize.Width) ? 1000 : availableSize.Width;
+        return new Size(width, this.rows.Count * this.RowHeight);
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        if (this.rows.Count == 0)
+        {
+            return;
+        }
+
+        var lanesWidth = Math.Max(1, this.maxLanes) * this.LaneWidth;
+
+        for (var i = 0; i < this.rows.Count; i++)
+        {
+            var row = this.rows[i];
+            var top = i * this.RowHeight;
+            var middle = top + (this.RowHeight / 2);
+
+            // Lanes that continue through this row.
+            for (var lane = 0; lane < this.maxLanes; lane++)
+            {
+                var before = At(row.LanesBefore, lane);
+                var after = At(row.LanesAfter, lane);
+                if (before is null || after != before)
+                {
+                    continue;
+                }
+
+                var x = (lane * this.LaneWidth) + (this.LaneWidth / 2);
+                context.DrawLine(this.Pen(lane), new Point(x, top), new Point(x, top + this.RowHeight));
+            }
+
+            // Curves from this commit to its parents on the next row.
+            var commitX = (row.Lane * this.LaneWidth) + (this.LaneWidth / 2);
+            foreach (var parent in row.Parents)
+            {
+                var parentLane = IndexOf(row.LanesAfter, parent);
+                if (parentLane < 0)
+                {
+                    continue;
+                }
+
+                var parentX = (parentLane * this.LaneWidth) + (this.LaneWidth / 2);
+                var geometry = new StreamGeometry();
+                using (var gc = geometry.Open())
+                {
+                    gc.BeginFigure(new Point(commitX, middle), false);
+                    gc.CubicBezierTo(
+                        new Point(commitX, top + (this.RowHeight * 0.65)),
+                        new Point(parentX, top + (this.RowHeight * 0.35)),
+                        new Point(parentX, top + this.RowHeight));
+                    gc.EndFigure(false);
+                }
+
+                context.DrawGeometry(null, this.Pen(parentLane), geometry);
+            }
+
+            // Commit dot.
+            context.DrawEllipse(this.Brush(row.Lane), null, new Point(commitX, middle), 3.6, 3.6);
+
+            // Texts.
+            var shaText = this.Text(row.ShortSha, 12, ShaBrush);
+            context.DrawText(shaText, new Point(lanesWidth + 10, top + 3));
+
+            var subject = row.Subject.Length > 72 ? row.Subject[..72] + "…" : row.Subject;
+            var subjectText = this.Text(subject, 12, SubjectBrush);
+            context.DrawText(subjectText, new Point(lanesWidth + 72, top + 3));
+
+            var meta = this.Text(
+                $"{row.Author} · {row.Time.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}",
+                11,
+                MutedBrush);
+            var metaX = lanesWidth + 760;
+            if (this.Bounds.Width > metaX + 260)
+            {
+                metaX = this.Bounds.Width - 250;
+            }
+
+            context.DrawText(meta, new Point(metaX, top + 4));
+        }
+    }
+
+    private FormattedText Text(string value, double size, IBrush brush) =>
+        new(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, size, brush);
+
+    private IPen Pen(int lane) => LanePens[Math.Abs(lane) % LanePens.Length];
+
+    private IBrush Brush(int lane) => LaneBrushes[Math.Abs(lane) % LaneBrushes.Length];
+
+    private static string? At(string?[] values, int index) =>
+        index < values.Length ? values[index] : null;
+
+    private static int IndexOf(string?[] values, string target)
+    {
+        for (var i = 0; i < values.Length; i++)
+        {
+            if (string.Equals(values[i], target, StringComparison.Ordinal))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static IBrush[] CreateBrushes()
+    {
+        var brushes = new IBrush[LaneColors.Length];
+        for (var i = 0; i < LaneColors.Length; i++)
+        {
+            brushes[i] = new SolidColorBrush(LaneColors[i]);
+        }
+
+        return brushes;
+    }
+
+    private static IPen[] CreatePens()
+    {
+        var pens = new IPen[LaneColors.Length];
+        for (var i = 0; i < LaneColors.Length; i++)
+        {
+            pens[i] = new Pen(new SolidColorBrush(LaneColors[i], 0.75), 1.3);
+        }
+
+        return pens;
+    }
+}
