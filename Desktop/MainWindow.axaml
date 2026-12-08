@@ -152,23 +152,27 @@
                       Margin="0,300,0,0"
                       Background="#05070C">
                   <Grid.RowDefinitions>
-                    <RowDefinition Height="7" />
+                    <RowDefinition Height="21" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                   </Grid.RowDefinitions>
 
-                  <Border Grid.Row="0"
-                          x:Name="DiffTopHandle"
-                          Background="#0B1730"
-                          Cursor="SizeNorthSouth"
-                          PointerPressed="OnDiffTopPressed"
-                          PointerMoved="OnDiffTopMoved"
-                          PointerReleased="OnDiffTopReleased">
-                    <Border Width="28"
-                            Height="2"
-                            Background="#2A5D8F"
+                  <Border Grid.Row="0" Background="#0B1730">
+                    <Border x:Name="DiffTopHandle"
+                            Width="84"
+                            Height="21"
                             HorizontalAlignment="Center"
-                            VerticalAlignment="Center" />
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            Cursor="SizeNorthSouth"
+                            PointerPressed="OnDiffTopPressed"
+                            PointerMoved="OnDiffTopMoved"
+                            PointerReleased="OnDiffTopReleased">
+                      <Border Width="84"
+                              Height="3"
+                              Background="#2A5D8F"
+                              VerticalAlignment="Center" />
+                    </Border>
                   </Border>
 
                   <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,6,0,6">

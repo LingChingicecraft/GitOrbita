@@ -28,6 +28,7 @@ public sealed class DiffView : Control
     private static readonly IBrush AddedBackground = new SolidColorBrush(Color.Parse("#0E2A18"));
     private static readonly IBrush RemovedBackground = new SolidColorBrush(Color.Parse("#2A1212"));
     private static readonly IBrush HunkBackground = new SolidColorBrush(Color.Parse("#101A2B"));
+    private static readonly IBrush HunkHoverBackground = new SolidColorBrush(Color.Parse("#1B2A44"));
     private static readonly Typeface Mono = new(new FontFamily("Cascadia Mono, Consolas"));
 
     private readonly Dictionary<long, FormattedText> cache = new();
@@ -37,6 +38,9 @@ public sealed class DiffView : Control
     private List<DiffLine> visible = new();
     private string extension = string.Empty;
     private ScrollViewer? scrollViewer;
+    private int hoverIndex = -1;
+    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+    private static readonly Cursor ArrowCursor = new(StandardCursorType.Arrow);
 
     public double RowHeight { get; set; } = 18;
 
@@ -103,6 +107,12 @@ public sealed class DiffView : Control
             else if (line.Kind == DiffLineKind.Hunk)
             {
                 context.FillRectangle(HunkBackground, new Rect(0, top, this.Bounds.Width, this.RowHeight));
+                if (i == this.hoverIndex)
+                {
+                    context.FillRectangle(
+                        HunkHoverBackground,
+                        new Rect(80, top - 2, Math.Max(20, this.Bounds.Width - 84), this.RowHeight + 4));
+                }
             }
 
             this.DrawGutter(context, line, top);
@@ -171,6 +181,30 @@ public sealed class DiffView : Control
             value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, 11.5, brush);
         this.cache[key] = text;
         return text;
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+
+        var index = (int)(e.GetPosition(this).Y / this.RowHeight);
+        if (index != this.hoverIndex)
+        {
+            this.hoverIndex = index;
+            this.InvalidateVisual();
+        }
+
+        var isHunk = index >= 0 && index < this.visible.Count &&
+                     this.visible[index].Kind == DiffLineKind.Hunk;
+        this.Cursor = isHunk ? HandCursor : ArrowCursor;
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        this.hoverIndex = -1;
+        this.Cursor = ArrowCursor;
+        this.InvalidateVisual();
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)

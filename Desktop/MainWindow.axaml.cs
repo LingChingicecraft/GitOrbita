@@ -271,7 +271,7 @@ public partial class MainWindow : Window
     private double MaxDiffTop()
     {
         var height = this.DetailContent.Bounds.Height;
-        return Math.Max(this.MinDiffTop(), height - 80);
+        return Math.Max(this.MinDiffTop(), height - 95);
     }
 
     private void ClampDiffLayer()
