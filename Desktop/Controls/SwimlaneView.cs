@@ -120,19 +120,18 @@ public sealed class SwimlaneView : Control
                 11,
                 MutedBrush);
 
-            // Right-align the author/time column and let the subject take the remaining space.
-            var metaX = this.Bounds.Width - meta.Width - 16;
-            var showMeta = metaX > subjectX + 120;
-            var subjectMax = (showMeta ? metaX : this.Bounds.Width) - subjectX - 20;
-            var maxChars = Math.Max(8, (int)(subjectMax / (12 * 0.62)));
-            var subject = row.Subject.Length > maxChars ? row.Subject[..maxChars] + "…" : row.Subject;
-            var subjectText = this.Text(subject, 12, SubjectBrush);
-            context.DrawText(subjectText, new Point(subjectX, top + 3));
-
-            if (showMeta)
+            // Author/time is always right-aligned; the subject takes whatever space is left.
+            var metaX = Math.Max(lanesWidth + 8, this.Bounds.Width - meta.Width - 16);
+            var subjectMax = metaX - subjectX - 20;
+            if (subjectMax >= 24)
             {
-                context.DrawText(meta, new Point(metaX, top + 4));
+                var maxChars = Math.Max(4, (int)(subjectMax / (12 * 0.62)));
+                var subject = row.Subject.Length > maxChars ? row.Subject[..maxChars] + "…" : row.Subject;
+                var subjectText = this.Text(subject, 12, SubjectBrush);
+                context.DrawText(subjectText, new Point(subjectX, top + 3));
             }
+
+            context.DrawText(meta, new Point(metaX, top + 4));
         }
     }
 
