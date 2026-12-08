@@ -1,4 +1,4 @@
-# GitOrbita
+﻿# GitOrbita
 
 > 构建说明。功能、截图与项目简介待补。
 
@@ -39,7 +39,7 @@ dotnet build GitOrbita.sln -c Release
 # 2. 测试
 dotnet test GitOrbita.sln -c Release
 
-# 3. 前端（Enclave 工程建立后）
+# 3. 前端（Enclave）
 cd Enclave
 npm ci
 npm run build

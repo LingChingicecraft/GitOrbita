@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GitOrbita · Enclave</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #05070c; color: #cfe3ff; overflow: hidden; }
+      #app { position: fixed; inset: 0; }
+      #boot-error {
+        position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+        background: #05070c; color: #ff9b9b; font: 14px/1.6 Consolas, monospace; padding: 24px;
+        white-space: pre-wrap; z-index: 100;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="boot-error"></div>
+    <script>
+      // Inline fallback (D16.3): works even when the module bundle fails to load.
+      (function () {
+        function show(message) {
+          var box = document.getElementById('boot-error');
+          if (!box) return;
+          box.style.display = 'flex';
+          box.textContent = 'Enclave 启动失败\n\n' + message + '\n\n按 F5 重试。';
+        }
+        window.addEventListener('error', function (e) { show((e && e.message) || String(e)); });
+        window.addEventListener('unhandledrejection', function (e) { show(String(e && e.reason)); });
+        window.__gitorbitaShowFatal = show;
+        window.setTimeout(function () {
+          if (!window.__gitorbitaBooted) show('模块未在 10 秒内启动。');
+        }, 10000);
+      })();
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
