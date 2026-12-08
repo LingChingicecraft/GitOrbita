@@ -1,4 +1,4 @@
-# Build outputs
+﻿# Build outputs
 bin/
 obj/
 .vs/
@@ -16,3 +16,7 @@ desktop.ini
 
 # 内部文件
 /DeveloperDocuments/
+
+# Web enclave
+node_modules/
+Enclave/dist/

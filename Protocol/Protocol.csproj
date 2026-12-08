@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>GitOrbita.Protocol</AssemblyName>
+    <RootNamespace>GitOrbita.Protocol</RootNamespace>
+  </PropertyGroup>
+
+</Project>
