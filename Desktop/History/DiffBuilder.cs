@@ -148,37 +148,19 @@ public sealed class DiffResult : IDisposable
 public static class DiffBuilder
 {
     private const int MaxBlobBytes = 256 * 1024;
-    private const int MaxLines = 1200;
 
-    public static async Task<string> BuildTextAsync(DiffEntry entry, CancellationToken ct)
+    public static async Task<DiffDocument> BuildDocumentAsync(DiffEntry entry, CancellationToken ct)
     {
         var (oldText, oldBinary) = await ReadAsync(entry.OldEntry, ct);
         var (newText, newBinary) = await ReadAsync(entry.NewEntry, ct);
 
-        if (oldBinary || newBinary)
-        {
-            return "（二进制或过大，未显示 diff）";
-        }
-
-        var oldLines = SplitLines(oldText);
-        var newLines = SplitLines(newText);
-
-        if (oldLines.Length > MaxLines || newLines.Length > MaxLines)
-        {
-            return $"（文件过大：{oldLines.Length} → {newLines.Length} 行，未生成逐行 diff）";
-        }
-
-        var output = new StringBuilder();
-        output.Append("--- ").AppendLine(entry.Path);
-        output.Append("+++ ").AppendLine(entry.Path);
-
-        foreach (var line in LineDiff(oldLines, newLines))
-        {
-            output.AppendLine(line);
-        }
-
-        return output.ToString();
+        return oldBinary || newBinary
+            ? DiffDocument.Message("（二进制或过大，未显示 diff）")
+            : DiffDocument.Create(oldText, newText);
     }
+
+    public static async Task<string> BuildTextAsync(DiffEntry entry, CancellationToken ct) =>
+        (await BuildDocumentAsync(entry, ct)).ToPlainText();
 
 
     private static async Task<(string? Text, bool Binary)> ReadAsync(TreeBlobEntry? entry, CancellationToken ct)
@@ -208,55 +190,5 @@ public static class DiffBuilder
         }
     }
 
-    private static string[] SplitLines(string? text) =>
-        (text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
 
-    private static IEnumerable<string> LineDiff(string[] oldLines, string[] newLines)
-    {
-        var n = oldLines.Length;
-        var m = newLines.Length;
-        var lcs = new int[n + 1, m + 1];
-
-        for (var i = n - 1; i >= 0; i--)
-        {
-            for (var j = m - 1; j >= 0; j--)
-            {
-                lcs[i, j] = oldLines[i] == newLines[j]
-                    ? lcs[i + 1, j + 1] + 1
-                    : Math.Max(lcs[i + 1, j], lcs[i, j + 1]);
-            }
-        }
-
-        var x = 0;
-        var y = 0;
-        while (x < n && y < m)
-        {
-            if (oldLines[x] == newLines[y])
-            {
-                yield return " " + oldLines[x];
-                x++;
-                y++;
-            }
-            else if (lcs[x + 1, y] >= lcs[x, y + 1])
-            {
-                yield return "-" + oldLines[x];
-                x++;
-            }
-            else
-            {
-                yield return "+" + newLines[y];
-                y++;
-            }
-        }
-
-        while (x < n)
-        {
-            yield return "-" + oldLines[x++];
-        }
-
-        while (y < m)
-        {
-            yield return "+" + newLines[y++];
-        }
-    }
 }

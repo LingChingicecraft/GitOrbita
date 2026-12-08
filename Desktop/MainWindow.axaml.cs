@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
@@ -181,14 +182,14 @@ public partial class MainWindow : Window
         this.diffResult?.Dispose();
         this.diffResult = null;
         this.DiffFiles.ItemsSource = null;
-        this.DiffText.Text = "计算 diff…";
+        this.DiffViewer.SetDocument(DiffDocument.Message("计算 diff…"), string.Empty);
 
         try
         {
             var path = this.RepoPathBox.Text?.Trim();
             if (string.IsNullOrEmpty(path))
             {
-                this.DiffText.Text = string.Empty;
+                this.DiffViewer.SetDocument(null, string.Empty);
                 return;
             }
 
@@ -207,7 +208,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                this.DiffText.Text = "（无文件变更）";
+                this.DiffViewer.SetDocument(DiffDocument.Message("（无文件变更）"), string.Empty);
             }
         }
         catch (OperationCanceledException)
@@ -215,7 +216,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            this.DiffText.Text = $"diff 失败：{ex.GetType().Name}: {ex.Message}";
+            this.DiffViewer.SetDocument(DiffDocument.Message($"diff 失败：{ex.GetType().Name}: {ex.Message}"), string.Empty);
         }
     }
 
@@ -286,14 +287,31 @@ public partial class MainWindow : Window
         }
 
         var entry = this.diffResult.Entries[index];
-        this.DiffText.Text = "计算中…";
+        this.DiffViewer.SetDocument(DiffDocument.Message("计算中…"), entry.Path);
         try
         {
-            this.DiffText.Text = await DiffBuilder.BuildTextAsync(entry, CancellationToken.None);
+            var document = await DiffBuilder.BuildDocumentAsync(entry, CancellationToken.None);
+            this.DiffViewer.SetDocument(document, entry.Path);
         }
         catch (Exception ex)
         {
-            this.DiffText.Text = $"diff 失败：{ex.GetType().Name}: {ex.Message}";
+            this.DiffViewer.SetDocument(
+                DiffDocument.Message($"diff 失败：{ex.GetType().Name}: {ex.Message}"), entry.Path);
+        }
+    }
+
+    private async void OnCopyDiffClick(object? sender, RoutedEventArgs e)
+    {
+        var text = this.DiffViewer.GetPlainText();
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null)
+        {
+            await clipboard.SetTextAsync(text);
         }
     }
 
@@ -325,6 +343,7 @@ public partial class MainWindow : Window
         }
 
         this.Close();
+        Environment.Exit(0);
     }
 
     private void TryAttachStarMap()
