@@ -21,6 +21,11 @@ public partial class MainWindow : Window
     private bool screenshotScheduled;
     private DiffResult? diffResult;
     private CancellationTokenSource? diffCts;
+    private GraphRow? selectedRow;
+    private bool draggingSplitter;
+    private double dragStartX;
+    private double dragStartWidth;
+    private double detailWidth = 420;
 
     public MainWindow()
     {
@@ -155,6 +160,14 @@ public partial class MainWindow : Window
             ? "父提交：无（根提交）"
             : "父提交：" + string.Join("  ", row.Parents.Select(p => p[..7]));
         this.DetailBody.Text = string.IsNullOrWhiteSpace(row.Body) ? "（无正文）" : row.Body;
+        this.selectedRow = row;
+
+        if (this.ContentGrid.ColumnDefinitions[2].Width.Value < 1)
+        {
+            this.SwimlaneStatus.Text = $"已选中 {row.ShortSha}，点右上角“详情”查看";
+            return;
+        }
+
         _ = this.LoadDiffAsync(row);
     }
 
@@ -203,6 +216,62 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             this.DiffText.Text = $"diff 失败：{ex.GetType().Name}: {ex.Message}";
+        }
+    }
+
+    private void OnSplitterPressed(object? sender, PointerPressedEventArgs e)
+    {
+        this.draggingSplitter = true;
+        this.dragStartX = e.GetPosition(this).X;
+        this.dragStartWidth = this.ContentGrid.ColumnDefinitions[2].Width.Value;
+        e.Pointer.Capture(sender as IInputElement);
+        e.Handled = true;
+    }
+
+    private void OnSplitterMoved(object? sender, PointerEventArgs e)
+    {
+        if (!this.draggingSplitter)
+        {
+            return;
+        }
+
+        var delta = e.GetPosition(this).X - this.dragStartX;
+        var width = Math.Clamp(
+            this.dragStartWidth - delta,
+            240,
+            Math.Max(260, this.Bounds.Width - 320));
+        this.ContentGrid.ColumnDefinitions[2].Width = new GridLength(width);
+    }
+
+    private void OnSplitterReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!this.draggingSplitter)
+        {
+            return;
+        }
+
+        this.draggingSplitter = false;
+        this.detailWidth = this.ContentGrid.ColumnDefinitions[2].Width.Value;
+        e.Pointer.Capture(null);
+    }
+
+    private void OnToggleDetailClick(object? sender, RoutedEventArgs e)
+    {
+        var column = this.ContentGrid.ColumnDefinitions[2];
+        if (column.Width.Value >= 1)
+        {
+            this.detailWidth = column.Width.Value;
+            column.Width = new GridLength(0);
+            this.Splitter.IsVisible = false;
+            return;
+        }
+
+        column.Width = new GridLength(this.detailWidth <= 0 ? 420 : this.detailWidth);
+        this.Splitter.IsVisible = true;
+
+        if (this.selectedRow is { } row)
+        {
+            _ = this.LoadDiffAsync(row);
         }
     }
 
