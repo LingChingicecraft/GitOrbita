@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    # 只跑 Windows：测试会调用系统 git，且黄金基线是在 Windows 上冻结的。
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Verify layout (D15)
+        shell: pwsh
+        run: ./tools/ci/verify-layout.ps1
+
+      - name: Build
+        run: dotnet build GitOrbita.sln -c Release --nologo
+
+      - name: Test
+        run: dotnet test GitOrbita.sln -c Release --no-build --nologo
