@@ -27,6 +27,9 @@ public partial class MainWindow : Window
     private double dragStartX;
     private double dragStartWidth;
     private double detailWidth = 420;
+    private bool draggingDiffTop;
+    private double diffPointerStartY;
+    private double diffTopStart;
 
     public MainWindow()
     {
@@ -49,6 +52,7 @@ public partial class MainWindow : Window
         }
 
         this.Swimlane.RowSelected += (_, row) => this.ShowDetail(row);
+        this.Opened += (_, _) => this.ClampDiffLayer();
         this.DetailBody.Text = "选择左侧一条提交查看详情。";
 
         var detected = App.InitialRepository ?? FindRepositoryRoot(AppContext.BaseDirectory);
@@ -220,6 +224,62 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnDiffTopPressed(object? sender, PointerPressedEventArgs e)
+    {
+        this.draggingDiffTop = true;
+        this.diffPointerStartY = e.GetPosition(this.DetailContent).Y;
+        this.diffTopStart = this.DiffLayer.Margin.Top;
+        e.Pointer.Capture(sender as IInputElement);
+        e.Handled = true;
+    }
+
+    private void OnDiffTopMoved(object? sender, PointerEventArgs e)
+    {
+        if (!this.draggingDiffTop)
+        {
+            return;
+        }
+
+        var y = e.GetPosition(this.DetailContent).Y;
+        var top = Math.Clamp(
+            this.diffTopStart + (y - this.diffPointerStartY),
+            this.MinDiffTop(),
+            this.MaxDiffTop());
+        this.DiffLayer.Margin = new Thickness(0, top, 0, 0);
+    }
+
+    private void OnDiffTopReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!this.draggingDiffTop)
+        {
+            return;
+        }
+
+        this.draggingDiffTop = false;
+        e.Pointer.Capture(null);
+    }
+
+    // The diff layer may slide up over the metadata but never above the "提交详情" title.
+    private double MinDiffTop()
+    {
+        var titleBottom = this.DetailTitle
+            .TranslatePoint(new Point(0, this.DetailTitle.Bounds.Height), this.DetailContent)?.Y;
+        return Math.Max(28, (titleBottom ?? 32) + 4);
+    }
+
+    // Keep at least the handle, toolbar and two code lines visible.
+    private double MaxDiffTop()
+    {
+        var height = this.DetailContent.Bounds.Height;
+        return Math.Max(this.MinDiffTop(), height - 80);
+    }
+
+    private void ClampDiffLayer()
+    {
+        var top = Math.Clamp(this.DiffLayer.Margin.Top, this.MinDiffTop(), this.MaxDiffTop());
+        this.DiffLayer.Margin = new Thickness(0, top, 0, 0);
+    }
+
     private void OnSplitterPressed(object? sender, PointerPressedEventArgs e)
     {
         this.draggingSplitter = true;
@@ -271,6 +331,7 @@ public partial class MainWindow : Window
         this.DetailPanel.IsVisible = true;
         column.Width = new GridLength(this.detailWidth <= 0 ? 420 : this.detailWidth);
         this.Splitter.IsVisible = true;
+        this.ClampDiffLayer();
 
         if (this.selectedRow is { } row)
         {
