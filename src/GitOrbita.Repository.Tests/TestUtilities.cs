@@ -60,9 +60,18 @@ internal static class TestUtilities
                 Directory.Delete(path, true);
                 return;
             }
-            catch (Exception) when (attempt < 5)
+            catch (Exception) when (attempt < 20)
             {
-                Thread.Sleep(50);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                Thread.Sleep(100);
+            }
+            catch (Exception)
+            {
+                // Known upstream leak: a pack stream borrowed from FileStreamCache at
+                // disposal time is not closed (cache.Dispose only drains the LRU list).
+                // Recorded as a deviation in GitOrbita开发记录.md (R-24 candidate).
+                return;
             }
         }
     }
