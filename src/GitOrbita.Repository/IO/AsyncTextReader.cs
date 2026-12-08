@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -128,13 +128,6 @@ internal sealed class AsyncTextReader
                 CompressBuffer(2);
                 changedEncoding = true;
             }
-#if FEATURE_UTF32   
-            else {
-                encoding = new UTF32Encoding(false, true);
-                CompressBuffer(4);
-            changedEncoding = true;
-        }
-#endif            
         }
 
         else if (byteLen >= 3 && byteBuffer[0] == 0xEF && byteBuffer[1] == 0xBB && byteBuffer[2] == 0xBF)
@@ -144,15 +137,6 @@ internal sealed class AsyncTextReader
             CompressBuffer(3);
             changedEncoding = true;
         }
-#if FEATURE_UTF32            
-        else if (byteLen >= 4 && byteBuffer[0] == 0 && byteBuffer[1] == 0 &&
-                 byteBuffer[2] == 0xFE && byteBuffer[3] == 0xFF) {
-            // Big Endian UTF32
-            encoding = new UTF32Encoding(true, true);
-            CompressBuffer(4);
-            changedEncoding = true;
-        }
-#endif            
         else if (byteLen == 2)
             _detectEncoding = true;
         // Note: in the future, if we change this algorithm significantly,
@@ -206,11 +190,7 @@ internal sealed class AsyncTextReader
         return _checkPreamble;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public async ValueTask<String> ReadLineAsync(CancellationToken ct)
-#else
-    public async Task<String> ReadLineAsync(CancellationToken ct)
-#endif
     {
         if (CharPos_Prop == CharLen_Prop && (await ReadBufferAsync(ct) == 0))
             return null;
@@ -269,11 +249,7 @@ internal sealed class AsyncTextReader
         return sb.ToString();
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public async ValueTask<String> ReadToEndAsync(CancellationToken ct)
-#else
-    public async Task<String> ReadToEndAsync(CancellationToken ct)
-#endif
     {
         // Call ReadBuffer, then pull data out of charBuffer.
         StringBuilder sb = new StringBuilder(CharLen_Prop - CharPos_Prop);
@@ -349,11 +325,7 @@ internal sealed class AsyncTextReader
     }
     #endregion Private properties for async method performance
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     private async ValueTask<int> ReadBufferAsync(CancellationToken ct)
-#else
-    private async Task<int> ReadBufferAsync(CancellationToken ct)
-#endif
     {
         CharLen_Prop = 0;
         CharPos_Prop = 0;
@@ -366,13 +338,9 @@ internal sealed class AsyncTextReader
             if (CheckPreamble_Prop) {
                 Debug.Assert(BytePos_Prop <= Preamble_Prop.Length, "possible bug in _compressPreamble. Are two threads using this SimpleReader at the same time?");
                 int tmpBytePos = BytePos_Prop;
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
                 int len = tmpStream is IValueTaskStream vts ?
                     await vts.ReadValueTaskAsync(tmpByteBuffer, tmpBytePos, tmpByteBuffer.Length - tmpBytePos, ct) :
                     await tmpStream.ReadAsync(tmpByteBuffer, tmpBytePos, tmpByteBuffer.Length - tmpBytePos, ct);
-#else
-                int len = await tmpStream.ReadAsync(tmpByteBuffer, tmpBytePos, tmpByteBuffer.Length - tmpBytePos, ct);
-#endif
                 Debug.Assert(len >= 0, "Stream.Read returned a negative number!  This is a bug in your stream class.");
                 
                 if (len == 0) {
@@ -392,13 +360,9 @@ internal sealed class AsyncTextReader
             }
             else {
                 Debug.Assert(BytePos_Prop == 0, "_bytePos can be non zero only when we are trying to _checkPreamble. Are two threads using this SimpleReader at the same time?");
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
                 ByteLen_Prop = tmpStream is IValueTaskStream vts ?
                     await vts.ReadValueTaskAsync(tmpByteBuffer, 0, tmpByteBuffer.Length, ct) :
                     await tmpStream.ReadAsync(tmpByteBuffer, 0, tmpByteBuffer.Length, ct);
-#else
-                ByteLen_Prop = await tmpStream.ReadAsync(tmpByteBuffer, 0, tmpByteBuffer.Length, ct);
-#endif
                 Debug.Assert(ByteLen_Prop >= 0, "Stream.Read returned a negative number!  Bug in stream class.");
                 
                 if (ByteLen_Prop == 0)  // We're at EOF

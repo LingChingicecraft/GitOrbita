@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -35,15 +35,6 @@ public sealed class StandardFileSystem : IFileSystem
     public StandardFileSystem(int bufferSize) =>
         this.bufferSize = bufferSize;
 
-#if NET35
-    /// <summary>
-    /// Combines an array of paths into a single path.
-    /// </summary>
-    /// <param name="paths">The paths to combine.</param>
-    /// <returns>The combined path.</returns>
-    public string Combine(params string[] paths) =>
-        paths.Aggregate(Path.Combine);
-#else
     /// <summary>
     /// Combines an array of paths into a single path.
     /// </summary>
@@ -51,7 +42,6 @@ public sealed class StandardFileSystem : IFileSystem
     /// <returns>The combined path.</returns>
     public string Combine(params string[] paths) =>
         Path.Combine(paths);
-#endif
 
     /// <summary>
     /// Gets the directory path portion of the specified path.

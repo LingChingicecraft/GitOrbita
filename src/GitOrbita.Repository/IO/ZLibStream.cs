@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -17,13 +17,8 @@ namespace GitOrbita.Repository.IO;
 
 internal static class ZLibStream
 {
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<Stream> CreateAsync(
         Stream parent, BufferPool pool, CancellationToken ct)
-#else
-    public static async Task<Stream> CreateAsync(
-        Stream parent, BufferPool pool, CancellationToken ct)
-#endif
     {
         void Throw(int step) =>
             throw new InvalidDataException(
@@ -31,13 +26,9 @@ internal static class ZLibStream
 
         using var buffer = pool.Take(2);
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         var read = parent is IValueTaskStream vts ?
             await vts.ReadValueTaskAsync(buffer, 0, buffer.Length, ct) :
             await parent.ReadAsync(buffer, 0, buffer.Length, ct);
-#else
-        var read = await parent.ReadAsync(buffer, 0, buffer.Length, ct);
-#endif
 
         if (read < 2)
         {

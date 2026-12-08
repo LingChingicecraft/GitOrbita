@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -95,7 +95,6 @@ public static class ConcurrentScopeExtension
         return new((T0)results[0]!, (T1)results[1]!, (T2)results[2]!, (T3)results[3]!);
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     private static async Task<object?> RunInJoin<T>(ValueTask<T> task) =>
         await task;
 
@@ -122,7 +121,6 @@ public static class ConcurrentScopeExtension
         var results = await concurrentScope.WhenAll([RunInJoin(task0), RunInJoin(task1), RunInJoin(task2), RunInJoin(task3)]);
         return new((T0)results[0]!, (T1)results[1]!, (T2)results[2]!, (T3)results[3]!);
     }
-#endif
 }
 
 /// <summary>

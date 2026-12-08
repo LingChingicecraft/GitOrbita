@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -330,13 +330,8 @@ internal static class StructuredRepositoryFacade
 
         // This is a rather aggressive algorithm that recursively and in parallel searches all entries
         // in the tree and builds all elements.
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         async ValueTask<TreeEntry[]> GetChildrenAsync(
             ReadOnlyArray<PrimitiveTreeEntry> entries, Tree parent) =>
-#else
-        async Task<TreeEntry[]> GetChildrenAsync(
-            ReadOnlyArray<PrimitiveTreeEntry> entries, Tree parent) =>
-#endif
             (await repository.concurrentScope.WhenAll(ct,
                 entries.Select((async entry =>
                 {
@@ -403,9 +398,7 @@ internal static class StructuredRepositoryFacade
 
         return RepositoryAccessor.OpenBlobAsync(
             repository, entry.ContentAddress, ct)
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
             .AsTask()
-#endif
             ;
     }
 
@@ -418,13 +411,8 @@ internal static class StructuredRepositoryFacade
     /// <param name="overrideGlobFilter">The path filter to apply.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A ValueTask containing the structured working directory status.</returns>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<WorkingDirectoryStatus> GetWorkingDirectoryStatusAsync(
         StructuredRepository repository, GlobFilter overrideGlobFilter, CancellationToken ct = default)
-#else
-    public static async Task<WorkingDirectoryStatus> GetWorkingDirectoryStatusAsync(
-        StructuredRepository repository, GlobFilter overrideGlobFilter, CancellationToken ct = default)
-#endif
     {
         var primitiveStatus = await PrimitiveRepositoryFacade.GetWorkingDirectoryStatusAsync(
             repository, ct);

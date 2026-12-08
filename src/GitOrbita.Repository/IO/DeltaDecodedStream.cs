@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -17,9 +17,7 @@ using System.Threading.Tasks;
 namespace GitOrbita.Repository.IO;
 
 internal sealed class DeltaDecodedStream : Stream
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     , IValueTaskStream
-#endif
 {
     private abstract class State
     {
@@ -92,11 +90,7 @@ internal sealed class DeltaDecodedStream : Stream
     public override bool CanWrite =>
         false;
 
-#if !NETSTANDARD1_6
     public override void Close()
-#else
-    public void Close()
-#endif
     {
         if (Interlocked.Exchange(ref this.baseObjectStream, null!) is { } baseObjectStream)
         {
@@ -346,7 +340,6 @@ internal sealed class DeltaDecodedStream : Stream
         return read;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     private async ValueTask<bool> PrepareAsync(CancellationToken ct)
     {
         this.deltaBufferCount = this.deltaStream is IValueTaskStream vts ?
@@ -583,7 +576,6 @@ internal sealed class DeltaDecodedStream : Stream
     public override Task<int> ReadAsync(
         byte[] buffer, int offset, int count, CancellationToken ct) =>
         this.ReadValueTaskAsync(buffer, offset, count, ct).AsTask();
-#endif
 
     public override long Position
     {
@@ -594,11 +586,9 @@ internal sealed class DeltaDecodedStream : Stream
     public override long Seek(long offset, SeekOrigin origin) =>
         throw new NotImplementedException();
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public ValueTask<long> SeekValueTaskAsync(
         long offset, SeekOrigin origin, CancellationToken ct) =>
         throw new NotImplementedException();
-#endif
 
     public override void SetLength(long value) =>
         throw new NotImplementedException();
@@ -609,17 +599,10 @@ internal sealed class DeltaDecodedStream : Stream
     public override void Flush() =>
         throw new NotImplementedException();
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<DeltaDecodedStream> CreateAsync(
         Stream baseObjectStream, Stream deltaStream,
         BufferPool pool, IFileSystem fileSystem,
         CancellationToken ct)
-#else
-    public static async Task<DeltaDecodedStream> CreateAsync(
-        Stream baseObjectStream, Stream deltaStream,
-        BufferPool pool, IFileSystem fileSystem,
-        CancellationToken ct)
-#endif
     {
         void Throw(int step) =>
             throw new InvalidDataException(

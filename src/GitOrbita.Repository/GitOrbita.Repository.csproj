@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -10,8 +10,6 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <IsPackable>false</IsPackable>
-    <!-- 迁移期：让上游的现代分支生效；M0 结束前会删除这些 #if 分支 -->
-    <DefineConstants>$(DefineConstants);NET45_OR_GREATER;NETSTANDARD;NETCOREAPP;NETCOREAPP2_1_OR_GREATER</DefineConstants>
     <NoWarn>$(NoWarn);CS1591;CS1570;CS0659;CS8981</NoWarn>
   </PropertyGroup>
 

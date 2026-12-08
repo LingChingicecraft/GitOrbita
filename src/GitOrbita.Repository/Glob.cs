@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -90,15 +90,9 @@ public static class Glob
     /// using var stream = File.OpenRead(".gitignore");
     /// var filter = await Glob.CreateExcludeFilterFromGitignoreAsync(stream, ct);
     /// </example>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     public static ValueTask<GlobFilter> CreateExcludeFilterFromGitignoreAsync(
         Stream gitignoreStream, CancellationToken ct = default) =>
         Internal.Glob.CreateExcludeFilterFromGitignoreAsync(gitignoreStream, ct);
-#else
-    public static Task<GlobFilter> CreateExcludeFilterFromGitignoreAsync(
-        Stream gitignoreStream, CancellationToken ct = default) =>
-        Internal.Glob.CreateExcludeFilterFromGitignoreAsync(gitignoreStream, ct);
-#endif
 
     /// <summary>
     /// Creates a glob path filter predicate from a .gitignore stream.
@@ -110,15 +104,9 @@ public static class Glob
     /// using var reader = File.OpenText(".gitignore");
     /// var filter = await Glob.CreateExcludeFilterFromGitignoreAsync(reader, ct);
     /// </example>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     public static ValueTask<GlobFilter> CreateExcludeFilterFromGitignoreAsync(
         TextReader gitignoreReader, CancellationToken ct = default) =>
         Internal.Glob.CreateExcludeFilterFromGitignoreAsync(gitignoreReader, ct);
-#else
-    public static Task<GlobFilter> CreateExcludeFilterFromGitignoreAsync(
-        TextReader gitignoreReader, CancellationToken ct = default) =>
-        Internal.Glob.CreateExcludeFilterFromGitignoreAsync(gitignoreReader, ct);
-#endif
 
     /// <summary>
     /// Creates a glob path filter predicate from a .gitignore stream.

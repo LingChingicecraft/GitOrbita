@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -17,9 +17,7 @@ using GitOrbita.Repository.Internal;
 namespace GitOrbita.Repository.IO;
 
 internal sealed class WrappedStream : Stream
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     , IValueTaskStream
-#endif
 {
     private sealed class ParentStreamContext
     {
@@ -62,11 +60,7 @@ internal sealed class WrappedStream : Stream
         set => Seek(value, SeekOrigin.Begin);
     }
 
-#if !NETSTANDARD1_6
     public override void Close()
-#else
-    public void Close()
-#endif
     {
         if (Interlocked.Exchange(ref this.context, null!) is { } context &&
             Interlocked.Decrement(ref context.Count) is { } count &&
@@ -111,11 +105,9 @@ internal sealed class WrappedStream : Stream
         return this.position;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public ValueTask<long> SeekValueTaskAsync(
         long offset, SeekOrigin origin, CancellationToken ct) =>
         new(Seek(offset, origin));
-#endif
 
     public override int Read(
         byte[] buffer, int offset, int count)
@@ -128,7 +120,6 @@ internal sealed class WrappedStream : Stream
         return read;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public async ValueTask<int> ReadValueTaskAsync(
         byte[] buffer, int offset, int count, CancellationToken ct)
     {
@@ -153,7 +144,6 @@ internal sealed class WrappedStream : Stream
     public override Task<int> ReadAsync(
         byte[] buffer, int offset, int count, CancellationToken ct) =>
         this.ReadValueTaskAsync(buffer, offset, count, ct).AsTask();
-#endif
 
     public override void Flush() =>
         throw new NotImplementedException();

@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -32,13 +32,8 @@ internal static class IndexReader
 {
     private const int hashTableBufferCount = 65536;
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<Dictionary<ContentAddress, ObjectEntry>> ReadIndexAsync(
         string indexPath, IFileSystem fileSystem, BufferPool pool, CancellationToken ct)
-#else
-    public static async Task<Dictionary<ContentAddress, ObjectEntry>> ReadIndexAsync(
-        string indexPath, IFileSystem fileSystem, BufferPool pool, CancellationToken ct)
-#endif
     {
         void Throw(int step) =>
             throw new InvalidDataException(

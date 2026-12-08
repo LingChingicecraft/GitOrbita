@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -535,13 +535,8 @@ internal static class Glob
     /// using var stream = File.OpenRead(".gitignore");
     /// var filter = await Glob.CreateExcludeFilterFromGitignoreAsync(stream, ct);
     /// </example>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     public static async ValueTask<GlobFilter> CreateExcludeFilterFromGitignoreAsync(
         Stream gitignoreStream, CancellationToken ct = default)
-#else
-    public static async Task<GlobFilter> CreateExcludeFilterFromGitignoreAsync(
-        Stream gitignoreStream, CancellationToken ct = default)
-#endif
     {
         var excludePatterns = new List<string>();
         var reader = new AsyncTextReader(gitignoreStream);
@@ -579,13 +574,8 @@ internal static class Glob
     /// using var reader = File.OpenText(".gitignore");
     /// var filter = await Glob.CreateExcludeFilterFromGitignoreAsync(reader, ct);
     /// </example>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     public static async ValueTask<GlobFilter> CreateExcludeFilterFromGitignoreAsync(
         TextReader gitignoreReader, CancellationToken ct = default)
-#else
-    public static async Task<GlobFilter> CreateExcludeFilterFromGitignoreAsync(
-        TextReader gitignoreReader, CancellationToken ct = default)
-#endif
     {
         var excludePatterns = new List<string>();
 

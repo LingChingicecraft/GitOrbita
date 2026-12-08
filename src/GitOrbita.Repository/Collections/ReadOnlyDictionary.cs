@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -22,9 +22,7 @@ namespace GitOrbita.Repository.Collections;
 [DebuggerDisplay("Count={Count}")]
 public sealed class ReadOnlyDictionary<TKey, TValue> :
     IDictionary<TKey, TValue>
-#if !NET35 && !NET40
     , IReadOnlyDictionary<TKey, TValue>
-#endif
     where TKey : notnull
 {
     internal readonly Dictionary<TKey, TValue> parent;
@@ -93,13 +91,11 @@ public sealed class ReadOnlyDictionary<TKey, TValue> :
     bool ICollection<KeyValuePair<TKey, TValue>>.IsReadOnly =>
         true;
 
-#if !NET35 && !NET40
     IEnumerable<TKey> IReadOnlyDictionary<TKey, TValue>.Keys =>
         this.parent.Keys;
 
     IEnumerable<TValue> IReadOnlyDictionary<TKey, TValue>.Values =>
         this.parent.Values;
-#endif
 
     bool ICollection<KeyValuePair<TKey, TValue>>.Contains(KeyValuePair<TKey, TValue> item) =>
         ((ICollection<KeyValuePair<TKey, TValue>>)this.parent).Contains(item);
@@ -110,13 +106,11 @@ public sealed class ReadOnlyDictionary<TKey, TValue> :
     bool IDictionary<TKey, TValue>.TryGetValue(TKey key, out TValue value) =>
         this.parent.TryGetValue(key, out value!);
 
-#if !NET35 && !NET40
     bool IReadOnlyDictionary<TKey, TValue>.ContainsKey(TKey key) =>
         this.parent.ContainsKey(key);
 
     bool IReadOnlyDictionary<TKey, TValue>.TryGetValue(TKey key, out TValue value) =>
         this.parent.TryGetValue(key, out value!);
-#endif
 
     IEnumerator IEnumerable.GetEnumerator() =>
         this.parent.GetEnumerator();

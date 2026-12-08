@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -67,17 +67,10 @@ internal static class WorkingDirectoryAccessor
     /// <param name="context">Traverse context</param>
     /// <param name="currentPath">The current path to scan.</param>
     /// <param name="parentGlobFilter">The parent glob filter.</param>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     private static async ValueTask ExtractUntrackedFilesRecursiveAsync(
         TraverseContext context,
         string currentPath,
         GlobFilter parentGlobFilter)
-#else
-    private static async Task ExtractUntrackedFilesRecursiveAsync(
-        TraverseContext context,
-        string currentPath,
-        GlobFilter parentGlobFilter)
-#endif
     {
         // Skip .git directory/file (hardcoded exclusion, same as Git official behavior)
         var currentName = context.Repository.fileSystem.GetFileName(currentPath);
@@ -202,7 +195,6 @@ internal static class WorkingDirectoryAccessor
     /// <param name="overrideGlobFilter">The override glob filter.</param>
     /// <param name="untrackedFiles">The list of untracked files (output)</param>
     /// <param name="ct">The cancellation token.</param>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     public static ValueTask ExtractUntrackedFilesAsync(
         Repository repository,
         string workingDirectoryPath,
@@ -210,15 +202,6 @@ internal static class WorkingDirectoryAccessor
         GlobFilter overrideGlobFilter,
         List<PrimitiveWorkingDirectoryFile> untrackedFiles,
         CancellationToken ct) =>
-#else
-    public static Task ExtractUntrackedFilesAsync(
-        Repository repository,
-        string workingDirectoryPath,
-        HashSet<string> processedPaths,
-        GlobFilter overrideGlobFilter,
-        List<PrimitiveWorkingDirectoryFile> untrackedFiles,
-        CancellationToken ct) =>
-#endif
         ExtractUntrackedFilesRecursiveAsync(
             new TraverseContext(
                 repository,
@@ -239,15 +222,9 @@ internal static class WorkingDirectoryAccessor
     /// <param name="basePath">The base path to use for relative paths.</param>
     /// <param name="fileDict">The dictionary to store the file paths and their hashes.</param>
     /// <param name="ct">The cancellation token.</param>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     public static async ValueTask BuildTreeFileDictionaryAsync(
         Repository repository, ContentAddress treeHash,
         string basePath, Dictionary<string, ContentAddress> fileDict, CancellationToken ct)
-#else
-    public static async Task BuildTreeFileDictionaryAsync(
-        Repository repository, ContentAddress treeHash,
-        string basePath, Dictionary<string, ContentAddress> fileDict, CancellationToken ct)
-#endif
     {
         // Read the tree
         var tree = await RepositoryAccessor.ReadTreeAsync(repository, treeHash, ct);
@@ -281,13 +258,8 @@ internal static class WorkingDirectoryAccessor
     /// <param name="repository">The repository to scan.</param>
     /// <param name="filePath">The path to the file to calculate the ContentAddress of.</param>
     /// <param name="ct">The cancellation token.</param>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     public static async ValueTask<ContentAddress> CalculateFileHashAsync(
         Repository repository, string filePath, CancellationToken ct)
-#else
-    public static async Task<ContentAddress> CalculateFileHashAsync(
-        Repository repository, string filePath, CancellationToken ct)
-#endif
     {
         using var fs = await repository.fileSystem.OpenAsync(filePath, false, ct);
         return await Utilities.CalculateGitBlobHashAsync(fs, fs.Length, repository.pool, ct);

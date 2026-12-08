@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -16,9 +16,7 @@ using System.Threading.Tasks;
 namespace GitOrbita.Repository.IO;
 
 internal sealed class PreloadedStream : Stream
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     , IValueTaskStream
-#endif
 {
     private readonly BufferPoolBuffer preloadedBuffer;
     private readonly int preloadedLength;
@@ -39,11 +37,7 @@ internal sealed class PreloadedStream : Stream
     public override bool CanWrite =>
         false;
 
-#if !NETSTANDARD1_6
     public override void Close()
-#else
-    public void Close()
-#endif
     {
         this.preloadedBuffer.Dispose();
     }
@@ -72,7 +66,6 @@ internal sealed class PreloadedStream : Stream
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public ValueTask<int> ReadValueTaskAsync(
         byte[] buffer, int offset, int count, CancellationToken ct) =>
         new(this.Read(buffer, offset, count));
@@ -80,7 +73,6 @@ internal sealed class PreloadedStream : Stream
     public override Task<int> ReadAsync(
         byte[] buffer, int offset, int count, CancellationToken ct) =>
         this.ReadValueTaskAsync(buffer, offset, count, ct).AsTask();
-#endif
 
     public override long Length =>
         throw new NotImplementedException();
@@ -94,11 +86,9 @@ internal sealed class PreloadedStream : Stream
     public override long Seek(long offset, SeekOrigin origin) =>
         throw new NotImplementedException();
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public ValueTask<long> SeekValueTaskAsync(
         long offset, SeekOrigin origin, CancellationToken ct) =>
         throw new NotImplementedException();
-#endif
 
     public override void SetLength(long value) =>
         throw new NotImplementedException();

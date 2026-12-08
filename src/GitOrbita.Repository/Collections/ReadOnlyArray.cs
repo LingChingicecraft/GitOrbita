@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -22,9 +22,7 @@ namespace GitOrbita.Repository.Collections;
 [DebuggerDisplay("Count={Count}")]
 public sealed class ReadOnlyArray<TValue> :
     IList<TValue>
-#if !NET35 && !NET40
     , IReadOnlyList<TValue>
-#endif
 {
     internal readonly TValue[] parent;
 

@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -189,13 +189,8 @@ public static class RepositoryExtension
     public static Task<WorkingDirectoryStatus> GetWorkingDirectoryStatusAsync(
         this StructuredRepository repository,
         CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         StructuredRepositoryFacade.GetWorkingDirectoryStatusAsync(
             repository, Internal.Glob.nothingFilter, ct).AsTask();
-#else
-        StructuredRepositoryFacade.GetWorkingDirectoryStatusAsync(
-            repository, Internal.Glob.nothingFilter, ct);
-#endif
 
     /// <summary>
     /// Gets working directory status with an override glob filter.
@@ -208,13 +203,8 @@ public static class RepositoryExtension
         this StructuredRepository repository,
         GlobFilter overrideGlobFilter,
         CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         StructuredRepositoryFacade.GetWorkingDirectoryStatusAsync(
             repository, overrideGlobFilter, ct).AsTask();
-#else
-        StructuredRepositoryFacade.GetWorkingDirectoryStatusAsync(
-            repository, overrideGlobFilter, ct);
-#endif
 
     /// <summary>
     /// Gets all worktrees associated with the repository.
@@ -224,11 +214,7 @@ public static class RepositoryExtension
     /// <returns>A task that returns a read-only array of worktrees.</returns>
     public static Task<ReadOnlyArray<Worktree>> GetWorktreesAsync(
         this StructuredRepository repository, CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         WorktreeAccessor.GetStructuredWorktreesAsync(repository, ct).AsTask();
-#else
-        WorktreeAccessor.GetStructuredWorktreesAsync(repository, ct);
-#endif
 
     /// <summary>
     /// Deconstructs a StructuredRepository into its component parts (including all branches).

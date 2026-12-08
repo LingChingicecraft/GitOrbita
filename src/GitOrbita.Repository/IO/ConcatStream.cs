@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -15,9 +15,7 @@ using System.Threading.Tasks;
 namespace GitOrbita.Repository.IO;
 
 internal sealed class ConcatStream : Stream
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     , IValueTaskStream
-#endif
 {
     private readonly Stream[] streams;
     private int streamIndex;
@@ -32,11 +30,7 @@ internal sealed class ConcatStream : Stream
     public override bool CanWrite =>
         false;
 
-#if !NETSTANDARD1_6
     public override void Close()
-#else
-    public void Close()
-#endif
     {
         for (var index = 0; index < this.streams.Length; index++)
         {
@@ -79,7 +73,6 @@ internal sealed class ConcatStream : Stream
         return read;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public async ValueTask<int> ReadValueTaskAsync(
         byte[] buffer, int offset, int count, CancellationToken ct)
     {
@@ -110,7 +103,6 @@ internal sealed class ConcatStream : Stream
     public override Task<int> ReadAsync(
         byte[] buffer, int offset, int count, CancellationToken ct) =>
         this.ReadValueTaskAsync(buffer, offset, count, ct).AsTask();
-#endif
 
     public override long Length =>
         throw new NotImplementedException();
@@ -124,11 +116,9 @@ internal sealed class ConcatStream : Stream
     public override long Seek(long offset, SeekOrigin origin) =>
         throw new NotImplementedException();
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public ValueTask<long> SeekValueTaskAsync(
         long offset, SeekOrigin origin, CancellationToken ct) =>
         throw new NotImplementedException();
-#endif
 
     public override void SetLength(long value) =>
         throw new NotImplementedException();

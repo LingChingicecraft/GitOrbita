@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -13,7 +13,6 @@ using System.Threading.Tasks;
 
 namespace GitOrbita.Repository.IO;
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
 // Minimize awaitable cost for chatty reading.
 internal interface IValueTaskStream
 {
@@ -22,4 +21,3 @@ internal interface IValueTaskStream
     ValueTask<int> ReadValueTaskAsync(
         byte[] buffer, int offset, int count, CancellationToken ct);
 }
-#endif

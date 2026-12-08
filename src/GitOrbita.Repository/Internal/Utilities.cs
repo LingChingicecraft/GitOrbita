@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -26,11 +26,7 @@ namespace GitOrbita.Repository.Internal;
 internal static class Utilities
 {
     public static readonly bool IsWindows =
-#if NETSTANDARD1_6
-        !IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HOMEDRIVE"));
-#else
         Environment.OSVersion.Platform.ToString().StartsWith("Win");
-#endif
 
     public static readonly Encoding UTF8 = new UTF8Encoding(false, true);
 
@@ -54,81 +50,17 @@ internal static class Utilities
         return new(new DateTime(ticks) + offset, offset);
     }
 
-#if NET35 || NET40 || NET45
-    public static long ToUnixTimeSeconds(this DateTimeOffset dateTime) =>
-        dateTime.UtcDateTime.Ticks / TimeSpan.TicksPerSecond - UnixEpochSeconds;
-#endif
 
     public static DateTimeOffset TruncateMilliseconds(DateTimeOffset date) =>
         new(date.Year, date.Month, date.Day, date.Hour, date.Minute, date.Second, date.Offset);
 
     public static readonly TimeSpan Infinite =
-#if NET35 || NET40
-        new TimeSpan(0, 0, 0, 0, -1);
-#else
         Timeout.InfiniteTimeSpan;
-#endif
 
-#if NET35
-    public static bool TryParse<TEnum>(string str, bool ignoreCase, out TEnum value)
-        where TEnum : struct, Enum
-    {
-        try
-        {
-            value = (TEnum)Enum.Parse(typeof(TEnum), str, ignoreCase);
-            return true;
-        }
-        catch
-        {
-            value = default;
-            return false;
-        }
-    }
-#else
     public static bool TryParse<TEnum>(string str, bool ignoreCase, out TEnum value)
         where TEnum : struct, Enum =>
         Enum.TryParse(str, ignoreCase, out value);
-#endif
 
-#if NET35
-    private static class EnumHelper<TEnum>
-        where TEnum : struct, Enum
-    {
-        private static readonly TypeCode typeCode;
-
-        static EnumHelper()
-        {
-            var type = Enum.GetUnderlyingType(typeof(TEnum));
-            if (type == typeof(int))
-            {
-                typeCode = TypeCode.Int32;
-            }
-            else if (type == typeof(ushort))
-            {
-                typeCode = TypeCode.UInt16;
-            }
-            else
-            {
-                throw new InvalidOperationException();
-            }
-        }
-
-        public static bool HasFlag(Enum enumValue, Enum flags) =>
-            typeCode switch
-            {
-                TypeCode.Int32 =>
-                    ((int)(object)(TEnum)enumValue & (int)(object)(TEnum)flags) == (int)(object)(TEnum)flags,
-                TypeCode.UInt16 =>
-                    ((ushort)(object)(TEnum)enumValue & (ushort)(object)(TEnum)flags) == (ushort)(object)(TEnum)flags,
-                _ =>
-                    throw new InvalidOperationException(),
-            };
-    }
-
-    public static unsafe bool HasFlag<TEnum>(this TEnum enumValue, TEnum flags)
-        where TEnum : struct, Enum =>
-        EnumHelper<TEnum>.HasFlag(enumValue, flags);
-#endif
 
     public static void MakeBigEndian(
         byte[] buffer, int index, int size)
@@ -140,24 +72,10 @@ internal static class Utilities
     }
 
     public static bool IsNullOrWhiteSpace(string? str) =>
-#if NET35
-        string.IsNullOrEmpty(str) || str!.All(char.IsWhiteSpace);
-#else
         string.IsNullOrWhiteSpace(str);
-#endif
 
-#if NET35 || NET40 || NET45
-    private static class ArrayEmpty<T>
-    {
-        public static readonly T[] Empty = new T[0];
-    }
-
-    public static T[] Empty<T>() =>
-        ArrayEmpty<T>.Empty;
-#else
     public static T[] Empty<T>() =>
         Array.Empty<T>();
-#endif
     
     public static bool CollectionEqual<T>(this IEnumerable<T> a, IEnumerable<T> b) =>
         object.ReferenceEquals(a, b) ||
@@ -209,27 +127,6 @@ internal static class Utilities
         }
     }
 
-#if !NET6_0_OR_GREATER
-    private sealed class DistinctKeyComparer<T, TKey> : IEqualityComparer<T>
-    {
-        private readonly Func<T, TKey> selector;
-
-        public DistinctKeyComparer(Func<T, TKey> selector) =>
-            this.selector = selector;
-
-        public bool Equals(T? x, T? y) =>
-            x is { } && y is { } &&
-            this.selector(x)!.Equals(this.selector(y));
-
-        public int GetHashCode(T? obj) =>
-            obj is { } ?
-                this.selector(obj)!.GetHashCode() : 0;
-    }
-
-    public static IEnumerable<T> DistinctBy<T, TKey>(
-        this IEnumerable<T> enumerable, Func<T, TKey> selector) =>
-        enumerable.Distinct(new DistinctKeyComparer<T, TKey>(selector));
-#endif
 
     public static string? Tokenize(string str, char[] separators, ref int index)
     {
@@ -310,7 +207,6 @@ internal static class Utilities
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     [DebuggerStepThrough]
     public static async ValueTask<T[]> WhenAll<T>(IEnumerable<ValueTask<T>> tasks)
     {
@@ -334,7 +230,6 @@ internal static class Utilities
         return results.ToArray();
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     [DebuggerStepThrough]
     public static async ValueTask WhenAll(IEnumerable<ValueTask> tasks)
     {
@@ -353,25 +248,6 @@ internal static class Utilities
             await task;
         }
     }
-#endif
-#endif
-#else
-#if NET35 || NET40
-    [DebuggerStepThrough]
-    public static Task<T[]> WhenAll<T>(IEnumerable<Task<T>> tasks) =>
-        TaskEx.WhenAll(tasks);
-
-    [DebuggerStepThrough]
-    public static Task<T[]> WhenAll<T>(params Task<T>[] tasks) =>
-        TaskEx.WhenAll(tasks);
-
-    [DebuggerStepThrough]
-    public static Task WhenAll(IEnumerable<Task> tasks) =>
-        TaskEx.WhenAll(tasks);
-
-    [DebuggerStepThrough]
-    public static Task WhenAll(params Task[] tasks) =>
-        TaskEx.WhenAll(tasks);
 #else
     [DebuggerStepThrough]
     public static Task<T[]> WhenAll<T>(IEnumerable<Task<T>> tasks) =>
@@ -389,7 +265,6 @@ internal static class Utilities
     public static Task WhenAll(params Task[] tasks) =>
         Task.WhenAll(tasks);
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     [DebuggerStepThrough]
     public static ValueTask<T[]> WhenAll<T>(IEnumerable<ValueTask<T>> tasks) =>
         WhenAll(
@@ -408,7 +283,6 @@ internal static class Utilities
         return results.ToArray();
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     [DebuggerStepThrough]
     public static ValueTask WhenAll(IEnumerable<ValueTask> tasks) =>
         WhenAll(
@@ -424,9 +298,6 @@ internal static class Utilities
             await task;
         }
     }
-#endif
-#endif
-#endif
 #endif
     
     private static async Task<object?> RunInJoin<T>(Task<T> task) =>
@@ -464,7 +335,6 @@ internal static class Utilities
         return new((T0)results[0]!, (T1)results[1]!, (T2)results[2]!, (T3)results[3]!, (T4)results[4]!);
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     private static async ValueTask<object?> RunInJoin<T>(ValueTask<T> task) =>
         await task;
 
@@ -499,189 +369,30 @@ internal static class Utilities
         var results = await WhenAll(RunInJoin(task0), RunInJoin(task1), RunInJoin(task2), RunInJoin(task3), RunInJoin(task4));
         return new((T0)results[0]!, (T1)results[1]!, (T2)results[2]!, (T3)results[3]!, (T4)results[4]!);
     }
-#endif
 
-#if NET35 || NET40
-    public static Task<T> FromResult<T>(T result) =>
-        TaskEx.FromResult(result);
-
-    public static Task CompletedTask =>
-        TaskEx.FromResult(0);
-#else
     public static Task<T> FromResult<T>(T result) =>
         Task.FromResult(result);
     
-#if NET45
-    public static Task CompletedTask =>
-        Task.FromResult(0);
-#else
     public static Task CompletedTask =>
         Task.CompletedTask;
-#endif
-#endif
 
-#if NET35 || NET40
-    public static Task Delay(TimeSpan delay, CancellationToken ct) =>
-        TaskEx.Delay(delay, ct);
-#else
     public static Task Delay(TimeSpan delay, CancellationToken ct) =>
         Task.Delay(delay, ct);
-#endif
 
-#if !NET6_0_OR_GREATER
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
-    public static async ValueTask<T> WaitAsync<T>(
-        this Task<T> task, CancellationToken ct)
-#else
-    public static async Task<T> WaitAsync<T>(
-        this Task<T> task, CancellationToken ct)
-#endif
-    {
-        if (task.IsCompleted && !task.IsFaulted && !task.IsCanceled)
-        {
-            return task.GetAwaiter().GetResult();
-        }
 
-        var tcs = new TaskCompletionSource<T>();
-        using var _ = ct.Register(() => tcs.TrySetCanceled());
 
-        var __ = task.ContinueWith(t =>
-        {
-            if (!t.IsFaulted)
-            {
-                tcs.TrySetResult(t.Result);
-            }
-            else if (t.IsCanceled)
-            {
-                tcs.TrySetCanceled();
-            }
-            else
-            {
-                tcs.TrySetException(t.Exception!);
-            }
-        });
 
-        return await tcs.Task;
-    }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
-    public static async ValueTask WaitAsync(
-        this Task task, CancellationToken ct)
-#else
-    public static async Task WaitAsync(
-        this Task task, CancellationToken ct)
-#endif
-    {
-        if (task.IsCompleted && !task.IsFaulted && !task.IsCanceled)
-        {
-            // Consume continuation.
-            task.GetAwaiter().GetResult();
-            return;
-        }
 
-        var tcs = new TaskCompletionSource<bool>();
-        using var _ = ct.Register(() => tcs.TrySetCanceled());
 
-        var __ = task.ContinueWith(t =>
-        {
-            if (!t.IsFaulted)
-            {
-                tcs.TrySetResult(true);
-            }
-            else if (t.IsCanceled)
-            {
-                tcs.TrySetCanceled();
-            }
-            else
-            {
-                tcs.TrySetException(t.Exception!);
-            }
-        });
 
-        await tcs.Task;
-    }
-#endif
 
-#if NET35 || NET40
-    public static Task<int> ReadAsync(
-        this Stream stream,
-        byte[] buffer, int offset, int count,
-        CancellationToken ct) =>
-        Task.Factory.FromAsync(stream.BeginRead, stream.EndRead, buffer, offset, count, ct);
-#endif
-
-#if NET35 || NET40
-    public static Task WriteAsync(
-        this Stream stream,
-        byte[] buffer, int offset, int count,
-        CancellationToken ct) =>
-        Task.Factory.FromAsync(stream.BeginWrite, stream.EndWrite, buffer, offset, count, ct);
-#endif
-
-#if NET35
-    public static Task FlushAsync(
-        this Stream stream, CancellationToken ct) =>
-        Task.Factory.StartNew(stream.Flush, ct);
-#endif
-
-#if NET35 || NET40
-    public static Task<string> ReadToEndAsync(
-        this TextReader tr) =>
-        Task.Factory.StartNew(tr.ReadToEnd);
-#endif
-
-#if NET35 || NET40
-    public static Task<string?> ReadLineAsync(
-        this TextReader tr) =>
-        Task.Factory.StartNew(tr.ReadLine);
-#endif
-
-#if NET35
-    public static Task WriteAsync(
-        this TextWriter tw, string str) =>
-        Task.Factory.StartNew(() => tw.Write(str));
-#endif
-
-#if NET35
-    public static Task FlushAsync(
-        this TextWriter tw) =>
-        Task.Factory.StartNew(tw.Flush);
-#endif
-
-#if NET35
-    public static Task CopyToAsync(
-        this Stream from, Stream to, int bufferSize, BufferPool pool, CancellationToken ct) =>
-        Task.Factory.StartNew(() =>
-        {
-            using var buffer = pool.Take(bufferSize);
-
-            while (true)
-            {
-                ct.ThrowIfCancellationRequested();
-
-                var read = from.Read(buffer, 0, buffer.Length);
-                if (read == 0)
-                {
-                    break;
-                }
-
-                ct.ThrowIfCancellationRequested();
-
-                to.Write(buffer, 0, read);
-            }
-        }, ct);
-#else
     public static Task CopyToAsync(
         this Stream from, Stream to, int bufferSize, BufferPool pool, CancellationToken ct) =>
         from.CopyToAsync(to, bufferSize, ct);
-#endif
 
     public static int GetProcessId() =>
-#if NET5_0_OR_GREATER
         Environment.ProcessId;
-#else
-        Process.GetCurrentProcess().Id;
-#endif
 
     public static string ToGitDateString(
         DateTimeOffset date)
@@ -722,18 +433,12 @@ internal static class Utilities
         body = (index >= 0) ? message.Substring(index + 2) : string.Empty;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     public static async ValueTask<ContentAddress> CalculateGitBlobHashAsync(
         Stream stream, long size, BufferPool bufferPool, CancellationToken ct)
-#else
-    public static async Task<ContentAddress> CalculateGitBlobHashAsync(
-        Stream stream, long size, BufferPool bufferPool, CancellationToken ct)
-#endif
     {
         // Git calculates ContentAddress as: "blob <size>\0<content>"
         var header = UTF8.GetBytes($"blob {size}\0");
 
-#if NETFRAMEWORK || NETSTANDARD2_0_OR_GREATER || NETCOREAPP
         using var sha1 = System.Security.Cryptography.SHA1.Create();
 
         // Initialize SHA1 with header
@@ -771,14 +476,5 @@ internal static class Utilities
         }
         
         return new ContentAddress(sha1.Hash!);
-#else
-        // Some tfms don't support TransformBlock, use a memory stream approach
-        using var sha1 = System.Security.Cryptography.SHA1.Create();
-        using var combinedStream = new MemoryStream();
-        combinedStream.Write(header, 0, header.Length);
-        await CopyToAsync(stream, combinedStream, 65536, bufferPool, ct);
-        var ContentAddress = sha1.ComputeHash(combinedStream.ToArray());
-        return new ContentAddress(ContentAddress);
-#endif
     }
 }

@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -19,13 +19,8 @@ namespace GitOrbita.Repository.Internal;
 
 internal static class GitIndexReader
 {
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<GitIndexEntry[]> ReadIndexEntriesAsync(
         Repository repository, CancellationToken ct)
-#else
-    public static async Task<GitIndexEntry[]> ReadIndexEntriesAsync(
-        Repository repository, CancellationToken ct)
-#endif
     {
         var indexPath = repository.fileSystem.Combine(repository.GitPath, "index");
         if (!await repository.fileSystem.IsFileExistsAsync(indexPath, ct))

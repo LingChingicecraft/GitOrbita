@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -52,11 +52,7 @@ internal sealed class FileStreamCache : IDisposable
             set => throw new NotImplementedException();
         }
 
-#if NETSTANDARD1_6
-        public void Close()
-#else
         public override void Close()
-#endif
         {
             if (Interlocked.Exchange(ref this.parent, null!) is { } parent)
             {
@@ -97,11 +93,9 @@ internal sealed class FileStreamCache : IDisposable
         public override int Read(byte[] buffer, int offset, int count) =>
             this.rawStream.Read(buffer, offset, count);
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         public override Task<int> ReadAsync(
             byte[] buffer, int offset, int count, CancellationToken ct) =>
             this.rawStream.ReadAsync(buffer, offset, count, ct);
-#endif
 
         public override long Seek(long offset, SeekOrigin origin) =>
             this.rawStream.Seek(offset, origin);
@@ -176,13 +170,8 @@ internal sealed class FileStreamCache : IDisposable
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public async ValueTask<Stream> OpenAsync(
         string path, CancellationToken ct)
-#else
-    public async Task<Stream> OpenAsync(
-        string path, CancellationToken ct)
-#endif
     {
         var fullPath = this.fileSystem.GetFullPath(path);
 

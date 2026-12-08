@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -96,13 +96,8 @@ internal static class RepositoryAccessor
         string GitPath,
         string[] AlternativePaths);
     
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<CandidateRepositoryPaths> DetectLocalRepositoryPathAsync(
         string startPath, IFileSystem fileSystem, CancellationToken ct)
-#else
-    public static async Task<CandidateRepositoryPaths> DetectLocalRepositoryPathAsync(
-        string startPath, IFileSystem fileSystem, CancellationToken ct)
-#endif
     {
         var currentPath = fileSystem.GetFullPath(startPath);
 
@@ -187,11 +182,7 @@ internal static class RepositoryAccessor
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<CandidateFilePath?> GetCandidateFilePathAsync(
-#else
-    public static async Task<CandidateFilePath?> GetCandidateFilePathAsync(
-#endif
         Repository repository,
         string relativePathFromGitPath,
         CancellationToken ct)
@@ -207,11 +198,7 @@ internal static class RepositoryAccessor
         return null;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<CandidateFilePath[]> GetCandidateFilePathsAsync(
-#else
-    public static async Task<CandidateFilePath[]> GetCandidateFilePathsAsync(
-#endif
         Repository repository,
         string relativePathFromGitPath,
         string match,
@@ -726,21 +713,12 @@ internal static class RepositoryAccessor
         return repository.ContentReader;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     private static async ValueTask<string?> ParseObjectBodyAsync(
         Repository repository,
         ContentAddress ContentAddress,
         Func<ContentKind, bool> validateType,
         Action<string, string> gotLine,
         CancellationToken ct)
-#else
-    private static async Task<string?> ParseObjectBodyAsync(
-        Repository repository,
-        ContentAddress ContentAddress,
-        Func<ContentKind, bool> validateType,
-        Action<string, string> gotLine,
-        CancellationToken ct)
-#endif
     {
         var accessor = GetObjectAccessor(repository);
         if (await accessor.OpenAsync(ContentAddress, false, ct) is not { } streamResult)
@@ -805,15 +783,9 @@ internal static class RepositoryAccessor
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<PrimitiveCommit?> ReadCommitAsync(
         Repository repository,
         ContentAddress ContentAddress, CancellationToken ct)
-#else
-    public static async Task<PrimitiveCommit?> ReadCommitAsync(
-        Repository repository,
-        ContentAddress ContentAddress, CancellationToken ct)
-#endif
     {
         var tree = default(ContentAddress?);
         var parents = new List<ContentAddress>();
@@ -863,17 +835,10 @@ internal static class RepositoryAccessor
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<PrimitiveTag?> ReadTagAsync(
         Repository repository,
         ContentAddress ContentAddress,
         CancellationToken ct)
-#else
-    public static async Task<PrimitiveTag?> ReadTagAsync(
-        Repository repository,
-        ContentAddress ContentAddress,
-        CancellationToken ct)
-#endif
     {
         var obj = default(ContentAddress?);
         var objectType = default(ContentKind?);
@@ -926,17 +891,10 @@ internal static class RepositoryAccessor
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<PrimitiveTree> ReadTreeAsync(
         Repository repository,
         ContentAddress ContentAddress,
         CancellationToken ct)
-#else
-    public static async Task<PrimitiveTree> ReadTreeAsync(
-        Repository repository,
-        ContentAddress ContentAddress,
-        CancellationToken ct)
-#endif
     {
         var accessor = GetObjectAccessor(repository);
 
@@ -1037,17 +995,10 @@ internal static class RepositoryAccessor
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<Stream> OpenBlobAsync(
         Repository repository,
         ContentAddress ContentAddress,
         CancellationToken ct)
-#else
-    public static async Task<Stream> OpenBlobAsync(
-        Repository repository,
-        ContentAddress ContentAddress,
-        CancellationToken ct)
-#endif
     {
         var accessor = GetObjectAccessor(repository);
         if (await accessor.OpenAsync(ContentAddress, true, ct) is not { } streamResult)
@@ -1073,17 +1024,10 @@ internal static class RepositoryAccessor
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<ContentStream> OpenRawContentStreamAsync(
         Repository repository,
         ContentAddress objectId,
         CancellationToken ct)
-#else
-    public static async Task<ContentStream> OpenRawContentStreamAsync(
-        Repository repository,
-        ContentAddress objectId,
-        CancellationToken ct)
-#endif
     {
         var accessor = GetObjectAccessor(repository);
         if (await accessor.OpenAsync(objectId, true, ct) is not { } streamResult)

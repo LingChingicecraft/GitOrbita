@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -17,9 +17,7 @@ using System.Threading.Tasks;
 namespace GitOrbita.Repository.IO;
 
 internal sealed class MemoizedStream : Stream
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     , IValueTaskStream
-#endif
 {
     private const int memoizeToFileSize = 1024 * 1024;
 
@@ -56,11 +54,7 @@ internal sealed class MemoizedStream : Stream
         set => Seek(value, SeekOrigin.Begin);
     }
 
-#if !NETSTANDARD1_6
     public override void Close()
-#else
-    public void Close()
-#endif
     {
         if (Interlocked.Exchange(ref this.parent!, null) is { } parent)
         {
@@ -141,7 +135,6 @@ internal sealed class MemoizedStream : Stream
         return currentPosition;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public async ValueTask<long> SeekValueTaskAsync(
         long offset, SeekOrigin origin, CancellationToken ct)
     {
@@ -182,7 +175,6 @@ internal sealed class MemoizedStream : Stream
     public Task<long> SeekAsync(
         long offset, SeekOrigin origin, CancellationToken ct) =>
         this.SeekValueTaskAsync(offset, origin, ct).AsTask();
-#endif
 
     public override int Read(byte[] buffer, int offset, int count)
     {
@@ -232,7 +224,6 @@ internal sealed class MemoizedStream : Stream
         return read;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public async ValueTask<int> ReadValueTaskAsync(
         byte[] buffer, int offset, int count, CancellationToken ct)
     {
@@ -296,7 +287,6 @@ internal sealed class MemoizedStream : Stream
     public override Task<int> ReadAsync(
         byte[] buffer, int offset, int count, CancellationToken ct) =>
         this.ReadValueTaskAsync(buffer, offset, count, ct).AsTask();
-#endif
 
     public override void Flush() =>
         throw new NotImplementedException();
@@ -307,21 +297,12 @@ internal sealed class MemoizedStream : Stream
     public override void Write(byte[] buffer, int offset, int count) =>
         throw new NotImplementedException();
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<MemoizedStream> CreateAsync(
         Stream parent,
         long parentLength,
         BufferPool pool,
         IFileSystem fileSystem,
         CancellationToken ct)
-#else
-    public static async Task<MemoizedStream> CreateAsync(
-        Stream parent,
-        long parentLength,
-        BufferPool pool,
-        IFileSystem fileSystem,
-        CancellationToken ct)
-#endif
     {
         if (parentLength >= memoizeToFileSize)
         {

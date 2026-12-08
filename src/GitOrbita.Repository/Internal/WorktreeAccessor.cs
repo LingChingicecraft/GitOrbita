@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -22,7 +22,6 @@ namespace GitOrbita.Repository.Internal;
 
 internal static class WorktreeAccessor
 {
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     /// <summary>
     /// Gets primitive worktree information for the specified repository.
     /// </summary>
@@ -31,16 +30,6 @@ internal static class WorktreeAccessor
     /// <returns>A ValueTask containing an array of primitive worktrees.</returns>
     public static async ValueTask<ReadOnlyArray<PrimitiveWorktree>> GetPrimitiveWorktreesAsync(
         Repository repository, CancellationToken ct)
-#else
-    /// <summary>
-    /// Gets primitive worktree information for the specified repository.
-    /// </summary>
-    /// <param name="repository">The repository to get worktrees from.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>A Task containing an array of primitive worktrees.</returns>
-    public static async Task<ReadOnlyArray<PrimitiveWorktree>> GetPrimitiveWorktreesAsync(
-        Repository repository, CancellationToken ct)
-#endif
     {
         var worktrees = new List<PrimitiveWorktree>();
 
@@ -78,7 +67,6 @@ internal static class WorktreeAccessor
         return worktrees.ToArray();
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     /// <summary>
     /// Gets structured worktree information for the specified repository.
     /// </summary>
@@ -87,16 +75,6 @@ internal static class WorktreeAccessor
     /// <returns>A ValueTask containing an array of structured worktrees.</returns>
     public static async ValueTask<ReadOnlyArray<Worktree>> GetStructuredWorktreesAsync(
         StructuredRepository repository, CancellationToken ct)
-#else
-    /// <summary>
-    /// Gets structured worktree information for the specified repository.
-    /// </summary>
-    /// <param name="repository">The structured repository to get worktrees from.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>A Task containing an array of structured worktrees.</returns>
-    public static async Task<ReadOnlyArray<Worktree>> GetStructuredWorktreesAsync(
-        StructuredRepository repository, CancellationToken ct)
-#endif
     {
         var primitiveWorktrees = await GetPrimitiveWorktreesAsync(repository, ct);
         return await repository.concurrentScope.WhenAll(ct,
@@ -108,13 +86,8 @@ internal static class WorktreeAccessor
             })));
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     internal static async ValueTask<ContentAddress?> GetWorktreeHeadAsync(
         PrimitiveWorktree worktree, CancellationToken ct)
-#else
-    internal static async Task<ContentAddress?> GetWorktreeHeadAsync(
-        PrimitiveWorktree worktree, CancellationToken ct)
-#endif
     {
         try
         {
@@ -158,13 +131,8 @@ internal static class WorktreeAccessor
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     internal static async ValueTask<string?> GetWorktreeBranchAsync(
         PrimitiveWorktree worktree, CancellationToken ct)
-#else
-    internal static async Task<string?> GetWorktreeBranchAsync(
-        PrimitiveWorktree worktree, CancellationToken ct)
-#endif
     {
         try
         {
@@ -216,13 +184,8 @@ internal static class WorktreeAccessor
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     private static async ValueTask<PrimitiveWorktree?> GetWorktreeInfoAsync(
         Repository repository, string worktreeDir, string worktreeName, CancellationToken ct)
-#else
-    private static async Task<PrimitiveWorktree?> GetWorktreeInfoAsync(
-        Repository repository, string worktreeDir, string worktreeName, CancellationToken ct)
-#endif
     {
         try
         {

@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -115,13 +115,8 @@ internal sealed class ContentReader : IDisposable
 
     //////////////////////////////////////////////////////////////////////////
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     private async ValueTask<ContentStream?> OpenFromObjectFileAsync(
         string objectPath, ContentAddress ContentAddress, CancellationToken ct)
-#else
-    private async Task<ContentStream?> OpenFromObjectFileAsync(
-        string objectPath, ContentAddress ContentAddress, CancellationToken ct)
-#endif
     {
         void Throw(int step) =>
             throw new InvalidDataException(
@@ -411,13 +406,8 @@ internal sealed class ContentReader : IDisposable
         return cachedStream;
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     private async ValueTask<ContentStream> OpenFromPackedFileAsync(
         string packedFilePath, ulong offset, bool disableCaching, CancellationToken ct)
-#else
-    private async Task<ContentStream> OpenFromPackedFileAsync(
-        string packedFilePath, ulong offset, bool disableCaching, CancellationToken ct)
-#endif
     {
         if (maxStreamCache >= 2)
         {
@@ -610,13 +600,8 @@ internal sealed class ContentReader : IDisposable
         }
     }
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     private async ValueTask<ContentStream?> OpenFromPackedAsync(
         ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
-#else
-    private async Task<ContentStream?> OpenFromPackedAsync(
-        ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
-#endif
     {
         // Git can use any matching pack/index basename, not only the default pack-* prefix.
         var files = await this.fileSystem.GetFilesAsync(this.packedBasePath, "*.idx", ct);
@@ -656,13 +641,8 @@ internal sealed class ContentReader : IDisposable
 
     //////////////////////////////////////////////////////////////////////////
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public async ValueTask<ContentStream?> OpenAsync(
         ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
-#else
-    public async Task<ContentStream?> OpenAsync(
-        ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
-#endif
     {
         var objectPath = this.fileSystem.Combine(
             this.objectsBasePath,

@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -79,11 +79,7 @@ public static class RepositoryExtension
     public static Task<PrimitiveCommit?> GetCommitAsync(
         this PrimitiveRepository repository,
         ContentAddress commit, CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         RepositoryAccessor.ReadCommitAsync(repository, commit, ct).AsTask();
-#else
-        RepositoryAccessor.ReadCommitAsync(repository, commit, ct);
-#endif
 
     /// <summary>
     /// Gets a tag from the specified tag reference.
@@ -95,11 +91,7 @@ public static class RepositoryExtension
     public static Task<PrimitiveTag> GetTagAsync(
         this PrimitiveRepository repository,
         PrimitiveTagReference tag, CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         PrimitiveRepositoryFacade.GetTagAsync(repository, tag, ct).AsTask();
-#else
-        PrimitiveRepositoryFacade.GetTagAsync(repository, tag, ct);
-#endif
 
     /// <summary>
     /// Cracks the message of the specified commit into its subject and body.
@@ -237,11 +229,7 @@ public static class RepositoryExtension
         this PrimitiveRepository repository,
         ContentAddress tree,
         CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         RepositoryAccessor.ReadTreeAsync(repository, tree, ct).AsTask();
-#else
-        RepositoryAccessor.ReadTreeAsync(repository, tree, ct);
-#endif
 
     /// <summary>
     /// Opens a blob stream by its ContentAddress from the repository.
@@ -254,11 +242,7 @@ public static class RepositoryExtension
         this PrimitiveRepository repository,
         ContentAddress blob,
         CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         RepositoryAccessor.OpenBlobAsync(repository, blob, ct).AsTask();
-#else
-        RepositoryAccessor.OpenBlobAsync(repository, blob, ct);
-#endif
 
     /// <summary>
     /// Opens a submodule repository from the specified tree path.
@@ -282,11 +266,7 @@ public static class RepositoryExtension
     public static Task<PrimitiveWorkingDirectoryStatus> GetWorkingDirectoryStatusAsync(
         this PrimitiveRepository repository,
         CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         PrimitiveRepositoryFacade.GetWorkingDirectoryStatusAsync(repository, ct).AsTask();
-#else
-        PrimitiveRepositoryFacade.GetWorkingDirectoryStatusAsync(repository, ct);
-#endif
 
     /// <summary>
     /// Gets all untracked files in the working directory.
@@ -298,13 +278,8 @@ public static class RepositoryExtension
         this PrimitiveRepository repository,
         PrimitiveWorkingDirectoryStatus workingDirectoryStatus,
         CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         PrimitiveRepositoryFacade.GetUntrackedFilesAsync(
             repository, workingDirectoryStatus, Internal.Glob.nothingFilter, ct).AsTask();
-#else
-        PrimitiveRepositoryFacade.GetUntrackedFilesAsync(
-            repository, workingDirectoryStatus, Internal.Glob.nothingFilter, ct);
-#endif
 
     /// <summary>
     /// Gets all untracked files in the working directory.
@@ -318,13 +293,8 @@ public static class RepositoryExtension
         PrimitiveWorkingDirectoryStatus workingDirectoryStatus,
         GlobFilter overrideGlobFilter,
         CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         PrimitiveRepositoryFacade.GetUntrackedFilesAsync(
             repository, workingDirectoryStatus, overrideGlobFilter, ct).AsTask();
-#else
-        PrimitiveRepositoryFacade.GetUntrackedFilesAsync(
-            repository, workingDirectoryStatus, overrideGlobFilter, ct);
-#endif
 
     /// <summary>
     /// Gets all worktrees associated with the repository.
@@ -335,11 +305,7 @@ public static class RepositoryExtension
     public static Task<ReadOnlyArray<PrimitiveWorktree>> GetWorktreesAsync(
         this PrimitiveRepository repository,
         CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         WorktreeAccessor.GetPrimitiveWorktreesAsync(repository, ct).AsTask();
-#else
-        WorktreeAccessor.GetPrimitiveWorktreesAsync(repository, ct);
-#endif
 
     /// <summary>
     /// Gets the head commit ContentAddress for the specified worktree.
@@ -350,11 +316,7 @@ public static class RepositoryExtension
     public static Task<ContentAddress?> GetHeadAsync(
         this PrimitiveWorktree worktree,
         CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         WorktreeAccessor.GetWorktreeHeadAsync(worktree, ct).AsTask();
-#else
-        WorktreeAccessor.GetWorktreeHeadAsync(worktree, ct);
-#endif
 
     /// <summary>
     /// Gets the branch name for the specified worktree.
@@ -365,11 +327,7 @@ public static class RepositoryExtension
     public static Task<string?> GetBranchAsync(
         this PrimitiveWorktree worktree,
         CancellationToken ct = default) =>
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         WorktreeAccessor.GetWorktreeBranchAsync(worktree, ct).AsTask();
-#else
-        WorktreeAccessor.GetWorktreeBranchAsync(worktree, ct);
-#endif
 
     /// <summary>
     /// Deconstructs a PrimitiveRepository into its component parts.

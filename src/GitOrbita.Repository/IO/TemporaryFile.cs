@@ -1,4 +1,4 @@
-﻿////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -17,16 +17,12 @@ using System.Threading.Tasks;
 
 
 
-#if !NETSTANDARD1_6
 using System.Runtime.ConstrainedExecution;
-#endif
 
 namespace GitOrbita.Repository.IO;
 
 internal sealed class TemporaryFile :
-#if !NETSTANDARD1_6
     CriticalFinalizerObject,
-#endif
     IDisposable
 {
     private GCHandle pathHandle;
@@ -76,13 +72,8 @@ internal sealed class TemporaryFile :
     public string Path =>
         (string)this.pathHandle.Target!;
 
-#if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<TemporaryFile> CreateFileAsync(
         IFileSystem fileSystem, CancellationToken ct)
-#else
-    public static async Task<TemporaryFile> CreateFileAsync(
-        IFileSystem fileSystem, CancellationToken ct)
-#endif
     {
         var (path, stream) = await fileSystem.CreateTemporaryAsync(ct);
         return new TemporaryFile(path, stream);
