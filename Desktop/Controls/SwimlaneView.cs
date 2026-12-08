@@ -114,21 +114,25 @@ public sealed class SwimlaneView : Control
             var shaText = this.Text(row.ShortSha, 12, ShaBrush);
             context.DrawText(shaText, new Point(lanesWidth + 10, top + 3));
 
-            var subject = row.Subject.Length > 72 ? row.Subject[..72] + "…" : row.Subject;
-            var subjectText = this.Text(subject, 12, SubjectBrush);
-            context.DrawText(subjectText, new Point(lanesWidth + 72, top + 3));
-
+            var subjectX = lanesWidth + 72;
             var meta = this.Text(
                 $"{row.Author} · {row.Time.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}",
                 11,
                 MutedBrush);
-            var metaX = lanesWidth + 760;
-            if (this.Bounds.Width > metaX + 260)
-            {
-                metaX = this.Bounds.Width - 250;
-            }
 
-            context.DrawText(meta, new Point(metaX, top + 4));
+            // Right-align the author/time column and let the subject take the remaining space.
+            var metaX = this.Bounds.Width - meta.Width - 16;
+            var showMeta = metaX > subjectX + 120;
+            var subjectMax = (showMeta ? metaX : this.Bounds.Width) - subjectX - 20;
+            var maxChars = Math.Max(8, (int)(subjectMax / (12 * 0.62)));
+            var subject = row.Subject.Length > maxChars ? row.Subject[..maxChars] + "…" : row.Subject;
+            var subjectText = this.Text(subject, 12, SubjectBrush);
+            context.DrawText(subjectText, new Point(subjectX, top + 3));
+
+            if (showMeta)
+            {
+                context.DrawText(meta, new Point(metaX, top + 4));
+            }
         }
     }
 
