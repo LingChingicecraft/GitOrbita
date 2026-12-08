@@ -12,7 +12,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
 internal sealed class AsyncLock
 {

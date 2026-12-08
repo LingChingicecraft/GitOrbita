@@ -7,15 +7,15 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Internal;
-using GitReader.Collections;
-using GitReader.IO;
+using GitOrbita.Repository.Internal;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.IO;
 using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Provides extension methods for primitive repository operations.
@@ -70,15 +70,15 @@ public static class RepositoryExtension
         PrimitiveRepositoryFacade.GetTagReferenceAsync(repository, tagName, ct);
 
     /// <summary>
-    /// Gets a commit by its hash from the repository.
+    /// Gets a commit by its ContentAddress from the repository.
     /// </summary>
     /// <param name="repository">The primitive repository.</param>
-    /// <param name="commit">The commit hash to retrieve.</param>
+    /// <param name="commit">The commit ContentAddress to retrieve.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that returns the commit, or null if not found.</returns>
     public static Task<PrimitiveCommit?> GetCommitAsync(
         this PrimitiveRepository repository,
-        Hash commit, CancellationToken ct = default) =>
+        ContentAddress commit, CancellationToken ct = default) =>
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         RepositoryAccessor.ReadCommitAsync(repository, commit, ct).AsTask();
 #else
@@ -170,36 +170,36 @@ public static class RepositoryExtension
     /// Gets all branch head references that point to the specified commit.
     /// </summary>
     /// <param name="repository">The primitive repository.</param>
-    /// <param name="commitHash">The commit hash to find related branches for.</param>
+    /// <param name="commitHash">The commit ContentAddress to find related branches for.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that returns an array of related branch head references.</returns>
     public static Task<PrimitiveReference[]> GetRelatedBranchHeadReferencesAsync(
         this PrimitiveRepository repository,
-        Hash commitHash, CancellationToken ct = default) =>
+        ContentAddress commitHash, CancellationToken ct = default) =>
         PrimitiveRepositoryFacade.GetRelatedBranchHeadReferencesAsync(repository, commitHash, ct);
     
     /// <summary>
     /// Gets all tag references that point to the specified commit.
     /// </summary>
     /// <param name="repository">The primitive repository.</param>
-    /// <param name="commitHash">The commit hash to find related tags for.</param>
+    /// <param name="commitHash">The commit ContentAddress to find related tags for.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that returns an array of related tag references.</returns>
     public static Task<PrimitiveTagReference[]> GetRelatedTagReferencesAsync(
         this PrimitiveRepository repository,
-        Hash commitHash, CancellationToken ct = default) =>
+        ContentAddress commitHash, CancellationToken ct = default) =>
         PrimitiveRepositoryFacade.GetRelatedTagReferencesAsync(repository, commitHash, ct);
     
     /// <summary>
     /// Gets all tags that point to the specified commit.
     /// </summary>
     /// <param name="repository">The primitive repository.</param>
-    /// <param name="commitHash">The commit hash to find related tags for.</param>
+    /// <param name="commitHash">The commit ContentAddress to find related tags for.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that returns an array of related tags.</returns>
     public static Task<PrimitiveTag[]> GetRelatedTagsAsync(
         this PrimitiveRepository repository,
-        Hash commitHash, CancellationToken ct = default) =>
+        ContentAddress commitHash, CancellationToken ct = default) =>
         PrimitiveRepositoryFacade.GetRelatedTagsAsync(repository, commitHash, ct);
     
     /// <summary>
@@ -227,15 +227,15 @@ public static class RepositoryExtension
         RepositoryAccessor.ReadReflogEntriesAsync(repository, reference, ct);
 
     /// <summary>
-    /// Gets a tree by its hash from the repository.
+    /// Gets a tree by its ContentAddress from the repository.
     /// </summary>
     /// <param name="repository">The primitive repository.</param>
-    /// <param name="tree">The tree hash to retrieve.</param>
+    /// <param name="tree">The tree ContentAddress to retrieve.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that returns the primitive tree.</returns>
     public static Task<PrimitiveTree> GetTreeAsync(
         this PrimitiveRepository repository,
-        Hash tree,
+        ContentAddress tree,
         CancellationToken ct = default) =>
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         RepositoryAccessor.ReadTreeAsync(repository, tree, ct).AsTask();
@@ -244,15 +244,15 @@ public static class RepositoryExtension
 #endif
 
     /// <summary>
-    /// Opens a blob stream by its hash from the repository.
+    /// Opens a blob stream by its ContentAddress from the repository.
     /// </summary>
     /// <param name="repository">The primitive repository.</param>
-    /// <param name="blob">The blob hash to open.</param>
+    /// <param name="blob">The blob ContentAddress to open.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that returns a stream for reading the blob content.</returns>
     public static Task<Stream> OpenBlobAsync(
         this PrimitiveRepository repository,
-        Hash blob,
+        ContentAddress blob,
         CancellationToken ct = default) =>
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
         RepositoryAccessor.OpenBlobAsync(repository, blob, ct).AsTask();
@@ -342,12 +342,12 @@ public static class RepositoryExtension
 #endif
 
     /// <summary>
-    /// Gets the head commit hash for the specified worktree.
+    /// Gets the head commit ContentAddress for the specified worktree.
     /// </summary>
     /// <param name="worktree">The primitive worktree.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>A task that returns the head commit hash, or null if not available.</returns>
-    public static Task<Hash?> GetHeadAsync(
+    /// <returns>A task that returns the head commit ContentAddress, or null if not available.</returns>
+    public static Task<ContentAddress?> GetHeadAsync(
         this PrimitiveWorktree worktree,
         CancellationToken ct = default) =>
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
@@ -392,12 +392,12 @@ public static class RepositoryExtension
     /// <param name="reference">The reference to deconstruct.</param>
     /// <param name="name">The name of the reference.</param>
     /// <param name="relativePath">The relative path of the reference.</param>
-    /// <param name="target">The target hash of the reference.</param>
+    /// <param name="target">The target ContentAddress of the reference.</param>
     public static void Deconstruct(
         this PrimitiveReference reference,
         out string name,
         out string relativePath,
-        out Hash target)
+        out ContentAddress target)
     {
         name = reference.Name;
         relativePath = reference.RelativePath;
@@ -410,18 +410,18 @@ public static class RepositoryExtension
     /// <param name="tagReference">The tag reference to deconstruct.</param>
     /// <param name="name">The name of the tag reference.</param>
     /// <param name="relativePath">The relative path of the tag reference.</param>
-    /// <param name="objectOrCommitHash">The object or commit hash.</param>
-    /// <param name="commitHash">The commit hash if this is an annotated tag.</param>
+    /// <param name="TargetAddress">The object or commit ContentAddress.</param>
+    /// <param name="commitHash">The commit ContentAddress if this is an annotated tag.</param>
     public static void Deconstruct(
         this PrimitiveTagReference tagReference,
         out string name,
         out string relativePath,
-        out Hash objectOrCommitHash,
-        out Hash? commitHash)
+        out ContentAddress TargetAddress,
+        out ContentAddress? commitHash)
     {
         name = tagReference.Name;
         relativePath = tagReference.RelativePath;
-        objectOrCommitHash = tagReference.ObjectOrCommitHash;
+        TargetAddress = tagReference.TargetAddress;
         commitHash = tagReference.CommitHash;
     }
 
@@ -429,8 +429,8 @@ public static class RepositoryExtension
     /// Deconstructs a PrimitiveCommit into its component parts.
     /// </summary>
     /// <param name="commit">The commit to deconstruct.</param>
-    /// <param name="hash">The commit hash.</param>
-    /// <param name="treeRoot">The tree root hash.</param>
+    /// <param name="ContentAddress">The commit ContentAddress.</param>
+    /// <param name="treeRoot">The tree root ContentAddress.</param>
     /// <param name="author">The author signature.</param>
     /// <param name="committer">The committer signature.</param>
     /// <param name="parents">The parent commit hashes.</param>
@@ -438,15 +438,15 @@ public static class RepositoryExtension
     /// <param name="body">The commit message body.</param>
     public static void Deconstruct(
         this PrimitiveCommit commit,
-        out Hash hash,
-        out Hash treeRoot,
+        out ContentAddress ContentAddress,
+        out ContentAddress treeRoot,
         out Signature author,
         out Signature committer,
-        out ReadOnlyArray<Hash> parents,
+        out ReadOnlyArray<ContentAddress> parents,
         out string subject,
         out string body)
     {
-        hash = commit.Hash;
+        ContentAddress = commit.ContentAddress;
         treeRoot = commit.TreeRoot;
         author = commit.Author;
         committer = commit.Committer;
@@ -458,22 +458,22 @@ public static class RepositoryExtension
     /// Deconstructs a PrimitiveCommit into its component parts.
     /// </summary>
     /// <param name="commit">The commit to deconstruct.</param>
-    /// <param name="hash">The commit hash.</param>
-    /// <param name="treeRoot">The tree root hash.</param>
+    /// <param name="ContentAddress">The commit ContentAddress.</param>
+    /// <param name="treeRoot">The tree root ContentAddress.</param>
     /// <param name="author">The author signature.</param>
     /// <param name="committer">The committer signature.</param>
     /// <param name="parents">The parent commit hashes.</param>
     /// <param name="message">The commit message.</param>
     public static void Deconstruct(
         this PrimitiveCommit commit,
-        out Hash hash,
-        out Hash treeRoot,
+        out ContentAddress ContentAddress,
+        out ContentAddress treeRoot,
         out Signature author,
         out Signature committer,
-        out ReadOnlyArray<Hash> parents,
+        out ReadOnlyArray<ContentAddress> parents,
         out string message)
     {
-        hash = commit.Hash;
+        ContentAddress = commit.ContentAddress;
         treeRoot = commit.TreeRoot;
         author = commit.Author;
         committer = commit.Committer;
@@ -485,20 +485,20 @@ public static class RepositoryExtension
     /// Deconstructs a PrimitiveTag into its component parts.
     /// </summary>
     /// <param name="tag">The tag to deconstruct.</param>
-    /// <param name="hash">The tag hash.</param>
+    /// <param name="ContentAddress">The tag ContentAddress.</param>
     /// <param name="type">The object type of the tag.</param>
     /// <param name="name">The tag name.</param>
     /// <param name="tagger">The tagger signature.</param>
     /// <param name="message">The tag message.</param>
     public static void Deconstruct(
         this PrimitiveTag tag,
-        out Hash hash,
-        out ObjectTypes type,
+        out ContentAddress ContentAddress,
+        out ContentKind type,
         out string name,
         out Signature? tagger,
         out string? message)
     {
-        hash = tag.Hash;
+        ContentAddress = tag.ContentAddress;
         type = tag.Type;
         name = tag.Name;
         tagger = tag.Tagger;
@@ -509,14 +509,14 @@ public static class RepositoryExtension
     /// Deconstructs a PrimitiveReflogEntry into its component parts.
     /// </summary>
     /// <param name="reflog">The reflog entry to deconstruct.</param>
-    /// <param name="old">The old commit hash.</param>
-    /// <param name="current">The current commit hash.</param>
+    /// <param name="old">The old commit ContentAddress.</param>
+    /// <param name="current">The current commit ContentAddress.</param>
     /// <param name="committer">The committer signature.</param>
     /// <param name="message">The reflog message.</param>
     public static void Deconstruct(
         this PrimitiveReflogEntry reflog,
-        out Hash old,
-        out Hash current,
+        out ContentAddress old,
+        out ContentAddress current,
         out Signature committer,
         out string message)
     {
@@ -530,14 +530,14 @@ public static class RepositoryExtension
     /// Deconstructs a PrimitiveTree into its component parts.
     /// </summary>
     /// <param name="tree">The tree to deconstruct.</param>
-    /// <param name="hash">The tree hash.</param>
+    /// <param name="ContentAddress">The tree ContentAddress.</param>
     /// <param name="children">The child entries of the tree.</param>
     public static void Deconstruct(
         this PrimitiveTree tree,
-        out Hash hash,
+        out ContentAddress ContentAddress,
         out ReadOnlyArray<PrimitiveTreeEntry> children)
     {
-        hash = tree.Hash;
+        ContentAddress = tree.ContentAddress;
         children = tree.Children;
     }
 
@@ -545,16 +545,16 @@ public static class RepositoryExtension
     /// Deconstructs a PrimitiveTreeEntry into its component parts.
     /// </summary>
     /// <param name="entry">The tree entry to deconstruct.</param>
-    /// <param name="hash">The entry hash.</param>
+    /// <param name="ContentAddress">The entry ContentAddress.</param>
     /// <param name="name">The entry name.</param>
     /// <param name="modes">The entry mode flags.</param>
     public static void Deconstruct(
         this PrimitiveTreeEntry entry,
-        out Hash hash,
+        out ContentAddress ContentAddress,
         out string name,
         out PrimitiveModeFlags modes)
     {
-        hash = entry.Hash;
+        ContentAddress = entry.ContentAddress;
         name = entry.Name;
         modes = entry.Modes;
     }
@@ -565,14 +565,14 @@ public static class RepositoryExtension
     /// <param name="file">The working directory file to deconstruct.</param>
     /// <param name="path">The file path.</param>
     /// <param name="status">The file status.</param>
-    /// <param name="indexHash">The hash in the index, if any.</param>
-    /// <param name="workingTreeHash">The hash in the working tree, if any.</param>
+    /// <param name="indexHash">The ContentAddress in the index, if any.</param>
+    /// <param name="workingTreeHash">The ContentAddress in the working tree, if any.</param>
     public static void Deconstruct(
         this PrimitiveWorkingDirectoryFile file,
         out string path,
         out FileStatus status,
-        out Hash? indexHash,
-        out Hash? workingTreeHash)
+        out ContentAddress? indexHash,
+        out ContentAddress? workingTreeHash)
     {
         path = file.Path;
         status = file.Status;

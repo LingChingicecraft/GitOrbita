@@ -7,12 +7,12 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.IO;
+using GitOrbita.Repository.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Provides extension methods for creating primitive repository instances.

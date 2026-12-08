@@ -7,11 +7,11 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Collections;
+using GitOrbita.Repository.Collections;
 using System;
 using System.Linq;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Represents a primitive Git commit with its basic properties.
@@ -19,14 +19,14 @@ namespace GitReader.Primitive;
 public readonly struct PrimitiveCommit : IEquatable<PrimitiveCommit>
 {
     /// <summary>
-    /// The hash of the commit.
+    /// The ContentAddress of the commit.
     /// </summary>
-    public readonly Hash Hash;
+    public readonly ContentAddress ContentAddress;
 
     /// <summary>
-    /// The hash of the tree root associated with this commit.
+    /// The ContentAddress of the tree root associated with this commit.
     /// </summary>
-    public readonly Hash TreeRoot;
+    public readonly ContentAddress TreeRoot;
 
     /// <summary>
     /// The author signature of the commit.
@@ -41,7 +41,7 @@ public readonly struct PrimitiveCommit : IEquatable<PrimitiveCommit>
     /// <summary>
     /// The hashes of the parent commits.
     /// </summary>
-    public readonly ReadOnlyArray<Hash> Parents;
+    public readonly ReadOnlyArray<ContentAddress> Parents;
 
     /// <summary>
     /// The commit message.
@@ -51,21 +51,21 @@ public readonly struct PrimitiveCommit : IEquatable<PrimitiveCommit>
     /// <summary>
     /// Initializes a new instance of the PrimitiveCommit struct.
     /// </summary>
-    /// <param name="hash">The commit hash.</param>
-    /// <param name="treeRoot">The tree root hash.</param>
+    /// <param name="ContentAddress">The commit ContentAddress.</param>
+    /// <param name="treeRoot">The tree root ContentAddress.</param>
     /// <param name="author">The author signature.</param>
     /// <param name="committer">The committer signature.</param>
     /// <param name="parents">The parent commit hashes.</param>
     /// <param name="message">The commit message.</param>
     public PrimitiveCommit(
-        Hash hash,
-        Hash treeRoot,
+        ContentAddress ContentAddress,
+        ContentAddress treeRoot,
         Signature author,
         Signature committer,
-        ReadOnlyArray<Hash> parents,
+        ReadOnlyArray<ContentAddress> parents,
         string message)
     {
-        this.Hash = hash;
+        this.ContentAddress = ContentAddress;
         this.TreeRoot = treeRoot;
         this.Author = author;
         this.Committer = committer;
@@ -79,7 +79,7 @@ public readonly struct PrimitiveCommit : IEquatable<PrimitiveCommit>
     /// <param name="rhs">The PrimitiveCommit to compare with the current PrimitiveCommit.</param>
     /// <returns>true if the specified PrimitiveCommit is equal to the current PrimitiveCommit; otherwise, false.</returns>
     public bool Equals(PrimitiveCommit rhs) =>
-        this.Hash.Equals(rhs.Hash) &&
+        this.ContentAddress.Equals(rhs.ContentAddress) &&
         this.TreeRoot.Equals(rhs.TreeRoot) &&
         this.Author.Equals(rhs.Author) &&
         this.Committer.Equals(rhs.Committer) &&
@@ -98,14 +98,14 @@ public readonly struct PrimitiveCommit : IEquatable<PrimitiveCommit>
         obj is PrimitiveCommit rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
-            var hashCode = this.Hash.GetHashCode();
+            var hashCode = this.ContentAddress.GetHashCode();
             hashCode = (hashCode * 397) ^ this.TreeRoot.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Author.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Committer.GetHashCode();
@@ -127,13 +127,13 @@ public readonly struct PrimitiveCommit : IEquatable<PrimitiveCommit>
     /// </summary>
     /// <returns>A string representation of the primitive commit.</returns>
     public override string ToString() =>
-        $"{this.Hash}: {this.Author}: {this.Message.Replace('\n', ' ')}";
+        $"{this.ContentAddress}: {this.Author}: {this.Message.Replace('\n', ' ')}";
 
     /// <summary>
-    /// Implicitly converts a PrimitiveCommit to its Hash.
+    /// Implicitly converts a PrimitiveCommit to its ContentAddress.
     /// </summary>
     /// <param name="commit">The PrimitiveCommit to convert.</param>
-    /// <returns>The Hash of the commit.</returns>
-    public static implicit operator Hash(PrimitiveCommit commit) =>
-        commit.Hash;
+    /// <returns>The ContentAddress of the commit.</returns>
+    public static implicit operator ContentAddress(PrimitiveCommit commit) =>
+        commit.ContentAddress;
 }

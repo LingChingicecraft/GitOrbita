@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -10,7 +10,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 /// <summary>
 /// Represents a pair of two items.

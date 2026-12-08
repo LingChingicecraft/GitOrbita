@@ -12,9 +12,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 internal sealed class WrappedStream : Stream
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP

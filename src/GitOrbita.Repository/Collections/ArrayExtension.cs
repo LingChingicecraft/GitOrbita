@@ -7,7 +7,7 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-namespace GitReader.Collections;
+namespace GitOrbita.Repository.Collections;
 
 /// <summary>
 /// Provides extension methods for array and ReadOnlyArray operations.

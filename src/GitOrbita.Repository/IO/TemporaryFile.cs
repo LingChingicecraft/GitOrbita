@@ -7,7 +7,7 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -21,7 +21,7 @@ using System.Threading.Tasks;
 using System.Runtime.ConstrainedExecution;
 #endif
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 internal sealed class TemporaryFile :
 #if !NETSTANDARD1_6

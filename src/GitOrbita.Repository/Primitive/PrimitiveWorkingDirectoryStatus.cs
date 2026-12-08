@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -10,10 +10,10 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
-using GitReader.Collections;
-using GitReader.Internal;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.Internal;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Represents the status of files in a Git working directory, categorized by their staging status.
@@ -83,9 +83,9 @@ public readonly struct PrimitiveWorkingDirectoryStatus : IEquatable<PrimitiveWor
         obj is PrimitiveWorkingDirectoryStatus rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked

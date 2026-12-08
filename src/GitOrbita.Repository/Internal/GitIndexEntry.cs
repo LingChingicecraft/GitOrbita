@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -9,7 +9,7 @@
 
 using System;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
 internal readonly struct GitIndexEntry
 {
@@ -23,7 +23,7 @@ internal readonly struct GitIndexEntry
     public readonly uint UserId;
     public readonly uint GroupId;
     public readonly uint FileSize;
-    public readonly Hash ObjectHash;
+    public readonly ContentAddress TargetAddress;
     public readonly ushort Flags;
     public readonly string Path;
 
@@ -38,7 +38,7 @@ internal readonly struct GitIndexEntry
         uint userId,
         uint groupId,
         uint fileSize,
-        Hash objectHash,
+        ContentAddress TargetAddress,
         ushort flags,
         string path)
     {
@@ -52,7 +52,7 @@ internal readonly struct GitIndexEntry
         this.UserId = userId;
         this.GroupId = groupId;
         this.FileSize = fileSize;
-        this.ObjectHash = objectHash;
+        this.TargetAddress = TargetAddress;
         this.Flags = flags;
         this.Path = path;
     }
@@ -66,5 +66,5 @@ internal readonly struct GitIndexEntry
     public bool IsSubModule => (this.Mode & 0xf000) == 0xe000;
 
     public override string ToString() =>
-        $"{this.Path}: {this.ObjectHash}";
+        $"{this.Path}: {this.TargetAddress}";
 }

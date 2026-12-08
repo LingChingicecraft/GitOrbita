@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -9,7 +9,7 @@
 
 using System;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Represents a Git worktree with its name, path, and status.
@@ -84,9 +84,9 @@ public readonly struct PrimitiveWorktree : IEquatable<PrimitiveWorktree>
         obj is PrimitiveWorktree rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked

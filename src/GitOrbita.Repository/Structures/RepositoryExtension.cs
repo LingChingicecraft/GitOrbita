@@ -7,15 +7,15 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Collections;
-using GitReader.Internal;
-using GitReader.Structures;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.Internal;
+using GitOrbita.Repository.Structures;
 using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 /// <summary>
 /// Provides extension methods for structured repository operations.
@@ -23,15 +23,15 @@ namespace GitReader.Structures;
 public static class RepositoryExtension
 {
     /// <summary>
-    /// Gets a commit from the repository by its hash.
+    /// Gets a commit from the repository by its ContentAddress.
     /// </summary>
     /// <param name="repository">The structured repository.</param>
-    /// <param name="commit">The commit hash to retrieve.</param>
+    /// <param name="commit">The commit ContentAddress to retrieve.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that returns the commit, or null if not found.</returns>
     public static Task<Commit?> GetCommitAsync(
         this StructuredRepository repository,
-        Hash commit, CancellationToken ct = default) =>
+        ContentAddress commit, CancellationToken ct = default) =>
         StructuredRepositoryFacade.GetCommitDirectlyAsync(repository, commit, ct);
 
     /// <summary>
@@ -57,7 +57,7 @@ public static class RepositoryExtension
         CancellationToken ct = default) =>
         tag.Type switch
         {
-            ObjectTypes.Commit => StructuredRepositoryFacade.GetCommitAsync(tag, ct),
+            ContentKind.Commit => StructuredRepositoryFacade.GetCommitAsync(tag, ct),
             _ => throw new InvalidOperationException($"Could not get commit: Type={tag.Type}"),
         };
 
@@ -283,11 +283,11 @@ public static class RepositoryExtension
     /// </summary>
     /// <param name="branch">The branch to deconstruct.</param>
     /// <param name="name">The name of the branch.</param>
-    /// <param name="head">The head commit hash of the branch.</param>
+    /// <param name="head">The head commit ContentAddress of the branch.</param>
     public static void Deconstruct(
         this Branch branch,
         out string name,
-        out Hash head)
+        out ContentAddress head)
     {
         name = branch.Name;
         head = branch.Head;
@@ -297,7 +297,7 @@ public static class RepositoryExtension
     /// Deconstructs a Commit into its component parts (with separate subject and body).
     /// </summary>
     /// <param name="commit">The commit to deconstruct.</param>
-    /// <param name="hash">The commit hash.</param>
+    /// <param name="ContentAddress">The commit ContentAddress.</param>
     /// <param name="author">The author signature.</param>
     /// <param name="committer">The committer signature.</param>
     /// <param name="subject">The commit subject (first line of the message).</param>
@@ -308,13 +308,13 @@ public static class RepositoryExtension
     /// </remarks>
     public static void Deconstruct(
         this Commit commit,
-        out Hash hash,
+        out ContentAddress ContentAddress,
         out Signature author,
         out Signature committer,
         out string subject,
         out string body)
     {
-        hash = commit.Hash;
+        ContentAddress = commit.ContentAddress;
         author = commit.Author;
         committer = commit.Committer;
         subject = commit.Subject;
@@ -325,18 +325,18 @@ public static class RepositoryExtension
     /// Deconstructs a Commit into its component parts (with full message).
     /// </summary>
     /// <param name="commit">The commit to deconstruct.</param>
-    /// <param name="hash">The commit hash.</param>
+    /// <param name="ContentAddress">The commit ContentAddress.</param>
     /// <param name="author">The author signature.</param>
     /// <param name="committer">The committer signature.</param>
     /// <param name="message">The full commit message.</param>
     public static void Deconstruct(
         this Commit commit,
-        out Hash hash,
+        out ContentAddress ContentAddress,
         out Signature author,
         out Signature committer,
         out string message)
     {
-        hash = commit.Hash;
+        ContentAddress = commit.ContentAddress;
         author = commit.Author;
         committer = commit.Committer;
         message = commit.message;
@@ -346,20 +346,20 @@ public static class RepositoryExtension
     /// Deconstructs a Tag into its component parts.
     /// </summary>
     /// <param name="tag">The tag to deconstruct.</param>
-    /// <param name="tagHash">The tag hash.</param>
+    /// <param name="tagHash">The tag ContentAddress.</param>
     /// <param name="type">The type of the tag.</param>
-    /// <param name="objectHash">The hash of the object the tag points to.</param>
+    /// <param name="TargetAddress">The ContentAddress of the object the tag points to.</param>
     /// <param name="name">The name of the tag.</param>
     public static void Deconstruct(
         this Tag tag,
-        out Hash? tagHash,
-        out ObjectTypes type,
-        out Hash objectHash,
+        out ContentAddress? tagHash,
+        out ContentKind type,
+        out ContentAddress TargetAddress,
         out string name)
     {
         tagHash = tag.TagHash;
         type = tag.Type;
-        objectHash = tag.ObjectHash;
+        TargetAddress = tag.TargetAddress;
         name = tag.Name;
     }
 
@@ -384,14 +384,14 @@ public static class RepositoryExtension
     /// <param name="file">The working directory file to deconstruct.</param>
     /// <param name="path">The path of the file.</param>
     /// <param name="status">The status of the file.</param>
-    /// <param name="indexHash">The hash of the file in the index.</param>
-    /// <param name="workingTreeHash">The hash of the file in the working tree.</param>
+    /// <param name="indexHash">The ContentAddress of the file in the index.</param>
+    /// <param name="workingTreeHash">The ContentAddress of the file in the working tree.</param>
     public static void Deconstruct(
         this WorkingDirectoryFile file,
         out string path,
         out FileStatus status,
-        out Hash? indexHash,
-        out Hash? workingTreeHash)
+        out ContentAddress? indexHash,
+        out ContentAddress? workingTreeHash)
     {
         path = file.Path;
         status = file.Status;
@@ -423,14 +423,14 @@ public static class RepositoryExtension
     /// <param name="worktree">The worktree to deconstruct.</param>
     /// <param name="name">The name of the worktree.</param>
     /// <param name="path">The path of the worktree.</param>
-    /// <param name="head">The head commit hash of the worktree.</param>
+    /// <param name="head">The head commit ContentAddress of the worktree.</param>
     /// <param name="branch">The branch of the worktree.</param>
     /// <param name="status">The status of the worktree.</param>
     public static void Deconstruct(
         this Worktree worktree,
         out string name,
         out string path,
-        out Hash? head,
+        out ContentAddress? head,
         out string? branch,
         out WorktreeStatus status)
     {

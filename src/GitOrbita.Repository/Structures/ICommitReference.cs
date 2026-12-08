@@ -9,7 +9,7 @@
 
 using System.ComponentModel;
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 /// <summary>
 /// Represents a reference to a Git commit.
@@ -17,10 +17,10 @@ namespace GitReader.Structures;
 public interface ICommitReference
 {
     /// <summary>
-    /// Gets the hash of the commit.
+    /// Gets the ContentAddress of the commit.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public Hash Hash { get; }
+    public ContentAddress ContentAddress { get; }
 }
 
 internal interface IInternalCommitReference :

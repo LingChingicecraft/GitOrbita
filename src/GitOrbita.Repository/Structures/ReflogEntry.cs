@@ -10,7 +10,7 @@
 using System;
 using System.ComponentModel;
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 public sealed class ReflogEntry :
     IEquatable<ReflogEntry>, IRepositoryReference
@@ -18,15 +18,15 @@ public sealed class ReflogEntry :
     private readonly WeakReference rwr;
 
     [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public readonly Hash Commit;
-    public readonly Hash OldCommit;
+    public readonly ContentAddress Commit;
+    public readonly ContentAddress OldCommit;
 
     public readonly Signature Committer;
     public readonly string Message;
 
     internal ReflogEntry(
         WeakReference rwr,
-        Hash commit, Hash oldCommit, Signature committer,
+        ContentAddress commit, ContentAddress oldCommit, Signature committer,
         string message)
     {
         this.rwr = rwr;

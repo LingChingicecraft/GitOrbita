@@ -13,7 +13,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 
-namespace GitReader.Collections;
+namespace GitOrbita.Repository.Collections;
 
 /// <summary>
 /// Represents a read-only array that provides a view over an underlying array.

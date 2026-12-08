@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -7,7 +7,7 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.IO;
+using GitOrbita.Repository.IO;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,7 +15,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
 internal static class GitIndexReader
 {
@@ -116,8 +116,8 @@ internal static class GitIndexReader
             Utilities.MakeBigEndian(entryBuffer, 36, 4);
             var fileSize = BitConverter.ToUInt32(entryBuffer, 36);
 
-            // Object hash (20 bytes)
-            var objectHash = new Hash(entryBuffer, 40);
+            // Object ContentAddress (20 bytes)
+            var TargetAddress = new ContentAddress(entryBuffer, 40);
 
             // Flags (2 bytes, big-endian)
             Utilities.MakeBigEndian(entryBuffer, 60, 2);
@@ -204,7 +204,7 @@ internal static class GitIndexReader
                 userId,
                 groupId,
                 fileSize,
-                objectHash,
+                TargetAddress,
                 flags,
                 path);
         }

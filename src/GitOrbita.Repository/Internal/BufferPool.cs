@@ -12,7 +12,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
 [DebuggerStepThrough]
 internal struct BufferPoolBuffer : IDisposable

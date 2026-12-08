@@ -7,10 +7,10 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Internal;
-using GitReader.IO;
+using GitOrbita.Repository.Internal;
+using GitOrbita.Repository.IO;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Represents a primitive Git repository that provides low-level access to Git objects and operations.

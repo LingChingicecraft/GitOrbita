@@ -15,7 +15,7 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 internal sealed class FileStreamCache : IDisposable
 {

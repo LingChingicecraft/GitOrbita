@@ -9,7 +9,7 @@
 
 using System;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Represents a primitive Git tag reference with name, path, and target hashes.
@@ -28,31 +28,31 @@ public readonly struct PrimitiveTagReference :
     public readonly string RelativePath;
     
     /// <summary>
-    /// The hash of the object or commit that this tag points to.
+    /// The ContentAddress of the object or commit that this tag points to.
     /// </summary>
-    public readonly Hash ObjectOrCommitHash;
+    public readonly ContentAddress TargetAddress;
     
     /// <summary>
-    /// The commit hash if this is an annotated tag, or null for lightweight tags.
+    /// The commit ContentAddress if this is an annotated tag, or null for lightweight tags.
     /// </summary>
-    public readonly Hash? CommitHash;
+    public readonly ContentAddress? CommitHash;
 
     /// <summary>
     /// Initializes a new instance of the PrimitiveTagReference struct.
     /// </summary>
     /// <param name="name">The name of the tag reference.</param>
     /// <param name="relativePath">The relative path of the tag reference.</param>
-    /// <param name="objectOrCommitHash">The hash of the object or commit that this tag points to.</param>
-    /// <param name="commitHash">The commit hash if this is an annotated tag, or null for lightweight tags.</param>
+    /// <param name="TargetAddress">The ContentAddress of the object or commit that this tag points to.</param>
+    /// <param name="commitHash">The commit ContentAddress if this is an annotated tag, or null for lightweight tags.</param>
     public PrimitiveTagReference(
         string name,
         string relativePath,
-        Hash objectOrCommitHash,
-        Hash? commitHash)
+        ContentAddress TargetAddress,
+        ContentAddress? commitHash)
     {
         this.Name = name;
         this.RelativePath = relativePath;
-        this.ObjectOrCommitHash = objectOrCommitHash;
+        this.TargetAddress = TargetAddress;
         this.CommitHash = commitHash;
     }
 
@@ -64,7 +64,7 @@ public readonly struct PrimitiveTagReference :
     public bool Equals(PrimitiveTagReference rhs) =>
         this.Name.Equals(rhs.Name) &&
         this.RelativePath.Equals(rhs.RelativePath) &&
-        this.ObjectOrCommitHash.Equals(rhs.ObjectOrCommitHash) &&
+        this.TargetAddress.Equals(rhs.TargetAddress) &&
         this.CommitHash.Equals(rhs.CommitHash);
 
     bool IEquatable<PrimitiveTagReference>.Equals(PrimitiveTagReference rhs) =>
@@ -79,16 +79,16 @@ public readonly struct PrimitiveTagReference :
         obj is PrimitiveTagReference rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
             var hashCode = this.Name.GetHashCode();
             hashCode = (hashCode * 397) ^ this.RelativePath.GetHashCode();
-            hashCode = (hashCode * 397) ^ this.ObjectOrCommitHash.GetHashCode();
+            hashCode = (hashCode * 397) ^ this.TargetAddress.GetHashCode();
             hashCode = (hashCode * 397) ^ this.CommitHash.GetHashCode();
             return hashCode;
         }
@@ -99,5 +99,5 @@ public readonly struct PrimitiveTagReference :
     /// </summary>
     /// <returns>A string representation of the primitive tag reference.</returns>
     public override string ToString() =>
-        $"{this.Name}: {this.ObjectOrCommitHash}{(this.CommitHash is { } ct ? $" [{ct}]" : "")}";
+        $"{this.Name}: {this.TargetAddress}{(this.CommitHash is { } ct ? $" [{ct}]" : "")}";
 }

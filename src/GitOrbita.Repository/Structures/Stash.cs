@@ -10,7 +10,7 @@
 using System;
 using System.ComponentModel;
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 /// <summary>
 /// Represents a Git stash entry.
@@ -21,10 +21,10 @@ public sealed class Stash :
     private readonly WeakReference rwr;
 
     /// <summary>
-    /// The hash identifier of this stash commit.
+    /// The ContentAddress identifier of this stash commit.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public readonly Hash Hash;
+    public readonly ContentAddress ContentAddress;
 
     /// <summary>
     /// The signature of the person who created this stash.
@@ -40,20 +40,20 @@ public sealed class Stash :
     /// Initializes a new instance of the Stash class.
     /// </summary>
     /// <param name="rwr">Weak reference to the repository.</param>
-    /// <param name="hash">The hash identifier of this stash commit.</param>
+    /// <param name="ContentAddress">The ContentAddress identifier of this stash commit.</param>
     /// <param name="committer">The signature of the person who created this stash.</param>
     /// <param name="message">The message describing this stash.</param>
     internal Stash(
-        WeakReference rwr, Hash hash, Signature committer, string message)
+        WeakReference rwr, ContentAddress ContentAddress, Signature committer, string message)
     {
         this.rwr = rwr;
-        this.Hash = hash;
+        this.ContentAddress = ContentAddress;
         this.Committer = committer;
         this.Message = message;
     }
 
-    Hash ICommitReference.Hash =>
-        this.Hash;
+    ContentAddress ICommitReference.ContentAddress =>
+        this.ContentAddress;
 
     WeakReference IRepositoryReference.Repository =>
         this.rwr;
@@ -66,7 +66,7 @@ public sealed class Stash :
     public bool Equals(Stash rhs) =>
         rhs is { } &&
         (object.ReferenceEquals(this, rhs) ||
-            (this.Hash.Equals(rhs.Hash) &&
+            (this.ContentAddress.Equals(rhs.ContentAddress) &&
              this.Committer.Equals(rhs.Committer) &&
              this.Message.Equals(rhs.Message)));
 
@@ -82,14 +82,14 @@ public sealed class Stash :
         obj is Stash rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
-            var hashCode = this.Hash.GetHashCode();
+            var hashCode = this.ContentAddress.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Committer.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Message.GetHashCode();
             return hashCode;
@@ -101,5 +101,5 @@ public sealed class Stash :
     /// </summary>
     /// <returns>A string representation of the stash.</returns>
     public override string ToString() =>
-        $"{this.Hash}: {this.Committer}: {this.Message}";
+        $"{this.ContentAddress}: {this.Committer}: {this.Message}";
 }

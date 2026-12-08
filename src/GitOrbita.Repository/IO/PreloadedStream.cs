@@ -7,13 +7,13 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 internal sealed class PreloadedStream : Stream
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP

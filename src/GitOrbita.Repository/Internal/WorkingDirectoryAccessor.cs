@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -7,15 +7,15 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.IO;
-using GitReader.Primitive;
+using GitOrbita.Repository.IO;
+using GitOrbita.Repository.Primitive;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
 internal static class WorkingDirectoryAccessor
 {
@@ -235,18 +235,18 @@ internal static class WorkingDirectoryAccessor
     /// Builds a dictionary of file paths and their hashes from a tree.
     /// </summary>
     /// <param name="repository">The repository to scan.</param>
-    /// <param name="treeHash">The hash of the tree to scan.</param>
+    /// <param name="treeHash">The ContentAddress of the tree to scan.</param>
     /// <param name="basePath">The base path to use for relative paths.</param>
     /// <param name="fileDict">The dictionary to store the file paths and their hashes.</param>
     /// <param name="ct">The cancellation token.</param>
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
     public static async ValueTask BuildTreeFileDictionaryAsync(
-        Repository repository, Hash treeHash,
-        string basePath, Dictionary<string, Hash> fileDict, CancellationToken ct)
+        Repository repository, ContentAddress treeHash,
+        string basePath, Dictionary<string, ContentAddress> fileDict, CancellationToken ct)
 #else
     public static async Task BuildTreeFileDictionaryAsync(
-        Repository repository, Hash treeHash,
-        string basePath, Dictionary<string, Hash> fileDict, CancellationToken ct)
+        Repository repository, ContentAddress treeHash,
+        string basePath, Dictionary<string, ContentAddress> fileDict, CancellationToken ct)
 #endif
     {
         // Read the tree
@@ -261,7 +261,7 @@ internal static class WorkingDirectoryAccessor
                 if (entry.SpecialModes is PrimitiveSpecialModes.Tree or PrimitiveSpecialModes.Directory)
                 {
                     // Recursively process subdirectories
-                    await BuildTreeFileDictionaryAsync(repository, entry.Hash, fullPath, fileDict, ct);
+                    await BuildTreeFileDictionaryAsync(repository, entry.ContentAddress, fullPath, fileDict, ct);
                 }
                 else
                 {
@@ -269,23 +269,23 @@ internal static class WorkingDirectoryAccessor
                     lock (fileDict)
                     {
                         // Add file to dictionary
-                        fileDict[fullPath] = entry.Hash;
+                        fileDict[fullPath] = entry.ContentAddress;
                     }
                 }
             })));
     }
 
     /// <summary>
-    /// Calculates the hash of a file.
+    /// Calculates the ContentAddress of a file.
     /// </summary>
     /// <param name="repository">The repository to scan.</param>
-    /// <param name="filePath">The path to the file to calculate the hash of.</param>
+    /// <param name="filePath">The path to the file to calculate the ContentAddress of.</param>
     /// <param name="ct">The cancellation token.</param>
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
-    public static async ValueTask<Hash> CalculateFileHashAsync(
+    public static async ValueTask<ContentAddress> CalculateFileHashAsync(
         Repository repository, string filePath, CancellationToken ct)
 #else
-    public static async Task<Hash> CalculateFileHashAsync(
+    public static async Task<ContentAddress> CalculateFileHashAsync(
         Repository repository, string filePath, CancellationToken ct)
 #endif
     {

@@ -7,10 +7,10 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Collections;
-using GitReader.Internal;
-using GitReader.IO;
-using GitReader.Primitive;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.Internal;
+using GitOrbita.Repository.IO;
+using GitOrbita.Repository.Primitive;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -18,7 +18,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 internal static class StructuredRepositoryFacade
 {
@@ -45,7 +45,7 @@ internal static class StructuredRepositoryFacade
         this IRepositoryReference repositoryReference)
     {
         if (repositoryReference.Repository.Target is not StructuredRepository repository ||
-            repository.objectAccessor == null)
+            repository.ContentReader == null)
         {
             throw new InvalidOperationException(
                 "The repository already discarded.");
@@ -63,7 +63,7 @@ internal static class StructuredRepositoryFacade
         if (await RepositoryAccessor.ReadHashAsync(
             repository, "HEAD", ct) is { } results)
         {
-            return new(rwr, results.Names.Last(), results.Hash, false);
+            return new(rwr, results.Names.Last(), results.ContentAddress, false);
         }
         else
         {
@@ -106,11 +106,11 @@ internal static class StructuredRepositoryFacade
             {
                 var primitiveTag = await PrimitiveRepositoryFacade.GetTagAsync(repository, tagReference, ct);
                 
-                // TagHash is the hash of the tag object itself (for annotated tags), or null for lightweight tags
-                var tagHash = tagReference.CommitHash is not null ? tagReference.ObjectOrCommitHash : (Hash?)null;
+                // TagHash is the ContentAddress of the tag object itself (for annotated tags), or null for lightweight tags
+                var tagHash = tagReference.CommitHash is not null ? tagReference.TargetAddress : (ContentAddress?)null;
                 
                 return new Tag(rwr, tagHash,
-                    primitiveTag.Type, primitiveTag.Hash, primitiveTag.Name,
+                    primitiveTag.Type, primitiveTag.ContentAddress, primitiveTag.Name,
                     primitiveTag.Tagger is { } tagger ? new Annotation(tagger, primitiveTag.Message) : null);
             }));
 
@@ -207,11 +207,11 @@ internal static class StructuredRepositoryFacade
 
     public static async Task<Commit?> GetCommitDirectlyAsync(
         StructuredRepository repository,
-        Hash hash,
+        ContentAddress ContentAddress,
         CancellationToken ct)
     {
         var commit = await RepositoryAccessor.ReadCommitAsync(
-            repository, hash, ct);
+            repository, ContentAddress, ct);
         return commit is { } c ?
             new(new(repository), c) : null;
     }
@@ -223,19 +223,19 @@ internal static class StructuredRepositoryFacade
         var (repository, rwr) = GetRelatedRepository(commitReference);
 
         var commit = await RepositoryAccessor.ReadCommitAsync(
-            repository, commitReference.Hash, ct);
+            repository, commitReference.ContentAddress, ct);
         return new(rwr, commit!.Value);
     }
 
     public static async Task<Commit> GetCommitAsync(
         IRepositoryReference repositoryReference,
-        Hash hash,
+        ContentAddress ContentAddress,
         CancellationToken ct)
     {
         var (repository, rwr) = GetRelatedRepository(repositoryReference);
 
         var commit = await RepositoryAccessor.ReadCommitAsync(
-            repository, hash, ct);
+            repository, ContentAddress, ct);
         return new(rwr, commit!.Value);
     }
 
@@ -306,7 +306,7 @@ internal static class StructuredRepositoryFacade
         var (repository, _) = GetRelatedRepository(commit);
 
         return repository.Branches.Values.
-            Collect(branch => branch.Head.Equals(commit.Hash) ? branch : null).
+            Collect(branch => branch.Head.Equals(commit.ContentAddress) ? branch : null).
             ToArray();
     }
 
@@ -315,7 +315,7 @@ internal static class StructuredRepositoryFacade
         var (repository, _) = GetRelatedRepository(commit);
 
         return repository.Tags.Values.
-            Collect(tag => (tag.ObjectHash is { } oh && oh.Equals(commit.Hash)) ? tag : null).
+            Collect(tag => (tag.TargetAddress is { } oh && oh.Equals(commit.ContentAddress)) ? tag : null).
             ToArray();
     }
 
@@ -345,18 +345,18 @@ internal static class StructuredRepositoryFacade
                     {
                         case PrimitiveSpecialModes.Directory:
                             var tree = await RepositoryAccessor.ReadTreeAsync(
-                                repository!, entry.Hash, ct);
+                                repository!, entry.ContentAddress, ct);
                             var directory = new TreeDirectoryEntry(
-                                entry.Hash, entry.Name, modeFlags, parent);
+                                entry.ContentAddress, entry.Name, modeFlags, parent);
                             var children = await GetChildrenAsync(tree.Children, directory);
                             directory.SetChildren(children);
                             return (TreeEntry)directory;
                         case PrimitiveSpecialModes.Blob:
                             return new TreeBlobEntry(
-                                rwr, entry.Hash, entry.Name, modeFlags, parent);
+                                rwr, entry.ContentAddress, entry.Name, modeFlags, parent);
                         case PrimitiveSpecialModes.SubModule:
                             return new TreeSubModuleEntry(
-                                rwr, entry.Hash, entry.Name, modeFlags, parent);
+                                rwr, entry.ContentAddress, entry.Name, modeFlags, parent);
                         default:
                             // TODO:
                             return null!;
@@ -365,7 +365,7 @@ internal static class StructuredRepositoryFacade
             Where(entry => entry != null).
             ToArray();
 
-        var treeRoot = new TreeRoot(commit.Hash);
+        var treeRoot = new TreeRoot(commit.ContentAddress);
         var children = await GetChildrenAsync(rootTree.Children, treeRoot);
         treeRoot.SetChildren(children);
 
@@ -402,7 +402,7 @@ internal static class StructuredRepositoryFacade
         var (repository, rwr) = GetRelatedRepository(entry);
 
         return RepositoryAccessor.OpenBlobAsync(
-            repository, entry.Hash, ct)
+            repository, entry.ContentAddress, ct)
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
             .AsTask()
 #endif

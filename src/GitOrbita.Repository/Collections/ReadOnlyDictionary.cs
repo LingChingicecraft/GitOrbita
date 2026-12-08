@@ -12,7 +12,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 
-namespace GitReader.Collections;
+namespace GitOrbita.Repository.Collections;
 
 /// <summary>
 /// Represents a read-only dictionary that provides a view over an underlying dictionary.

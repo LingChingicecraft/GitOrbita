@@ -7,14 +7,14 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 /// <summary>
 /// Provides a standard implementation of the IFileSystem interface using the local file system.

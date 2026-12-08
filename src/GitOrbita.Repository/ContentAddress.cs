@@ -11,17 +11,17 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace GitReader;
+namespace GitOrbita.Repository;
 
 /// <summary>
-/// Represents a Git object hash value (SHA-1).
+/// Represents a Git object ContentAddress value (SHA-1).
 /// </summary>
 [DebuggerDisplay("{PrettyPrint}")]
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
-public unsafe struct Hash : IEquatable<Hash>
+public unsafe struct ContentAddress : IEquatable<ContentAddress>
 {
     /// <summary>
-    /// The size of the hash in bytes (20 bytes for SHA-1).
+    /// The size of the ContentAddress in bytes (20 bytes for SHA-1).
     /// </summary>
     public static readonly int Size = 20;
 
@@ -30,15 +30,15 @@ public unsafe struct Hash : IEquatable<Hash>
     private int hashCode16;
 
     /// <summary>
-    /// Initializes a new instance of the Hash struct from a byte array.
+    /// Initializes a new instance of the ContentAddress struct from a byte array.
     /// </summary>
-    /// <param name="hashCode">The byte array containing the hash value. Must be at least 20 bytes long.</param>
-    /// <exception cref="ArgumentException">Thrown when the hash array is less than 20 bytes.</exception>
-    public Hash(byte[] hashCode)
+    /// <param name="hashCode">The byte array containing the ContentAddress value. Must be at least 20 bytes long.</param>
+    /// <exception cref="ArgumentException">Thrown when the ContentAddress array is less than 20 bytes.</exception>
+    public ContentAddress(byte[] hashCode)
     {
         if (hashCode.Length < 20)
         {
-            throw new ArgumentException("Invalid hash size.");
+            throw new ArgumentException("Invalid ContentAddress size.");
         }
 
         fixed (void* pl = &this.hashCode0)
@@ -48,16 +48,16 @@ public unsafe struct Hash : IEquatable<Hash>
     }
 
     /// <summary>
-    /// Initializes a new instance of the Hash struct from a byte array at a specified offset.
+    /// Initializes a new instance of the ContentAddress struct from a byte array at a specified offset.
     /// </summary>
-    /// <param name="hashCode">The byte array containing the hash value.</param>
-    /// <param name="offset">The offset in the array where the hash begins.</param>
+    /// <param name="hashCode">The byte array containing the ContentAddress value.</param>
+    /// <param name="offset">The offset in the array where the ContentAddress begins.</param>
     /// <exception cref="ArgumentException">Thrown when the remaining array length from offset is less than 20 bytes.</exception>
-    public Hash(byte[] hashCode, int offset)
+    public ContentAddress(byte[] hashCode, int offset)
     {
         if ((hashCode.Length - offset) < 20)
         {
-            throw new ArgumentException("Invalid hash size.");
+            throw new ArgumentException("Invalid ContentAddress size.");
         }
 
         fixed (void* pl = &this.hashCode0)
@@ -67,23 +67,23 @@ public unsafe struct Hash : IEquatable<Hash>
     }
 
     /// <summary>
-    /// Initializes a new instance of the Hash struct from a hexadecimal string representation.
+    /// Initializes a new instance of the ContentAddress struct from a hexadecimal string representation.
     /// </summary>
-    /// <param name="hashString">The hexadecimal string representation of the hash (40 characters).</param>
-    /// <exception cref="ArgumentException">Thrown when the hash string is invalid.</exception>
-    public Hash(string hashString)
+    /// <param name="hashString">The hexadecimal string representation of the ContentAddress (40 characters).</param>
+    /// <exception cref="ArgumentException">Thrown when the ContentAddress string is invalid.</exception>
+    public ContentAddress(string hashString)
     {
         fixed (void* pl = &this.hashCode0)
         {
             if (!TryParse(hashString, (byte*)pl))
             {
-                throw new ArgumentException("Invalid hash string.");
+                throw new ArgumentException("Invalid ContentAddress string.");
             }
         }
     }
 
     /// <summary>
-    /// Gets the hash value as a byte array.
+    /// Gets the ContentAddress value as a byte array.
     /// </summary>
     public readonly byte[] HashCode
     {
@@ -102,30 +102,30 @@ public unsafe struct Hash : IEquatable<Hash>
         this.ToString();
 
     /// <summary>
-    /// Determines whether the specified Hash is equal to the current Hash.
+    /// Determines whether the specified ContentAddress is equal to the current ContentAddress.
     /// </summary>
-    /// <param name="rhs">The Hash to compare with the current Hash.</param>
-    /// <returns>true if the specified Hash is equal to the current Hash; otherwise, false.</returns>
-    public readonly bool Equals(Hash rhs) =>
+    /// <param name="rhs">The ContentAddress to compare with the current ContentAddress.</param>
+    /// <returns>true if the specified ContentAddress is equal to the current ContentAddress; otherwise, false.</returns>
+    public readonly bool Equals(ContentAddress rhs) =>
         this.hashCode0 == rhs.hashCode0 &&
         this.hashCode8 == rhs.hashCode8 &&
         this.hashCode16 == rhs.hashCode16;
 
-    readonly bool IEquatable<Hash>.Equals(Hash rhs) =>
+    readonly bool IEquatable<ContentAddress>.Equals(ContentAddress rhs) =>
         this.Equals(rhs);
 
     /// <summary>
-    /// Determines whether the specified object is equal to the current Hash.
+    /// Determines whether the specified object is equal to the current ContentAddress.
     /// </summary>
-    /// <param name="obj">The object to compare with the current Hash.</param>
-    /// <returns>true if the specified object is equal to the current Hash; otherwise, false.</returns>
+    /// <param name="obj">The object to compare with the current ContentAddress.</param>
+    /// <returns>true if the specified object is equal to the current ContentAddress; otherwise, false.</returns>
     public readonly override bool Equals(object? obj) =>
-        obj is Hash rhs && this.Equals(rhs);
+        obj is ContentAddress rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public readonly override int GetHashCode()
     {
         fixed (void* p = &this.hashCode0)
@@ -141,28 +141,28 @@ public unsafe struct Hash : IEquatable<Hash>
     }
 
     /// <summary>
-    /// Returns a string representation of the hash in lowercase hexadecimal format.
+    /// Returns a string representation of the ContentAddress in lowercase hexadecimal format.
     /// </summary>
-    /// <returns>A lowercase hexadecimal string representation of the hash.</returns>
+    /// <returns>A lowercase hexadecimal string representation of the ContentAddress.</returns>
     public readonly override string ToString() =>
         BitConverter.ToString(this.HashCode).
         Replace("-", string.Empty).
         ToLowerInvariant();
 
     /// <summary>
-    /// Implicitly converts a byte array to a Hash.
+    /// Implicitly converts a byte array to a ContentAddress.
     /// </summary>
     /// <param name="hashCode">The byte array to convert.</param>
-    /// <returns>A Hash instance created from the byte array.</returns>
-    public static implicit operator Hash(byte[] hashCode) =>
+    /// <returns>A ContentAddress instance created from the byte array.</returns>
+    public static implicit operator ContentAddress(byte[] hashCode) =>
         new(hashCode);
     
     /// <summary>
-    /// Implicitly converts a hexadecimal string to a Hash.
+    /// Implicitly converts a hexadecimal string to a ContentAddress.
     /// </summary>
     /// <param name="hashString">The hexadecimal string to convert.</param>
-    /// <returns>A Hash instance created from the string.</returns>
-    public static implicit operator Hash(string hashString) =>
+    /// <returns>A ContentAddress instance created from the string.</returns>
+    public static implicit operator ContentAddress(string hashString) =>
         new(hashString);
 
     private static bool TryParse(string hashString, byte* pl)
@@ -218,28 +218,28 @@ public unsafe struct Hash : IEquatable<Hash>
     }
 
     /// <summary>
-    /// Tries to parse a hexadecimal string representation to a Hash.
+    /// Tries to parse a hexadecimal string representation to a ContentAddress.
     /// </summary>
     /// <param name="hashString">The hexadecimal string to parse.</param>
-    /// <param name="hash">When this method returns, contains the parsed Hash if the conversion succeeded, or a default Hash if the conversion failed.</param>
+    /// <param name="ContentAddress">When this method returns, contains the parsed ContentAddress if the conversion succeeded, or a default ContentAddress if the conversion failed.</param>
     /// <returns>true if the conversion succeeded; otherwise, false.</returns>
-    public static bool TryParse(string hashString, out Hash hash)
+    public static bool TryParse(string hashString, out ContentAddress ContentAddress)
     {
-        hash = default;
+        ContentAddress = default;
 
-        fixed (void* pl = &hash.hashCode0)
+        fixed (void* pl = &ContentAddress.hashCode0)
         {
             return TryParse(hashString, (byte*)pl);
         }
     }
 
     /// <summary>
-    /// Parses a hexadecimal string representation to a Hash.
+    /// Parses a hexadecimal string representation to a ContentAddress.
     /// </summary>
     /// <param name="hashString">The hexadecimal string to parse.</param>
-    /// <returns>A Hash instance parsed from the string.</returns>
-    /// <exception cref="ArgumentException">Thrown when the hash string is invalid.</exception>
-    public static Hash Parse(string hashString) =>
-        TryParse(hashString, out var hash) ?
-            hash : throw new ArgumentException("Invalid hash string.");
+    /// <returns>A ContentAddress instance parsed from the string.</returns>
+    /// <exception cref="ArgumentException">Thrown when the ContentAddress string is invalid.</exception>
+    public static ContentAddress Parse(string hashString) =>
+        TryParse(hashString, out var address) ?
+            address : throw new ArgumentException("Invalid ContentAddress string.");
 }

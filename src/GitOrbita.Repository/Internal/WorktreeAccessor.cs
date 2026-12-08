@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -7,10 +7,10 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Collections;
-using GitReader.IO;
-using GitReader.Primitive;
-using GitReader.Structures;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.IO;
+using GitOrbita.Repository.Primitive;
+using GitOrbita.Repository.Structures;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -18,7 +18,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
 internal static class WorktreeAccessor
 {
@@ -109,10 +109,10 @@ internal static class WorktreeAccessor
     }
 
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
-    internal static async ValueTask<Hash?> GetWorktreeHeadAsync(
+    internal static async ValueTask<ContentAddress?> GetWorktreeHeadAsync(
         PrimitiveWorktree worktree, CancellationToken ct)
 #else
-    internal static async Task<Hash?> GetWorktreeHeadAsync(
+    internal static async Task<ContentAddress?> GetWorktreeHeadAsync(
         PrimitiveWorktree worktree, CancellationToken ct)
 #endif
     {
@@ -121,7 +121,7 @@ internal static class WorktreeAccessor
             if (worktree.IsMain)
             {
                 var results = await RepositoryAccessor.ReadHashAsync(worktree.Repository, "HEAD", ct);
-                return results?.Hash;
+                return results?.ContentAddress;
             }
             if (worktree.WorktreeDir != null)
             {
@@ -137,12 +137,12 @@ internal static class WorktreeAccessor
                         // Branch reference
                         var refPath = headContent.Substring(5);
                         var results = await RepositoryAccessor.ReadHashAsync(worktree.Repository, refPath, ct);
-                        return results?.Hash;
+                        return results?.ContentAddress;
                     }
                     else
                     {
-                        // Direct hash (detached HEAD)
-                        if (Hash.TryParse(headContent, out var parsedHash))
+                        // Direct ContentAddress (detached HEAD)
+                        if (ContentAddress.TryParse(headContent, out var parsedHash))
                         {
                             return parsedHash;
                         }
@@ -277,9 +277,9 @@ internal static class WorktreeAccessor
                 var headTr = new AsyncTextReader(headFs);
                 var headContent = (await headTr.ReadToEndAsync(ct)).Trim();
 
-                if (!headContent.StartsWith("ref: ") && Hash.TryParse(headContent, out _))
+                if (!headContent.StartsWith("ref: ") && ContentAddress.TryParse(headContent, out _))
                 {
-                    // Direct hash (detached HEAD)
+                    // Direct ContentAddress (detached HEAD)
                     status = WorktreeStatus.Detached;
                 }
             }

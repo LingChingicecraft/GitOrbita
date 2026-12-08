@@ -10,7 +10,7 @@
 using System;
 using System.ComponentModel;
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 /// <summary>
 /// Represents a Git branch reference.
@@ -21,10 +21,10 @@ public sealed class Branch :
     private readonly WeakReference rwr;
 
     /// <summary>
-    /// The hash of the commit that this branch points to.
+    /// The ContentAddress of the commit that this branch points to.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public readonly Hash Head;
+    public readonly ContentAddress Head;
 
     /// <summary>
     /// The name of the branch.
@@ -39,7 +39,7 @@ public sealed class Branch :
     internal Branch(
         WeakReference rwr,
         string name,
-        Hash head,
+        ContentAddress head,
         bool isRemote)
     {
         this.rwr = rwr;
@@ -48,7 +48,7 @@ public sealed class Branch :
         this.IsRemote = isRemote;
     }
 
-    Hash ICommitReference.Hash =>
+    ContentAddress ICommitReference.ContentAddress =>
         this.Head;
 
     WeakReference IRepositoryReference.Repository =>
@@ -77,9 +77,9 @@ public sealed class Branch :
         obj is Branch rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked

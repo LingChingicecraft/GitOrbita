@@ -7,12 +7,12 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-namespace GitReader;
+namespace GitOrbita.Repository;
 
 /// <summary>
 /// Specifies the types of Git objects.
 /// </summary>
-public enum ObjectTypes
+public enum ContentKind
 {
     /// <summary>
     /// Represents a Git commit object.

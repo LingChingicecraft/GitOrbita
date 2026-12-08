@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -7,14 +7,14 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 internal sealed class MemoizedStream : Stream
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP

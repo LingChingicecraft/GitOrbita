@@ -11,7 +11,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
 // Minimize awaitable cost for chatty reading.

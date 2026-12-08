@@ -9,7 +9,7 @@
 
 using System;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Represents a Git reflog entry with old and current commit hashes, committer information, and message.
@@ -18,14 +18,14 @@ public readonly struct PrimitiveReflogEntry :
     IEquatable<PrimitiveReflogEntry>
 {
     /// <summary>
-    /// The hash of the old commit.
+    /// The ContentAddress of the old commit.
     /// </summary>
-    public readonly Hash Old;
+    public readonly ContentAddress Old;
     
     /// <summary>
-    /// The hash of the current commit.
+    /// The ContentAddress of the current commit.
     /// </summary>
-    public readonly Hash Current;
+    public readonly ContentAddress Current;
     
     /// <summary>
     /// The signature of the committer who made this reflog entry.
@@ -40,12 +40,12 @@ public readonly struct PrimitiveReflogEntry :
     /// <summary>
     /// Initializes a new instance of the PrimitiveReflogEntry structure.
     /// </summary>
-    /// <param name="old">The hash of the old commit.</param>
-    /// <param name="current">The hash of the current commit.</param>
+    /// <param name="old">The ContentAddress of the old commit.</param>
+    /// <param name="current">The ContentAddress of the current commit.</param>
     /// <param name="committer">The signature of the committer.</param>
     /// <param name="message">The message describing the reflog entry.</param>
     private PrimitiveReflogEntry(
-        Hash old, Hash current, Signature committer, string message)
+        ContentAddress old, ContentAddress current, Signature committer, string message)
     {
         this.Old = old;
         this.Current = current;
@@ -76,9 +76,9 @@ public readonly struct PrimitiveReflogEntry :
         obj is PrimitiveReflogEntry rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
@@ -115,13 +115,13 @@ public readonly struct PrimitiveReflogEntry :
 
         const int hashLength = 40;
 
-        if (!Hash.TryParse(columns[0].Substring(0, hashLength), out var old))
+        if (!ContentAddress.TryParse(columns[0].Substring(0, hashLength), out var old))
         {
             reflogEntry = default;
             return false;
         }
 
-        if (!Hash.TryParse(columns[0].Substring(hashLength + 1, hashLength), out var current))
+        if (!ContentAddress.TryParse(columns[0].Substring(hashLength + 1, hashLength), out var current))
         {
             reflogEntry = default;
             return false;

@@ -12,7 +12,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 internal sealed class RangedStream : Stream
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP

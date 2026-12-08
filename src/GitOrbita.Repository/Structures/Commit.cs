@@ -7,13 +7,13 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Collections;
-using GitReader.Internal;
-using GitReader.Primitive;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.Internal;
+using GitOrbita.Repository.Primitive;
 using System;
 using System.Linq;
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 /// <summary>
 /// Represents a Git commit object.
@@ -22,17 +22,17 @@ public sealed class Commit :
     IEquatable<Commit>, IRepositoryReference
 {
     private readonly WeakReference rwr;
-    internal readonly ReadOnlyArray<Hash> parents;
+    internal readonly ReadOnlyArray<ContentAddress> parents;
     internal readonly string message;
-    internal readonly Hash treeRoot;
+    internal readonly ContentAddress treeRoot;
 
     private ReadOnlyArray<Branch>? branches;
     private ReadOnlyArray<Tag>? tags;
 
     /// <summary>
-    /// The hash identifier of this commit.
+    /// The ContentAddress identifier of this commit.
     /// </summary>
-    public readonly Hash Hash;
+    public readonly ContentAddress ContentAddress;
     
     /// <summary>
     /// The author of this commit.
@@ -52,7 +52,7 @@ public sealed class Commit :
         this.parents = commit.Parents;
         this.treeRoot = commit.TreeRoot;
 
-        this.Hash = commit.Hash;
+        this.ContentAddress = commit.ContentAddress;
         this.Author = commit.Author;
         this.Committer = commit.Committer;
         this.message = commit.Message;
@@ -132,7 +132,7 @@ public sealed class Commit :
     /// <returns>true if the specified Commit is equal to the current Commit; otherwise, false.</returns>
     public bool Equals(Commit rhs) =>
         rhs is { } &&
-        this.Hash.Equals(rhs.Hash) &&
+        this.ContentAddress.Equals(rhs.ContentAddress) &&
         this.treeRoot.Equals(rhs.treeRoot) &&
         this.Author.Equals(rhs.Author) &&
         this.Committer.Equals(rhs.Committer) &&
@@ -151,14 +151,14 @@ public sealed class Commit :
         obj is Commit rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
-            var hashCode = this.Hash.GetHashCode();
+            var hashCode = this.ContentAddress.GetHashCode();
             hashCode = (hashCode * 397) ^ this.treeRoot.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Author.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Committer.GetHashCode();
@@ -180,5 +180,5 @@ public sealed class Commit :
     /// </summary>
     /// <returns>A string representation of the commit.</returns>
     public override string ToString() =>
-        $"{this.Hash}: {this.Author}: {this.Subject.Replace('\n', ' ')}";
+        $"{this.ContentAddress}: {this.Author}: {this.Subject.Replace('\n', ' ')}";
 }

@@ -7,14 +7,14 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.IO;
+using GitOrbita.Repository.IO;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
 internal readonly struct ObjectEntry
 {
@@ -33,10 +33,10 @@ internal static class IndexReader
     private const int hashTableBufferCount = 65536;
 
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
-    public static async ValueTask<Dictionary<Hash, ObjectEntry>> ReadIndexAsync(
+    public static async ValueTask<Dictionary<ContentAddress, ObjectEntry>> ReadIndexAsync(
         string indexPath, IFileSystem fileSystem, BufferPool pool, CancellationToken ct)
 #else
-    public static async Task<Dictionary<Hash, ObjectEntry>> ReadIndexAsync(
+    public static async Task<Dictionary<ContentAddress, ObjectEntry>> ReadIndexAsync(
         string indexPath, IFileSystem fileSystem, BufferPool pool, CancellationToken ct)
 #endif
     {
@@ -88,26 +88,26 @@ internal static class IndexReader
             Throw(5);
         }
 
-        // Read hash table.
-        var sha1List = new Hash[objectCount];
-        using var hashTableBuffer = pool.Take(hashTableBufferCount * Hash.Size);
+        // Read ContentAddress table.
+        var sha1List = new ContentAddress[objectCount];
+        using var hashTableBuffer = pool.Take(hashTableBufferCount * ContentAddress.Size);
 
         for (var index = 0; index < objectCount; )
         {
-            var request = (int)Math.Min((objectCount - index) * Hash.Size, hashTableBuffer.Length);
+            var request = (int)Math.Min((objectCount - index) * ContentAddress.Size, hashTableBuffer.Length);
             read = await fs.ReadAsync(hashTableBuffer, 0, request, ct);
             if (read != request)
             {
                 Throw(6);
             }
 
-            for (var i = 0; i < read; i += Hash.Size)
+            for (var i = 0; i < read; i += ContentAddress.Size)
             {
-                using var buffer = pool.Take(Hash.Size);
+                using var buffer = pool.Take(ContentAddress.Size);
                 Array.Copy(hashTableBuffer, i, buffer, 0, buffer.Length);
 
                 // (Copied, made safer buffer pooled array)
-                sha1List[index] = new Hash(buffer);
+                sha1List[index] = new ContentAddress(buffer);
                 index++;
             }
         }
@@ -128,7 +128,7 @@ internal static class IndexReader
             Throw(8);
         }
 
-        var dict = new Dictionary<Hash, ObjectEntry>((int)objectCount);
+        var dict = new Dictionary<ContentAddress, ObjectEntry>((int)objectCount);
         var largeOffsetOffset = new List<KeyValuePair<int, uint>>();
 
         for (var index = 0; index < objectCount; index++)

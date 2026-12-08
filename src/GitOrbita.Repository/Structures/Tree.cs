@@ -10,7 +10,7 @@
 using System;
 using System.Linq;
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 // Type overrides Object.Equals(object o) but does not override Object.GetHashCode()
 #pragma warning disable CS0659
@@ -73,13 +73,13 @@ public enum ModeFlags
 public abstract class Tree : IEquatable<Tree>
 {
     /// <summary>
-    /// The hash identifier of this tree object.
+    /// The ContentAddress identifier of this tree object.
     /// </summary>
-    public readonly Hash Hash;
+    public readonly ContentAddress ContentAddress;
 
     private protected Tree(
-        Hash hash) =>
-        this.Hash = hash;
+        ContentAddress ContentAddress) =>
+        this.ContentAddress = ContentAddress;
 
     /// <summary>
     /// Determines whether the specified Tree is equal to the current Tree.
@@ -100,12 +100,12 @@ public abstract class Tree : IEquatable<Tree>
         obj is Tree rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Implicitly converts a Tree to its Hash.
+    /// Implicitly converts a Tree to its ContentAddress.
     /// </summary>
     /// <param name="tree">The tree to convert.</param>
-    /// <returns>The hash of the tree.</returns>
-    public static implicit operator Hash(Tree tree) =>
-        tree.Hash;
+    /// <returns>The ContentAddress of the tree.</returns>
+    public static implicit operator ContentAddress(Tree tree) =>
+        tree.ContentAddress;
 }
 
 /// <summary>
@@ -129,11 +129,11 @@ public abstract class TreeEntry : Tree
     public readonly Tree Parent;
 
     private protected TreeEntry(
-        Hash hash,
+        ContentAddress ContentAddress,
         string name,
         ModeFlags modes,
         Tree parent) :
-        base(hash)
+        base(ContentAddress)
     {
         this.Name = name;
         this.Modes = modes;
@@ -151,11 +151,11 @@ public sealed class TreeBlobEntry :
 
     internal TreeBlobEntry(
         WeakReference rwr,
-        Hash hash,
+        ContentAddress ContentAddress,
         string name,
         ModeFlags modes,
         Tree parent) :
-        base(hash, name, modes, parent) =>
+        base(ContentAddress, name, modes, parent) =>
         this.rwr = rwr;
 
     WeakReference IRepositoryReference.Repository =>
@@ -168,19 +168,19 @@ public sealed class TreeBlobEntry :
     /// <returns>true if the specified Tree is equal to the current TreeBlobEntry; otherwise, false.</returns>
     public override bool Equals(Tree rhs) =>
         rhs is TreeBlobEntry r &&
-        this.Hash.Equals(r.Hash) &&
+        this.ContentAddress.Equals(r.ContentAddress) &&
         this.Name.Equals(r.Name) &&
         this.Modes == r.Modes;
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
-            var hashCode = this.Hash.GetHashCode();
+            var hashCode = this.ContentAddress.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Name.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Modes.GetHashCode();
             return hashCode;
@@ -192,7 +192,7 @@ public sealed class TreeBlobEntry :
     /// </summary>
     /// <returns>A string representation of this tree blob entry.</returns>
     public override string ToString() =>
-        $"File: {this.Modes}: {this.Name}: {this.Hash}";
+        $"File: {this.Modes}: {this.Name}: {this.ContentAddress}";
 }
 
 /// <summary>
@@ -213,11 +213,11 @@ public sealed class TreeDirectoryEntry :
     TreeEntry, IParentTreeEntry
 {
     internal TreeDirectoryEntry(
-        Hash hash,
+        ContentAddress ContentAddress,
         string name,
         ModeFlags modes,
         Tree parent) :
-        base(hash, name, modes, parent)
+        base(ContentAddress, name, modes, parent)
     {
     }
 
@@ -236,20 +236,20 @@ public sealed class TreeDirectoryEntry :
     /// <returns>true if the specified Tree is equal to the current TreeDirectoryEntry; otherwise, false.</returns>
     public override bool Equals(Tree rhs) =>
         rhs is TreeDirectoryEntry r &&
-        this.Hash.Equals(r.Hash) &&
+        this.ContentAddress.Equals(r.ContentAddress) &&
         this.Name.Equals(r.Name) &&
         this.Modes == r.Modes &&
         this.Children.SequenceEqual(r.Children);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
-            var hashCode = this.Hash.GetHashCode();
+            var hashCode = this.ContentAddress.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Name.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Modes.GetHashCode();
             return this.Children.Aggregate(
@@ -269,7 +269,7 @@ public sealed class TreeDirectoryEntry :
     /// </summary>
     /// <returns>A string representation of this tree directory entry.</returns>
     public override string ToString() =>
-        $"Directory: {this.Modes}: {this.Name}: {this.Hash}";
+        $"Directory: {this.Modes}: {this.Name}: {this.ContentAddress}";
 }
 
 /// <summary>
@@ -282,11 +282,11 @@ public sealed class TreeSubModuleEntry :
 
     internal TreeSubModuleEntry(
         WeakReference rwr,
-        Hash hash,
+        ContentAddress ContentAddress,
         string name,
         ModeFlags modes,
         Tree parent) :
-        base(hash, name, modes, parent) =>
+        base(ContentAddress, name, modes, parent) =>
         this.rwr = rwr;
 
     WeakReference IRepositoryReference.Repository =>
@@ -299,19 +299,19 @@ public sealed class TreeSubModuleEntry :
     /// <returns>true if the specified Tree is equal to the current TreeSubModuleEntry; otherwise, false.</returns>
     public override bool Equals(Tree rhs) =>
         rhs is TreeSubModuleEntry r &&
-        this.Hash.Equals(r.Hash) &&
+        this.ContentAddress.Equals(r.ContentAddress) &&
         this.Name.Equals(r.Name) &&
         this.Modes == r.Modes;
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
-            var hashCode = this.Hash.GetHashCode();
+            var hashCode = this.ContentAddress.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Name.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Modes.GetHashCode();
             return hashCode;
@@ -323,7 +323,7 @@ public sealed class TreeSubModuleEntry :
     /// </summary>
     /// <returns>A string representation of this tree submodule entry.</returns>
     public override string ToString() =>
-        $"SubModule: {this.Name}: {this.Hash}";
+        $"SubModule: {this.Name}: {this.ContentAddress}";
 }
 
 /// <summary>
@@ -332,8 +332,8 @@ public sealed class TreeSubModuleEntry :
 public sealed class TreeRoot :
     Tree, IParentTreeEntry
 {
-    internal TreeRoot(Hash hash) :
-        base(hash)
+    internal TreeRoot(ContentAddress ContentAddress) :
+        base(ContentAddress)
     {
     }
 
@@ -352,18 +352,18 @@ public sealed class TreeRoot :
     /// <returns>true if the specified Tree is equal to the current TreeRoot; otherwise, false.</returns>
     public override bool Equals(Tree rhs) =>
         rhs is TreeRoot r &&
-        this.Hash.Equals(r.Hash) &&
+        this.ContentAddress.Equals(r.ContentAddress) &&
         this.Children.SequenceEqual(r.Children);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
-            var hashCode = this.Hash.GetHashCode();
+            var hashCode = this.ContentAddress.GetHashCode();
             return this.Children.Aggregate(
                 hashCode,
                 (agg, v) =>
@@ -381,5 +381,5 @@ public sealed class TreeRoot :
     /// </summary>
     /// <returns>A string representation of this tree root.</returns>
     public override string ToString() =>
-        $"Root: {this.Hash}: Children={this.Children.Length}";
+        $"Root: {this.ContentAddress}: Children={this.Children.Length}";
 }

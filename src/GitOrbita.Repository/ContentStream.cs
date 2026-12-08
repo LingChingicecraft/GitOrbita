@@ -10,12 +10,12 @@
 using System;
 using System.IO;
 
-namespace GitReader;
+namespace GitOrbita.Repository;
 
 /// <summary>
 /// Represents a result containing a stream and object type for Git objects.
 /// </summary>
-public readonly struct ObjectStreamResult : IDisposable
+public readonly struct ContentStream : IDisposable
 {
     /// <summary>
     /// The stream containing the object data.
@@ -25,15 +25,15 @@ public readonly struct ObjectStreamResult : IDisposable
     /// <summary>
     /// The type of the Git object.
     /// </summary>
-    public readonly ObjectTypes Type;
+    public readonly ContentKind Type;
 
     /// <summary>
-    /// Initializes a new instance of the ObjectStreamResult struct.
+    /// Initializes a new instance of the ContentStream struct.
     /// </summary>
     /// <param name="stream">The stream containing the object data.</param>
     /// <param name="type">The type of the Git object.</param>
-    public ObjectStreamResult(
-        Stream stream, ObjectTypes type)
+    public ContentStream(
+        Stream stream, ContentKind type)
     {
         this.Stream = stream;
         this.Type = type;

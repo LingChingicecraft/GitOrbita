@@ -7,15 +7,15 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Collections;
-using GitReader.IO;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.IO;
 using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 internal interface IRepositoryReference
 {

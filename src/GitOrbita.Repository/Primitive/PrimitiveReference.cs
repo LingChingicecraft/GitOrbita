@@ -9,10 +9,10 @@
 
 using System;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
-/// Represents a primitive Git reference with name, path, and target hash.
+/// Represents a primitive Git reference with name, path, and target ContentAddress.
 /// </summary>
 public readonly struct PrimitiveReference : IEquatable<PrimitiveReference>
 {
@@ -27,20 +27,20 @@ public readonly struct PrimitiveReference : IEquatable<PrimitiveReference>
     public readonly string RelativePath;
     
     /// <summary>
-    /// The target hash that this reference points to.
+    /// The target ContentAddress that this reference points to.
     /// </summary>
-    public readonly Hash Target;
+    public readonly ContentAddress Target;
 
     /// <summary>
     /// Initializes a new instance of the PrimitiveReference struct.
     /// </summary>
     /// <param name="name">The name of the reference.</param>
     /// <param name="relativePath">The relative path of the reference.</param>
-    /// <param name="target">The target hash.</param>
+    /// <param name="target">The target ContentAddress.</param>
     public PrimitiveReference(
         string name,
         string relativePath,
-        Hash target)
+        ContentAddress target)
     {
         this.Name = name;
         this.RelativePath = relativePath;
@@ -69,9 +69,9 @@ public readonly struct PrimitiveReference : IEquatable<PrimitiveReference>
         obj is PrimitiveReference rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
@@ -91,10 +91,10 @@ public readonly struct PrimitiveReference : IEquatable<PrimitiveReference>
         $"{this.Name}: {this.Target}";
 
     /// <summary>
-    /// Implicitly converts a PrimitiveReference to its target Hash.
+    /// Implicitly converts a PrimitiveReference to its target ContentAddress.
     /// </summary>
     /// <param name="reference">The PrimitiveReference to convert.</param>
-    /// <returns>The target Hash of the reference.</returns>
-    public static implicit operator Hash(PrimitiveReference reference) =>
+    /// <returns>The target ContentAddress of the reference.</returns>
+    public static implicit operator ContentAddress(PrimitiveReference reference) =>
         reference.Target;
 }

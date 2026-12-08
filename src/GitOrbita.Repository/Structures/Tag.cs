@@ -10,7 +10,7 @@
 using System;
 using System.ComponentModel;
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 /// <summary>
 /// Represents a Git tag reference.
@@ -22,21 +22,21 @@ public sealed class Tag :
     internal Annotation? annotation;
 
     /// <summary>
-    /// The hash of the tag object itself (for annotated tags). Null for lightweight tags.
+    /// The ContentAddress of the tag object itself (for annotated tags). Null for lightweight tags.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public readonly Hash? TagHash;
+    public readonly ContentAddress? TagHash;
 
     /// <summary>
     /// The type of the object that this tag points to.
     /// </summary>
-    public readonly ObjectTypes Type;
+    public readonly ContentKind Type;
     
     /// <summary>
-    /// The hash of the object that this tag points to.
+    /// The ContentAddress of the object that this tag points to.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public readonly Hash ObjectHash;
+    public readonly ContentAddress TargetAddress;
 
     /// <summary>
     /// The name of the tag.
@@ -47,19 +47,19 @@ public sealed class Tag :
     /// Initializes a new instance of the Tag class.
     /// </summary>
     /// <param name="rwr">Weak reference to the repository.</param>
-    /// <param name="tagHash">The hash of the tag object (for annotated tags).</param>
+    /// <param name="tagHash">The ContentAddress of the tag object (for annotated tags).</param>
     /// <param name="type">The type of the object that this tag points to.</param>
-    /// <param name="objectHash">The hash of the object that this tag points to.</param>
+    /// <param name="TargetAddress">The ContentAddress of the object that this tag points to.</param>
     /// <param name="name">The name of the tag.</param>
     /// <param name="annotation">The annotation for annotated tags.</param>
     internal Tag(
-        WeakReference rwr, Hash? tagHash, ObjectTypes type,
-        Hash objectHash, string name, Annotation? annotation)
+        WeakReference rwr, ContentAddress? tagHash, ContentKind type,
+        ContentAddress TargetAddress, string name, Annotation? annotation)
     {
         this.rwr = rwr;
         this.TagHash = tagHash;
         this.Type = type;
-        this.ObjectHash = objectHash;
+        this.TargetAddress = TargetAddress;
         this.Name = name;
         this.annotation = annotation;
     }
@@ -67,8 +67,8 @@ public sealed class Tag :
     WeakReference IRepositoryReference.Repository =>
         this.rwr;
 
-    Hash ICommitReference.Hash =>
-        this.ObjectHash;
+    ContentAddress ICommitReference.ContentAddress =>
+        this.TargetAddress;
 
     /// <summary>
     /// Gets a value indicating whether this tag has an annotation (i.e., it's an annotated tag).
@@ -85,7 +85,7 @@ public sealed class Tag :
         rhs is { } &&
         this.TagHash.Equals(rhs.TagHash) &&
         this.Type.Equals(rhs.Type) &&
-        this.ObjectHash.Equals(rhs.ObjectHash) &&
+        this.TargetAddress.Equals(rhs.TargetAddress) &&
         this.Name.Equals(rhs.Name) &&
         this.annotation is { } la &&
         rhs.annotation is { } ra &&
@@ -103,16 +103,16 @@ public sealed class Tag :
         obj is Tag rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
             var hashCode = this.TagHash.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Type.GetHashCode();
-            hashCode = (hashCode * 397) ^ this.ObjectHash.GetHashCode();
+            hashCode = (hashCode * 397) ^ this.TargetAddress.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Name.GetHashCode();
             hashCode = (hashCode * 397) ^ this.annotation?.GetHashCode() ?? 0;
             return hashCode;
@@ -124,7 +124,7 @@ public sealed class Tag :
     /// </summary>
     /// <returns>A string representation of the tag.</returns>
     public override string ToString() =>
-        $"{this.Name}: {this.Type}: {(this.ObjectHash is { } oh ? $" [{oh}]" : "")}";
+        $"{this.Name}: {this.Type}: {(this.TargetAddress is { } oh ? $" [{oh}]" : "")}";
 }
 
 /// <summary>
@@ -176,9 +176,9 @@ public sealed class Annotation : IEquatable<Annotation>
         obj is Annotation rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked

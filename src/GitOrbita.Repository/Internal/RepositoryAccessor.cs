@@ -7,9 +7,9 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Collections;
-using GitReader.IO;
-using GitReader.Primitive;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.IO;
+using GitOrbita.Repository.Primitive;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -19,7 +19,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
 internal enum ReferenceTypes
 {
@@ -29,25 +29,25 @@ internal enum ReferenceTypes
 
 internal readonly struct TagReference
 {
-    public readonly Hash ObjectOrCommitHash;
-    public readonly Hash? CommitHash;
+    public readonly ContentAddress TargetAddress;
+    public readonly ContentAddress? CommitHash;
 
-    public TagReference(Hash objectOrCommitHash, Hash? commitHash)
+    public TagReference(ContentAddress TargetAddress, ContentAddress? commitHash)
     {
-        this.ObjectOrCommitHash = objectOrCommitHash;
+        this.TargetAddress = TargetAddress;
         this.CommitHash = commitHash;
     }
 }
 
 internal readonly struct ReferenceCache
 {
-    public readonly ReadOnlyDictionary<string, Hash> Branches;
-    public readonly ReadOnlyDictionary<string, Hash> RemoteBranches;
+    public readonly ReadOnlyDictionary<string, ContentAddress> Branches;
+    public readonly ReadOnlyDictionary<string, ContentAddress> RemoteBranches;
     public readonly ReadOnlyDictionary<string, TagReference> Tags;
 
     public ReferenceCache(
-        ReadOnlyDictionary<string, Hash> branches,
-        ReadOnlyDictionary<string, Hash> remoteBranches,
+        ReadOnlyDictionary<string, ContentAddress> branches,
+        ReadOnlyDictionary<string, ContentAddress> remoteBranches,
         ReadOnlyDictionary<string, TagReference> tags)
     {
         this.Branches = branches;
@@ -78,14 +78,14 @@ internal readonly struct ReferenceCache
     }
 }
 
-internal readonly struct HashResults
+internal readonly struct AddressResults
 {
-    public readonly Hash Hash;
+    public readonly ContentAddress ContentAddress;
     public readonly string[] Names;
 
-    public HashResults(Hash hash, string[] names)
+    public AddressResults(ContentAddress ContentAddress, string[] names)
     {
-        this.Hash = hash;
+        this.ContentAddress = ContentAddress;
         this.Names = names;
     }
 }
@@ -326,7 +326,7 @@ internal static class RepositoryAccessor
         using var fs = await repository.fileSystem.OpenAsync(cp.Path, false, ct);
         var tr = new AsyncTextReader(fs);
 
-        var remoteBranches = new Dictionary<string, Hash>();
+        var remoteBranches = new Dictionary<string, ContentAddress>();
         var tags = new Dictionary<string, TagReference>();
 
         while (true)
@@ -346,7 +346,7 @@ internal static class RepositoryAccessor
             var hashCodeString = columns[0].Trim();
             var descriptorString = columns[2].Trim();
 
-            if (!Hash.TryParse(hashCodeString, out var hash))
+            if (!ContentAddress.TryParse(hashCodeString, out var address))
             {
                 continue;
             }
@@ -381,23 +381,23 @@ internal static class RepositoryAccessor
                     var urlString = descriptorString.Split(' ').Last();
                     if (remoteNameByUrl.TryGetValue(urlString, out var remoteName))
                     {
-                        remoteBranches[$"{remoteName}/{name}"] = hash;
+                        remoteBranches[$"{remoteName}/{name}"] = address;
                     }
                 }
                 else
                 {
-                    tags[name] = new(hash, null);
+                    tags[name] = new(address, null);
                 }
             }
             else
             {
                 if (typeString == "branch")
                 {
-                    remoteBranches[descriptorString] = hash;
+                    remoteBranches[descriptorString] = address;
                 }
                 else
                 {
-                    tags[descriptorString] = new(hash, null);
+                    tags[descriptorString] = new(address, null);
                 }
             }
         }
@@ -417,14 +417,14 @@ internal static class RepositoryAccessor
         using var fs = await repository.fileSystem.OpenAsync(cp.Path, false, ct);
         var tr = new AsyncTextReader(fs);
 
-        var branches = new Dictionary<string, Hash>();
-        var remoteBranches = new Dictionary<string, Hash>();
+        var branches = new Dictionary<string, ContentAddress>();
+        var remoteBranches = new Dictionary<string, ContentAddress>();
         var tags = new Dictionary<string, TagReference>();
 
         var separators = new[] { ' ' };
 
         string? tagName = null;
-        Hash? tagHash = null;
+        ContentAddress? tagHash = null;
 
         while (true)
         {
@@ -451,24 +451,24 @@ internal static class RepositoryAccessor
                 // Detected peeled-tag.
                 if (columns.Length == 1 &&
                     hashCodeString.StartsWith("^") &&
-                    Hash.TryParse(hashCodeString.Substring(1), out var commitHash))
+                    ContentAddress.TryParse(hashCodeString.Substring(1), out var commitHash))
                 {
-                    // Provided commit hash.
+                    // Provided commit ContentAddress.
                     tags![tn] = new(th, commitHash);
                     continue;
                 }
                 else
                 {
                     // Unspecified tag.
-                    // This could be a tag object hash or a commit object hash.
-                    // We cannot use this hash to determine without reading the object.
+                    // This could be a tag object ContentAddress or a commit object ContentAddress.
+                    // We cannot use this ContentAddress to determine without reading the object.
                     // See `StructuredRepositoryFacade.GetStructuredTagsAsync()`.
                     tags![tn] = new(th, null);
                 }
             }
 
             if (columns.Length != 2 ||
-                !Hash.TryParse(hashCodeString, out var hash))
+                !ContentAddress.TryParse(hashCodeString, out var address))
             {
                 continue;
             }
@@ -477,18 +477,18 @@ internal static class RepositoryAccessor
             if (referenceString.StartsWith("refs/remotes/"))
             {
                 var name = referenceString.Substring("refs/remotes/".Length);
-                remoteBranches[name] = hash;
+                remoteBranches[name] = address;
             }
             else if (referenceString.StartsWith("refs/heads/"))
             {
                 var name = referenceString.Substring("refs/heads/".Length);
-                branches[name] = hash;
+                branches[name] = address;
             }
             else if (referenceString.StartsWith("refs/tags/"))
             {
                 // Scheduled unspecified tag.
                 tagName = referenceString.Substring("refs/tags/".Length);
-                tagHash = hash;
+                tagHash = address;
             }
         }
 
@@ -504,7 +504,7 @@ internal static class RepositoryAccessor
 
     //////////////////////////////////////////////////////////////////////////
 
-    public static async Task<HashResults?> ReadHashAsync(
+    public static async Task<AddressResults?> ReadHashAsync(
         Repository repository,
         string relativePathOrLocation,
         CancellationToken ct)
@@ -541,7 +541,7 @@ internal static class RepositoryAccessor
                 else if (currentLocation.StartsWith("refs/tags/") &&
                     repository.referenceCache.Tags.TryGetValue(name, out var tagReferenceHash))
                 {
-                    return new(tagReferenceHash.ObjectOrCommitHash, names.ToArray());
+                    return new(tagReferenceHash.TargetAddress, names.ToArray());
                 }
 
                 // Not found.
@@ -560,7 +560,7 @@ internal static class RepositoryAccessor
 
             if (!line.StartsWith("ref: "))
             {
-                return new(Hash.Parse(line.Trim()), names.ToArray());
+                return new(ContentAddress.Parse(line.Trim()), names.ToArray());
             }
 
             currentLocation = line.Substring(5);
@@ -628,7 +628,7 @@ internal static class RepositoryAccessor
                     return new(
                         cp.Path.Substring(cp.BasePath.Length + 1).Replace(Path.DirectorySeparatorChar, '/'),
                         cp.Path.Substring(cp.GitPath.Length + 1).Replace(Path.DirectorySeparatorChar, '/'),
-                        results.Hash);
+                        results.ContentAddress);
                 }
             }
             )))).
@@ -690,7 +690,7 @@ internal static class RepositoryAccessor
                     return new(
                         cp.Path.Substring(cp.BasePath.Length + 1).Replace(Path.DirectorySeparatorChar, '/'),
                         cp.Path.Substring(cp.GitPath.Length + 1).Replace(Path.DirectorySeparatorChar, '/'),
-                        results.Hash,
+                        results.ContentAddress,
                         null);
                 }
             }
@@ -706,7 +706,7 @@ internal static class RepositoryAccessor
             {
                 references.Add(
                     entry.Key,
-                    new(entry.Key, $"refs/tags/{entry.Key}", entry.Value.ObjectOrCommitHash, entry.Value.CommitHash));
+                    new(entry.Key, $"refs/tags/{entry.Key}", entry.Value.TargetAddress, entry.Value.CommitHash));
             }
         }
 
@@ -715,35 +715,35 @@ internal static class RepositoryAccessor
 
     //////////////////////////////////////////////////////////////////////////
 
-    private static ObjectAccessor GetObjectAccessor(
+    private static ContentReader GetObjectAccessor(
         Repository repository)
     {
-        if (repository.objectAccessor == null)
+        if (repository.ContentReader == null)
         {
             throw new InvalidOperationException(
                 "The repository already discarded.");
         }
-        return repository.objectAccessor;
+        return repository.ContentReader;
     }
 
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     private static async ValueTask<string?> ParseObjectBodyAsync(
         Repository repository,
-        Hash hash,
-        Func<ObjectTypes, bool> validateType,
+        ContentAddress ContentAddress,
+        Func<ContentKind, bool> validateType,
         Action<string, string> gotLine,
         CancellationToken ct)
 #else
     private static async Task<string?> ParseObjectBodyAsync(
         Repository repository,
-        Hash hash,
-        Func<ObjectTypes, bool> validateType,
+        ContentAddress ContentAddress,
+        Func<ContentKind, bool> validateType,
         Action<string, string> gotLine,
         CancellationToken ct)
 #endif
     {
         var accessor = GetObjectAccessor(repository);
-        if (await accessor.OpenAsync(hash, false, ct) is not { } streamResult)
+        if (await accessor.OpenAsync(ContentAddress, false, ct) is not { } streamResult)
         {
             return null;
         }
@@ -808,36 +808,36 @@ internal static class RepositoryAccessor
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<PrimitiveCommit?> ReadCommitAsync(
         Repository repository,
-        Hash hash, CancellationToken ct)
+        ContentAddress ContentAddress, CancellationToken ct)
 #else
     public static async Task<PrimitiveCommit?> ReadCommitAsync(
         Repository repository,
-        Hash hash, CancellationToken ct)
+        ContentAddress ContentAddress, CancellationToken ct)
 #endif
     {
-        var tree = default(Hash?);
-        var parents = new List<Hash>();
+        var tree = default(ContentAddress?);
+        var parents = new List<ContentAddress>();
         var author = default(Signature?);
         var committer = default(Signature?);
 
         if (await ParseObjectBodyAsync(
             repository,
-            hash,
+            ContentAddress,
             type => type switch
             {
-                ObjectTypes.Commit => true,
+                ContentKind.Commit => true,
                 _ => throw new InvalidDataException(
-                    $"It isn't commit object: {hash}"),
+                    $"It isn't commit object: {ContentAddress}"),
             },
             (key, operand) =>
             {
                 switch (key)
                 {
                     case "tree":
-                        tree = Hash.Parse(operand);
+                        tree = ContentAddress.Parse(operand);
                         break;
                     case "parent":
-                        parents.Add(Hash.Parse(operand));
+                        parents.Add(ContentAddress.Parse(operand));
                         break;
                     case "author":
                         author = Signature.Parse(operand);
@@ -854,7 +854,7 @@ internal static class RepositoryAccessor
 
         if (tree is { } t && author is { } a && committer is { } c)
         {
-            return new(hash, t, a, c, parents, message);
+            return new(ContentAddress, t, a, c, parents, message);
         }
         else
         {
@@ -866,39 +866,39 @@ internal static class RepositoryAccessor
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<PrimitiveTag?> ReadTagAsync(
         Repository repository,
-        Hash hash,
+        ContentAddress ContentAddress,
         CancellationToken ct)
 #else
     public static async Task<PrimitiveTag?> ReadTagAsync(
         Repository repository,
-        Hash hash,
+        ContentAddress ContentAddress,
         CancellationToken ct)
 #endif
     {
-        var obj = default(Hash?);
-        var objectType = default(ObjectTypes?);
+        var obj = default(ContentAddress?);
+        var objectType = default(ContentKind?);
         var tagName = default(string);
         var tagger = default(Signature?);
 
         if (await ParseObjectBodyAsync(
             repository,
-            hash,
+            ContentAddress,
             type => type switch
             {
-                ObjectTypes.Commit => false,
-                ObjectTypes.Tag => true,
+                ContentKind.Commit => false,
+                ContentKind.Tag => true,
                 _ => throw new InvalidDataException(
-                    $"It isn't tag object: {hash}")
+                    $"It isn't tag object: {ContentAddress}")
             },
             (key, operand) =>
             {
                 switch (key)
                 {
                     case "object":
-                        obj = Hash.Parse(operand);
+                        obj = ContentAddress.Parse(operand);
                         break;
                     case "type":
-                        objectType = Utilities.TryParse<ObjectTypes>(operand, true, out var ot_) ?
+                        objectType = Utilities.TryParse<ContentKind>(operand, true, out var ot_) ?
                             ot_ : throw new InvalidDataException(
                                 $"Invalid tag type: {operand}");
                         break;
@@ -929,12 +929,12 @@ internal static class RepositoryAccessor
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<PrimitiveTree> ReadTreeAsync(
         Repository repository,
-        Hash hash,
+        ContentAddress ContentAddress,
         CancellationToken ct)
 #else
     public static async Task<PrimitiveTree> ReadTreeAsync(
         Repository repository,
-        Hash hash,
+        ContentAddress ContentAddress,
         CancellationToken ct)
 #endif
     {
@@ -942,18 +942,18 @@ internal static class RepositoryAccessor
 
         // Since it is unlikely that the internally used `Stream` will be
         // reused during tree process, stream caching is disabled.
-        if (await accessor.OpenAsync(hash, true, ct) is not { } streamResult)
+        if (await accessor.OpenAsync(ContentAddress, true, ct) is not { } streamResult)
         {
             throw new InvalidDataException(
-                $"Couldn't find tree object: {hash}");
+                $"Couldn't find tree object: {ContentAddress}");
         }
 
         try
         {
-            if (streamResult.Type != ObjectTypes.Tree)
+            if (streamResult.Type != ContentKind.Tree)
             {
                 throw new InvalidDataException(
-                    $"It isn't tree object: {hash}");
+                    $"It isn't tree object: {ContentAddress}");
             }
 
             var ms = new MemoryStream();
@@ -1023,13 +1023,13 @@ internal static class RepositoryAccessor
                         $"Invalid tree object format: Step=5");
                 }
 
-                var dataHash = new Hash(buffer, index);
+                var dataHash = new ContentAddress(buffer, index);
                 index += 20;
 
                 children.Add(new(dataHash, nameString, modeFlags));
             }
 
-            return new(hash, children);
+            return new(ContentAddress, children);
         }
         finally
         {
@@ -1040,28 +1040,28 @@ internal static class RepositoryAccessor
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
     public static async ValueTask<Stream> OpenBlobAsync(
         Repository repository,
-        Hash hash,
+        ContentAddress ContentAddress,
         CancellationToken ct)
 #else
     public static async Task<Stream> OpenBlobAsync(
         Repository repository,
-        Hash hash,
+        ContentAddress ContentAddress,
         CancellationToken ct)
 #endif
     {
         var accessor = GetObjectAccessor(repository);
-        if (await accessor.OpenAsync(hash, true, ct) is not { } streamResult)
+        if (await accessor.OpenAsync(ContentAddress, true, ct) is not { } streamResult)
         {
             throw new InvalidDataException(
-                $"Couldn't find tree object: {hash}");
+                $"Couldn't find tree object: {ContentAddress}");
         }
 
         try
         {
-            if (streamResult.Type != ObjectTypes.Blob)
+            if (streamResult.Type != ContentKind.Blob)
             {
                 throw new InvalidDataException(
-                    $"It isn't blob object: {hash}");
+                    $"It isn't blob object: {ContentAddress}");
             }
 
             return streamResult.Stream;
@@ -1074,14 +1074,14 @@ internal static class RepositoryAccessor
     }
 
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
-    public static async ValueTask<ObjectStreamResult> OpenRawObjectStreamAsync(
+    public static async ValueTask<ContentStream> OpenRawContentStreamAsync(
         Repository repository,
-        Hash objectId,
+        ContentAddress objectId,
         CancellationToken ct)
 #else
-    public static async Task<ObjectStreamResult> OpenRawObjectStreamAsync(
+    public static async Task<ContentStream> OpenRawContentStreamAsync(
         Repository repository,
-        Hash objectId,
+        ContentAddress objectId,
         CancellationToken ct)
 #endif
     {

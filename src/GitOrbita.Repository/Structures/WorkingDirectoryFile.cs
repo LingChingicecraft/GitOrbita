@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -7,7 +7,7 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 /// <summary>
 /// Represents a file in the working directory with its status information.
@@ -25,20 +25,20 @@ public readonly struct WorkingDirectoryFile
     public readonly FileStatus Status;
     
     /// <summary>
-    /// Gets the hash of the file in the index, if available.
+    /// Gets the ContentAddress of the file in the index, if available.
     /// </summary>
-    public readonly Hash? IndexHash;
+    public readonly ContentAddress? IndexHash;
 
     /// <summary>
-    /// Gets the hash of the file in the working tree, if available.
+    /// Gets the ContentAddress of the file in the working tree, if available.
     /// </summary>
-    public readonly Hash? WorkingTreeHash;
+    public readonly ContentAddress? WorkingTreeHash;
 
     internal WorkingDirectoryFile(
         string path,
         FileStatus status,
-        Hash? indexHash,
-        Hash? workingTreeHash)
+        ContentAddress? indexHash,
+        ContentAddress? workingTreeHash)
     {
         this.Path = path;
         this.Status = status;
@@ -59,9 +59,9 @@ public readonly struct WorkingDirectoryFile
         this.WorkingTreeHash.Equals(rhs.WorkingTreeHash);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked

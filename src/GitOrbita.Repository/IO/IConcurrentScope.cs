@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -13,9 +13,9 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 /// <summary>
 /// Interface for concurrent scope that controls parallel task execution.

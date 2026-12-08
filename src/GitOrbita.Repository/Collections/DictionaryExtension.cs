@@ -9,7 +9,7 @@
 
 using System.Collections.Generic;
 
-namespace GitReader.Collections;
+namespace GitOrbita.Repository.Collections;
 
 /// <summary>
 /// Provides extension methods for dictionary and ReadOnlyDictionary operations.

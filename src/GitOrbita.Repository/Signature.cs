@@ -11,9 +11,9 @@ using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 
-namespace GitReader;
+namespace GitOrbita.Repository;
 
 /// <summary>
 /// Represents a Git signature containing author or committer information.
@@ -107,9 +107,9 @@ public readonly struct Signature : IEquatable<Signature>
         obj is Signature rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode() =>
         this.Name.GetHashCode() ^
         (this.MailAddress?.GetHashCode() ?? 0) ^

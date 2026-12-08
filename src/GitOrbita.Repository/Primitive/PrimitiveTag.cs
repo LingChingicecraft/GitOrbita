@@ -9,7 +9,7 @@
 
 using System;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Represents a primitive Git tag with its basic properties.
@@ -17,14 +17,14 @@ namespace GitReader.Primitive;
 public readonly struct PrimitiveTag : IEquatable<PrimitiveTag>
 {
     /// <summary>
-    /// The hash of the tagged object.
+    /// The ContentAddress of the tagged object.
     /// </summary>
-    public readonly Hash Hash;
+    public readonly ContentAddress ContentAddress;
     
     /// <summary>
     /// The type of the tagged object.
     /// </summary>
-    public readonly ObjectTypes Type;
+    public readonly ContentKind Type;
     
     /// <summary>
     /// The name of the tag.
@@ -44,19 +44,19 @@ public readonly struct PrimitiveTag : IEquatable<PrimitiveTag>
     /// <summary>
     /// Initializes a new instance of the PrimitiveTag struct.
     /// </summary>
-    /// <param name="hash">The hash of the tagged object.</param>
+    /// <param name="ContentAddress">The ContentAddress of the tagged object.</param>
     /// <param name="type">The type of the tagged object.</param>
     /// <param name="name">The name of the tag.</param>
     /// <param name="tagger">The tagger signature, or null for lightweight tags.</param>
     /// <param name="message">The tag message, or null for lightweight tags.</param>
     public PrimitiveTag(
-        Hash hash,
-        ObjectTypes type,
+        ContentAddress ContentAddress,
+        ContentKind type,
         string name,
         Signature? tagger,
         string? message)
     {
-        this.Hash = hash;
+        this.ContentAddress = ContentAddress;
         this.Type = type;
         this.Name = name;
         this.Tagger = tagger;
@@ -69,7 +69,7 @@ public readonly struct PrimitiveTag : IEquatable<PrimitiveTag>
     /// <param name="rhs">The PrimitiveTag to compare with the current PrimitiveTag.</param>
     /// <returns>true if the specified PrimitiveTag is equal to the current PrimitiveTag; otherwise, false.</returns>
     public bool Equals(PrimitiveTag rhs) =>
-        this.Hash.Equals(rhs.Hash) &&
+        this.ContentAddress.Equals(rhs.ContentAddress) &&
         this.Type.Equals(rhs.Type) &&
         this.Name.Equals(rhs.Name) &&
         this.Tagger.Equals(rhs.Tagger) &&
@@ -87,14 +87,14 @@ public readonly struct PrimitiveTag : IEquatable<PrimitiveTag>
         obj is PrimitiveTag rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
-            var hashCode = this.Hash.GetHashCode();
+            var hashCode = this.ContentAddress.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Type.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Name.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Tagger.GetHashCode();
@@ -108,13 +108,13 @@ public readonly struct PrimitiveTag : IEquatable<PrimitiveTag>
     /// </summary>
     /// <returns>A string representation of the primitive tag.</returns>
     public override string ToString() =>
-        $"{this.Name}: {this.Type}: {this.Hash}";
+        $"{this.Name}: {this.Type}: {this.ContentAddress}";
 
     /// <summary>
-    /// Implicitly converts a PrimitiveTag to its Hash.
+    /// Implicitly converts a PrimitiveTag to its ContentAddress.
     /// </summary>
     /// <param name="tag">The PrimitiveTag to convert.</param>
-    /// <returns>The Hash of the tagged object.</returns>
-    public static implicit operator Hash(PrimitiveTag tag) =>
-        tag.Hash;
+    /// <returns>The ContentAddress of the tagged object.</returns>
+    public static implicit operator ContentAddress(PrimitiveTag tag) =>
+        tag.ContentAddress;
 }

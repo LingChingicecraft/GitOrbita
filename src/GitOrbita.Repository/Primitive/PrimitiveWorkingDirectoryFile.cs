@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -9,7 +9,7 @@
 
 using System;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Represents a file in the working directory with its status and associated hashes.
@@ -27,27 +27,27 @@ public readonly struct PrimitiveWorkingDirectoryFile : IEquatable<PrimitiveWorki
     public readonly FileStatus Status;
     
     /// <summary>
-    /// The hash of the file content in the index, if it exists.
+    /// The ContentAddress of the file content in the index, if it exists.
     /// </summary>
-    public readonly Hash? IndexHash;
+    public readonly ContentAddress? IndexHash;
     
     /// <summary>
-    /// The hash of the file content in the working tree, if it exists.
+    /// The ContentAddress of the file content in the working tree, if it exists.
     /// </summary>
-    public readonly Hash? WorkingTreeHash;
+    public readonly ContentAddress? WorkingTreeHash;
 
     /// <summary>
     /// Initializes a new instance of the PrimitiveWorkingDirectoryFile structure.
     /// </summary>
     /// <param name="path">The path of the file relative to the repository root.</param>
     /// <param name="status">The status of the file in the working directory.</param>
-    /// <param name="indexHash">The hash of the file content in the index, if it exists.</param>
-    /// <param name="workingTreeHash">The hash of the file content in the working tree, if it exists.</param>
+    /// <param name="indexHash">The ContentAddress of the file content in the index, if it exists.</param>
+    /// <param name="workingTreeHash">The ContentAddress of the file content in the working tree, if it exists.</param>
     public PrimitiveWorkingDirectoryFile(
         string path,
         FileStatus status,
-        Hash? indexHash,
-        Hash? workingTreeHash)
+        ContentAddress? indexHash,
+        ContentAddress? workingTreeHash)
     {
         this.Path = path;
         this.Status = status;
@@ -78,9 +78,9 @@ public readonly struct PrimitiveWorkingDirectoryFile : IEquatable<PrimitiveWorki
         obj is PrimitiveWorkingDirectoryFile rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked

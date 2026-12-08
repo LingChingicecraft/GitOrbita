@@ -7,9 +7,9 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Collections;
-using GitReader.Internal;
-using GitReader.IO;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.Internal;
+using GitOrbita.Repository.IO;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,7 +17,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 internal static class PrimitiveRepositoryFacade
 {
@@ -73,7 +73,7 @@ internal static class PrimitiveRepositoryFacade
         var results = await RepositoryAccessor.ReadHashAsync(
             repository, relativePathOrLocation, ct);
         return results is { } r ?
-            new PrimitiveReference(r.Names.Last(), relativePathOrLocation, r.Hash) :
+            new PrimitiveReference(r.Names.Last(), relativePathOrLocation, r.ContentAddress) :
             null;
     }
 
@@ -88,9 +88,9 @@ internal static class PrimitiveRepositoryFacade
             RepositoryAccessor.ReadHashAsync(repository, path, ct),
             RepositoryAccessor.ReadHashAsync(repository, remotePath, ct));
         return results is { } r ?
-            new PrimitiveReference(branchName, path, r.Hash) :
+            new PrimitiveReference(branchName, path, r.ContentAddress) :
             remoteResults is { } rr ?
-            new PrimitiveReference(branchName, remotePath, rr.Hash) :
+            new PrimitiveReference(branchName, remotePath, rr.ContentAddress) :
             throw new ArgumentException($"Could not find a branch: {branchName}");
     }
 
@@ -105,9 +105,9 @@ internal static class PrimitiveRepositoryFacade
             RepositoryAccessor.ReadHashAsync(repository, path, ct),
             RepositoryAccessor.ReadHashAsync(repository, remotePath, ct));
         return (results is { } r ?
-            [ new PrimitiveReference(branchName, path, r.Hash) ] : Utilities.Empty<PrimitiveReference>()).
+            [ new PrimitiveReference(branchName, path, r.ContentAddress) ] : Utilities.Empty<PrimitiveReference>()).
             Concat(remoteResults is { } rr ?
-                [ new PrimitiveReference(branchName, remotePath, rr.Hash) ] : Utilities.Empty<PrimitiveReference>()).
+                [ new PrimitiveReference(branchName, remotePath, rr.ContentAddress) ] : Utilities.Empty<PrimitiveReference>()).
             ToArray();
     }
 
@@ -119,7 +119,7 @@ internal static class PrimitiveRepositoryFacade
         var results = await RepositoryAccessor.ReadHashAsync(
             repository, relativePathOrLocation, ct);
         return results is { } r ?
-            new PrimitiveTagReference(tagName, relativePathOrLocation, r.Hash, null) :
+            new PrimitiveTagReference(tagName, relativePathOrLocation, r.ContentAddress, null) :
             throw new ArgumentException($"Could not find a tag: {tagName}");
     }
 
@@ -142,25 +142,25 @@ internal static class PrimitiveRepositoryFacade
         CancellationToken ct)
 #endif
     {
-        // If produced a peeled-tag, we can get the commit hash with no additional costs.
+        // If produced a peeled-tag, we can get the commit ContentAddress with no additional costs.
         if (tagReference.CommitHash is { } commitTarget)
         {
             return new PrimitiveTag(
                 commitTarget,
-                ObjectTypes.Commit,
+                ContentKind.Commit,
                 tagReference.Name,
                 null,
                 null);
         }
         // If peeled-tags are not provided by the 'packed-refs' file at open time,
         // a tag object will be read occur here. This is expensive and extends open time.
-        // However, since the commit hash cannot be identified without reading the tag object
+        // However, since the commit ContentAddress cannot be identified without reading the tag object
         // (given that this is a high-level interface), a compromise is made.
         else if (await RepositoryAccessor.ReadTagAsync(
-            repository, tagReference.ObjectOrCommitHash, ct) is { } tag)
+            repository, tagReference.TargetAddress, ct) is { } tag)
         {
             return new PrimitiveTag(
-                tag.Hash,
+                tag.ContentAddress,
                 tag.Type,
                 tagReference.Name,
                 tag.Tagger,
@@ -170,8 +170,8 @@ internal static class PrimitiveRepositoryFacade
         else
         {
             return new PrimitiveTag(
-                tagReference.ObjectOrCommitHash,
-                ObjectTypes.Commit,
+                tagReference.TargetAddress,
+                ContentKind.Commit,
                 tagReference.Name,
                 null,
                 null);
@@ -182,12 +182,12 @@ internal static class PrimitiveRepositoryFacade
     /// Gets all branch head references that point to the specified commit.
     /// </summary>
     /// <param name="repository">The repository.</param>
-    /// <param name="commitHash">The commit hash to find related branches for.</param>
+    /// <param name="commitHash">The commit ContentAddress to find related branches for.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that returns an array of related branch head references.</returns>
     public static async Task<PrimitiveReference[]> GetRelatedBranchHeadReferencesAsync(
         Repository repository,
-        Hash commitHash,
+        ContentAddress commitHash,
         CancellationToken ct)
     {
         // Get both local and remote branches in parallel
@@ -195,7 +195,7 @@ internal static class PrimitiveRepositoryFacade
             RepositoryAccessor.ReadReferencesAsync(repository, ReferenceTypes.Branches, ct),
             RepositoryAccessor.ReadReferencesAsync(repository, ReferenceTypes.RemoteBranches, ct));
 
-        // Extract branch references that point to the specified commit hash
+        // Extract branch references that point to the specified commit ContentAddress
         return localBranches.
             Where(branch => branch.Target.Equals(commitHash)).
             Concat(remoteBranches.Where(branch => branch.Target.Equals(commitHash))).
@@ -206,12 +206,12 @@ internal static class PrimitiveRepositoryFacade
     /// Gets all tag references that point to the specified commit.
     /// </summary>
     /// <param name="repository">The repository.</param>
-    /// <param name="commitHash">The commit hash to find related tags for.</param>
+    /// <param name="commitHash">The commit ContentAddress to find related tags for.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that returns an array of related tag references.</returns>
     public static async Task<PrimitiveTagReference[]> GetRelatedTagReferencesAsync(
         Repository repository,
-        Hash commitHash,
+        ContentAddress commitHash,
         CancellationToken ct)
     {
         // Get all tag references
@@ -229,8 +229,8 @@ internal static class PrimitiveRepositoryFacade
                 }
 
                 // For lightweight tags or when peeled-tag info is not available,
-                // we need to check if ObjectOrCommitHash directly points to our commit
-                if (tagReference.ObjectOrCommitHash.Equals(commitHash))
+                // we need to check if TargetAddress directly points to our commit
+                if (tagReference.TargetAddress.Equals(commitHash))
                 {
                     return tagReference;
                 }
@@ -239,7 +239,7 @@ internal static class PrimitiveRepositoryFacade
                 // to determine the actual commit it points to
                 var primitiveTag = await GetTagAsync(repository, tagReference, ct);
                 
-                return primitiveTag.Hash.Equals(commitHash) ?
+                return primitiveTag.ContentAddress.Equals(commitHash) ?
                     tagReference : (PrimitiveTagReference?)null;
             }));
 
@@ -253,12 +253,12 @@ internal static class PrimitiveRepositoryFacade
      /// Gets all tags that point to the specified commit.
      /// </summary>
      /// <param name="repository">The repository.</param>
-     /// <param name="commitHash">The commit hash to find related tags for.</param>
+     /// <param name="commitHash">The commit ContentAddress to find related tags for.</param>
      /// <param name="ct">The cancellation token.</param>
      /// <returns>A task that returns an array of related tags.</returns>
      public static async Task<PrimitiveTag[]> GetRelatedTagsAsync(
          Repository repository,
-         Hash commitHash,
+         ContentAddress commitHash,
          CancellationToken ct)
      {
          // Get all tag references
@@ -280,8 +280,8 @@ internal static class PrimitiveRepositoryFacade
                  }
                  
                  // For lightweight tags or when peeled-tag info is not available,
-                 // we need to check if ObjectOrCommitHash directly points to our commit
-                 if (tagReference.ObjectOrCommitHash.Equals(commitHash))
+                 // we need to check if TargetAddress directly points to our commit
+                 if (tagReference.TargetAddress.Equals(commitHash))
                  {
                      return await GetTagAsync(repository, tagReference, ct);
                  }
@@ -290,7 +290,7 @@ internal static class PrimitiveRepositoryFacade
                  // to determine the actual commit it points to
                  var primitiveTag = await GetTagAsync(repository, tagReference, ct);
                  
-                 return primitiveTag.Hash.Equals(commitHash) ?
+                 return primitiveTag.ContentAddress.Equals(commitHash) ?
                      primitiveTag : (PrimitiveTag?)null;
              }));
          
@@ -379,11 +379,11 @@ internal static class PrimitiveRepositoryFacade
             return dict;
         }
 
-        async Task<Dictionary<string, Hash>> GetCommitHeadTreeFilesAsync()
+        async Task<Dictionary<string, ContentAddress>> GetCommitHeadTreeFilesAsync()
         {
             // Get the current commit's tree for comparison
             var headReference = await GetCurrentHeadReferenceAsync(repository, ct);
-            var headTreeFiles = new Dictionary<string, Hash>();
+            var headTreeFiles = new Dictionary<string, ContentAddress>();
             if (headReference != null)
             {
                 var headCommit = await RepositoryAccessor.ReadCommitAsync(repository, headReference.Value.Target, ct);
@@ -421,21 +421,21 @@ internal static class PrimitiveRepositoryFacade
 
                     if (subModulePathExists)
                     {
-                        if (!isInHeadCommit || !indexEntry.ObjectHash.Equals(headFileHash))
+                        if (!isInHeadCommit || !indexEntry.TargetAddress.Equals(headFileHash))
                         {
                             stagedFile = new PrimitiveWorkingDirectoryFile(
                                 indexEntry.Path,
                                 isInHeadCommit ? FileStatus.Modified : FileStatus.Added,
-                                isInHeadCommit ? (Hash?)headFileHash : null,
-                                indexEntry.ObjectHash);
+                                isInHeadCommit ? (ContentAddress?)headFileHash : null,
+                                indexEntry.TargetAddress);
                         }
                     }
-                    else if (isInHeadCommit && indexEntry.ObjectHash.Equals(headFileHash))
+                    else if (isInHeadCommit && indexEntry.TargetAddress.Equals(headFileHash))
                     {
                         unstagedFile = new PrimitiveWorkingDirectoryFile(
                             indexEntry.Path,
                             FileStatus.Deleted,
-                            indexEntry.ObjectHash,
+                            indexEntry.TargetAddress,
                             null);
                     }
                     else
@@ -443,13 +443,13 @@ internal static class PrimitiveRepositoryFacade
                         stagedFile = new PrimitiveWorkingDirectoryFile(
                             indexEntry.Path,
                             isInHeadCommit ? FileStatus.Modified : FileStatus.Added,
-                            isInHeadCommit ? (Hash?)headFileHash : null,
-                            indexEntry.ObjectHash);
+                            isInHeadCommit ? (ContentAddress?)headFileHash : null,
+                            indexEntry.TargetAddress);
 
                         unstagedFile = new PrimitiveWorkingDirectoryFile(
                             indexEntry.Path,
                             FileStatus.Deleted,
-                            indexEntry.ObjectHash,
+                            indexEntry.TargetAddress,
                             null);
                     }
 
@@ -462,9 +462,9 @@ internal static class PrimitiveRepositoryFacade
                     var workingHash = await WorkingDirectoryAccessor.CalculateFileHashAsync(
                         repository, workingFilePath, ct);
                     
-                    if (workingHash.Equals(indexEntry.ObjectHash))
+                    if (workingHash.Equals(indexEntry.TargetAddress))
                     {
-                        if (isInHeadCommit && indexEntry.ObjectHash.Equals(headFileHash))
+                        if (isInHeadCommit && indexEntry.TargetAddress.Equals(headFileHash))
                         {
                             // File is committed and unmodified - don't include in any list
                             // This matches git status behavior for clean repositories
@@ -475,20 +475,20 @@ internal static class PrimitiveRepositoryFacade
                             stagedFile = new PrimitiveWorkingDirectoryFile(
                                 indexEntry.Path,
                                 isInHeadCommit ? FileStatus.Modified : FileStatus.Added,
-                                isInHeadCommit ? (Hash?)headFileHash : null,
+                                isInHeadCommit ? (ContentAddress?)headFileHash : null,
                                 workingHash);
                         }
                     }
                     else
                     {
                         // File has been modified since last index update
-                        if (isInHeadCommit && indexEntry.ObjectHash.Equals(headFileHash))
+                        if (isInHeadCommit && indexEntry.TargetAddress.Equals(headFileHash))
                         {
                             // File was not staged but has been modified
                             unstagedFile = new PrimitiveWorkingDirectoryFile(
                                 indexEntry.Path,
                                 FileStatus.Modified,
-                                indexEntry.ObjectHash,
+                                indexEntry.TargetAddress,
                                 workingHash);
                         }
                         else
@@ -497,13 +497,13 @@ internal static class PrimitiveRepositoryFacade
                             stagedFile = new PrimitiveWorkingDirectoryFile(
                                 indexEntry.Path,
                                 isInHeadCommit ? FileStatus.Modified : FileStatus.Added,
-                                isInHeadCommit ? (Hash?)headFileHash : null,
-                                indexEntry.ObjectHash);
+                                isInHeadCommit ? (ContentAddress?)headFileHash : null,
+                                indexEntry.TargetAddress);
                             
                             unstagedFile = new PrimitiveWorkingDirectoryFile(
                                 indexEntry.Path,
                                 FileStatus.Modified,
-                                indexEntry.ObjectHash,
+                                indexEntry.TargetAddress,
                                 workingHash);
                         }
                     }
@@ -511,13 +511,13 @@ internal static class PrimitiveRepositoryFacade
                 else
                 {
                     // File is in index but missing from working directory
-                    if (isInHeadCommit && indexEntry.ObjectHash.Equals(headFileHash))
+                    if (isInHeadCommit && indexEntry.TargetAddress.Equals(headFileHash))
                     {
                         // File was committed and is now deleted from working directory
                         unstagedFile = new PrimitiveWorkingDirectoryFile(
                             indexEntry.Path,
                             FileStatus.Deleted,
-                            indexEntry.ObjectHash,
+                            indexEntry.TargetAddress,
                             null);
                     }
                     else
@@ -526,13 +526,13 @@ internal static class PrimitiveRepositoryFacade
                         stagedFile = new PrimitiveWorkingDirectoryFile(
                             indexEntry.Path,
                             isInHeadCommit ? FileStatus.Modified : FileStatus.Added,
-                            isInHeadCommit ? (Hash?)headFileHash : null,
-                            indexEntry.ObjectHash);
+                            isInHeadCommit ? (ContentAddress?)headFileHash : null,
+                            indexEntry.TargetAddress);
                         
                         unstagedFile = new PrimitiveWorkingDirectoryFile(
                             indexEntry.Path,
                             FileStatus.Deleted,
-                            indexEntry.ObjectHash,
+                            indexEntry.TargetAddress,
                             null);
                     }
                 }

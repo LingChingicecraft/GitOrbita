@@ -7,12 +7,12 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Collections;
-using GitReader.Internal;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.Internal;
 using System;
 using System.Linq;
 
-namespace GitReader.Primitive;
+namespace GitOrbita.Repository.Primitive;
 
 /// <summary>
 /// Specifies the primitive file mode flags in Git tree objects.
@@ -128,9 +128,9 @@ public enum PrimitiveSpecialModes
 public readonly struct PrimitiveTreeEntry : IEquatable<PrimitiveTreeEntry>
 {
     /// <summary>
-    /// The hash identifier of this tree entry.
+    /// The ContentAddress identifier of this tree entry.
     /// </summary>
-    public readonly Hash Hash;
+    public readonly ContentAddress ContentAddress;
     
     /// <summary>
     /// The name of this tree entry.
@@ -145,15 +145,15 @@ public readonly struct PrimitiveTreeEntry : IEquatable<PrimitiveTreeEntry>
     /// <summary>
     /// Initializes a new instance of the PrimitiveTreeEntry struct.
     /// </summary>
-    /// <param name="hash">The hash of the tree entry.</param>
+    /// <param name="ContentAddress">The ContentAddress of the tree entry.</param>
     /// <param name="name">The name of the tree entry.</param>
     /// <param name="modes">The mode flags of the tree entry.</param>
     public PrimitiveTreeEntry(
-        Hash hash,
+        ContentAddress ContentAddress,
         string name,
         PrimitiveModeFlags modes)
     {
-        this.Hash = hash;
+        this.ContentAddress = ContentAddress;
         this.Name = name;
         this.Modes = modes;
     }
@@ -178,7 +178,7 @@ public readonly struct PrimitiveTreeEntry : IEquatable<PrimitiveTreeEntry>
     /// <param name="rhs">The PrimitiveTreeEntry to compare with the current PrimitiveTreeEntry.</param>
     /// <returns>true if the specified PrimitiveTreeEntry is equal to the current PrimitiveTreeEntry; otherwise, false.</returns>
     public bool Equals(PrimitiveTreeEntry rhs) =>
-        this.Hash.Equals(rhs.Hash) &&
+        this.ContentAddress.Equals(rhs.ContentAddress) &&
         this.Name.Equals(rhs.Name) &&
         this.Modes == rhs.Modes;
 
@@ -194,14 +194,14 @@ public readonly struct PrimitiveTreeEntry : IEquatable<PrimitiveTreeEntry>
         obj is PrimitiveTreeEntry rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
         {
-            var hashCode = this.Hash.GetHashCode();
+            var hashCode = this.ContentAddress.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Name.GetHashCode();
             hashCode = (hashCode * 397) ^ this.Modes.GetHashCode();
             return hashCode;
@@ -213,15 +213,15 @@ public readonly struct PrimitiveTreeEntry : IEquatable<PrimitiveTreeEntry>
     /// </summary>
     /// <returns>A string representation of this primitive tree entry.</returns>
     public override string ToString() =>
-        $"{this.Modes}: {this.Name}: {this.Hash}";
+        $"{this.Modes}: {this.Name}: {this.ContentAddress}";
 
     /// <summary>
-    /// Implicitly converts a PrimitiveTreeEntry to its Hash.
+    /// Implicitly converts a PrimitiveTreeEntry to its ContentAddress.
     /// </summary>
     /// <param name="entry">The entry to convert.</param>
-    /// <returns>The hash of the entry.</returns>
-    public static implicit operator Hash(PrimitiveTreeEntry entry) =>
-        entry.Hash;
+    /// <returns>The ContentAddress of the entry.</returns>
+    public static implicit operator ContentAddress(PrimitiveTreeEntry entry) =>
+        entry.ContentAddress;
 }
 
 /// <summary>
@@ -230,9 +230,9 @@ public readonly struct PrimitiveTreeEntry : IEquatable<PrimitiveTreeEntry>
 public readonly struct PrimitiveTree : IEquatable<PrimitiveTree>
 {
     /// <summary>
-    /// The hash identifier of this tree.
+    /// The ContentAddress identifier of this tree.
     /// </summary>
-    public readonly Hash Hash;
+    public readonly ContentAddress ContentAddress;
     
     /// <summary>
     /// The children entries of this tree.
@@ -242,13 +242,13 @@ public readonly struct PrimitiveTree : IEquatable<PrimitiveTree>
     /// <summary>
     /// Initializes a new instance of the PrimitiveTree struct.
     /// </summary>
-    /// <param name="hash">The hash of the tree.</param>
+    /// <param name="ContentAddress">The ContentAddress of the tree.</param>
     /// <param name="children">The children entries of the tree.</param>
     public PrimitiveTree(
-        Hash hash,
+        ContentAddress ContentAddress,
         ReadOnlyArray<PrimitiveTreeEntry> children)
     {
-        this.Hash = hash;
+        this.ContentAddress = ContentAddress;
         this.Children = children;
     }
 
@@ -258,7 +258,7 @@ public readonly struct PrimitiveTree : IEquatable<PrimitiveTree>
     /// <param name="rhs">The PrimitiveTree to compare with the current PrimitiveTree.</param>
     /// <returns>true if the specified PrimitiveTree is equal to the current PrimitiveTree; otherwise, false.</returns>
     public bool Equals(PrimitiveTree rhs) =>
-        this.Hash.Equals(rhs.Hash) &&
+        this.ContentAddress.Equals(rhs.ContentAddress) &&
         (this.Children?.SequenceEqual(rhs.Children ?? Utilities.Empty<PrimitiveTreeEntry>()) ?? false);
 
     bool IEquatable<PrimitiveTree>.Equals(PrimitiveTree rhs) =>
@@ -273,12 +273,12 @@ public readonly struct PrimitiveTree : IEquatable<PrimitiveTree>
         obj is PrimitiveTree rhs && this.Equals(rhs);
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode() =>
         this.Children.Aggregate(
-            this.Hash.GetHashCode(),
+            this.ContentAddress.GetHashCode(),
             (agg, v) =>
             {
                 unchecked
@@ -292,13 +292,13 @@ public readonly struct PrimitiveTree : IEquatable<PrimitiveTree>
     /// </summary>
     /// <returns>A string representation of this primitive tree.</returns>
     public override string ToString() =>
-        $"{this.Hash}: Children={this.Children.Count}";
+        $"{this.ContentAddress}: Children={this.Children.Count}";
 
     /// <summary>
-    /// Implicitly converts a PrimitiveTree to its Hash.
+    /// Implicitly converts a PrimitiveTree to its ContentAddress.
     /// </summary>
     /// <param name="tree">The tree to convert.</param>
-    /// <returns>The hash of the tree.</returns>
-    public static implicit operator Hash(PrimitiveTree tree) =>
-        tree.Hash;
+    /// <returns>The ContentAddress of the tree.</returns>
+    public static implicit operator ContentAddress(PrimitiveTree tree) =>
+        tree.ContentAddress;
 }

@@ -7,9 +7,9 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Collections;
-using GitReader.Internal;
-using GitReader.IO;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.Internal;
+using GitOrbita.Repository.IO;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -17,7 +17,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader;
+namespace GitOrbita.Repository;
 
 /// <summary>
 /// Represents a base class for Git repository access.
@@ -28,7 +28,7 @@ public abstract class Repository : IDisposable
     internal IConcurrentScope concurrentScope;
     internal IFileSystem fileSystem;
     internal FileStreamCache fileStreamCache;
-    internal ObjectAccessor objectAccessor;
+    internal ContentReader ContentReader;
     internal ReadOnlyDictionary<string, string> remoteUrls = null!;
     internal ReferenceCache referenceCache;
 
@@ -43,7 +43,7 @@ public abstract class Repository : IDisposable
         this.concurrentScope = concurrentScope;
         this.fileSystem = fileSystem;
         this.fileStreamCache = new(this.fileSystem);
-        this.objectAccessor = new(this.pool, this.concurrentScope, this.fileSystem, this.fileStreamCache, gitPath);
+        this.ContentReader = new(this.pool, this.concurrentScope, this.fileSystem, this.fileStreamCache, gitPath);
     }
 
     /// <summary>
@@ -51,9 +51,9 @@ public abstract class Repository : IDisposable
     /// </summary>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref this.objectAccessor, null!) is { } objectAccessor)
+        if (Interlocked.Exchange(ref this.ContentReader, null!) is { } ContentReader)
         {
-            objectAccessor.Dispose();
+            ContentReader.Dispose();
         }
         if (Interlocked.Exchange(ref this.fileStreamCache, null!) is { } fileStreamCache)
         {
@@ -83,13 +83,13 @@ public abstract class Repository : IDisposable
     /// Gets the number of cache hits (debug builds only).
     /// </summary>
     public int HitCount =>
-        this.objectAccessor.hitCount;
+        this.ContentReader.hitCount;
     
     /// <summary>
     /// Gets the number of cache misses (debug builds only).
     /// </summary>
     public int MissCount =>
-        this.objectAccessor.missCount;
+        this.ContentReader.missCount;
 #endif
 
     /// <summary>

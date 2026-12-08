@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -7,7 +7,7 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.IO;
+using GitOrbita.Repository.IO;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,25 +17,25 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
-internal sealed class ObjectAccessor : IDisposable
+internal sealed class ContentReader : IDisposable
 {
     private const int preloadBufferSize = 65536;
     private static readonly int maxStreamCache = 16;
 
-    private sealed class ObjectStreamCacheHolder
+    private sealed class StreamCacheHolder
     {
         public readonly string Path;
         public readonly ulong Offset;
-        public readonly ObjectTypes Type;
+        public readonly ContentKind Type;
         public readonly WrappedStream Stream;
         public DateTime Limit;
 #if DEBUG
         public int HitCount;
 #endif
-        public ObjectStreamCacheHolder(
-            string path, ulong offset, ObjectTypes type,
+        public StreamCacheHolder(
+            string path, ulong offset, ContentKind type,
             WrappedStream stream, DateTime limit)
         {
             this.Path = path;
@@ -54,14 +54,14 @@ internal sealed class ObjectAccessor : IDisposable
     private readonly string packedBasePath;
     private readonly AsyncLock locker = new();
     private readonly Dictionary<string, IndexEntry> indexCache = new();
-    private readonly LinkedList<ObjectStreamCacheHolder> streamLRUCache = new();
+    private readonly LinkedList<StreamCacheHolder> streamLRUCache = new();
     private readonly Timer streamLRUCacheExhaustTimer;
 #if DEBUG
     internal int hitCount;
     internal int missCount;
 #endif
 
-    public ObjectAccessor(
+    public ContentReader(
         BufferPool pool,
         IConcurrentScope concurrentScope,
         IFileSystem fileSystem,
@@ -116,16 +116,16 @@ internal sealed class ObjectAccessor : IDisposable
     //////////////////////////////////////////////////////////////////////////
 
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
-    private async ValueTask<ObjectStreamResult?> OpenFromObjectFileAsync(
-        string objectPath, Hash hash, CancellationToken ct)
+    private async ValueTask<ContentStream?> OpenFromObjectFileAsync(
+        string objectPath, ContentAddress ContentAddress, CancellationToken ct)
 #else
-    private async Task<ObjectStreamResult?> OpenFromObjectFileAsync(
-        string objectPath, Hash hash, CancellationToken ct)
+    private async Task<ContentStream?> OpenFromObjectFileAsync(
+        string objectPath, ContentAddress ContentAddress, CancellationToken ct)
 #endif
     {
         void Throw(int step) =>
             throw new InvalidDataException(
-                $"Could not parse the object. Hash={hash}, Step={step}");
+                $"Could not parse the object. ContentAddress={ContentAddress}, Step={step}");
 
         var fs = await this.fileStreamCache.OpenAsync(objectPath, ct);
 
@@ -161,7 +161,7 @@ internal sealed class ObjectAccessor : IDisposable
             }
 
             var typeString = headerElements[0];
-            if (!Utilities.TryParse<ObjectTypes>(typeString, true, out var type))
+            if (!Utilities.TryParse<ContentKind>(typeString, true, out var type))
             {
                 Throw(3);
             }
@@ -202,10 +202,10 @@ internal sealed class ObjectAccessor : IDisposable
     private sealed class IndexEntry
     {
         public readonly string BaseFileName;
-        public readonly Dictionary<Hash, ObjectEntry> ObjectEntries;
+        public readonly Dictionary<ContentAddress, ObjectEntry> ObjectEntries;
 
         public IndexEntry(
-            string baseFileName, Dictionary<Hash, ObjectEntry> entries)
+            string baseFileName, Dictionary<ContentAddress, ObjectEntry> entries)
         {
             this.BaseFileName = baseFileName;
             this.ObjectEntries = entries;
@@ -304,7 +304,7 @@ internal sealed class ObjectAccessor : IDisposable
         return true;
     }
 
-    private enum RawObjectTypes : byte
+    private enum RawContentKind : byte
     {
         Invalid1 = 0x00,
         Commit = 0x01,         // OBJ_COMMIT
@@ -354,7 +354,7 @@ internal sealed class ObjectAccessor : IDisposable
     }
 
     private Stream AddToCache(
-        string packedFilePath, ulong offset, ObjectTypes type,
+        string packedFilePath, ulong offset, ContentKind type,
         Stream stream, bool disableCaching)
     {
         if (disableCaching || maxStreamCache <= 1)
@@ -371,7 +371,7 @@ internal sealed class ObjectAccessor : IDisposable
         lock (this.streamLRUCache)
         {
             this.streamLRUCache.AddFirst(
-                new ObjectStreamCacheHolder(packedFilePath, offset, type, heldStream, limit));
+                new StreamCacheHolder(packedFilePath, offset, type, heldStream, limit));
 
             while (this.streamLRUCache.Count > maxStreamCache)
             {
@@ -412,10 +412,10 @@ internal sealed class ObjectAccessor : IDisposable
     }
 
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
-    private async ValueTask<ObjectStreamResult> OpenFromPackedFileAsync(
+    private async ValueTask<ContentStream> OpenFromPackedFileAsync(
         string packedFilePath, ulong offset, bool disableCaching, CancellationToken ct)
 #else
-    private async Task<ObjectStreamResult> OpenFromPackedFileAsync(
+    private async Task<ContentStream> OpenFromPackedFileAsync(
         string packedFilePath, ulong offset, bool disableCaching, CancellationToken ct)
 #endif
     {
@@ -467,7 +467,7 @@ internal sealed class ObjectAccessor : IDisposable
                 Throw(1);
             }
 
-            var type = (RawObjectTypes)((preloadBuffer[0] & 0x70) >> 4);
+            var type = (RawContentKind)((preloadBuffer[0] & 0x70) >> 4);
 
             var preloadIndex = 0;
             if (!TryGetVariableSize(
@@ -483,7 +483,7 @@ internal sealed class ObjectAccessor : IDisposable
 
             switch (type)
             {
-                case RawObjectTypes.OffsetDelta:
+                case RawContentKind.OffsetDelta:
                     {
                         if (!TryGetVariableOffset(
                             preloadBuffer, read, ref preloadIndex, out var referenceRelativeOffset))
@@ -529,7 +529,7 @@ internal sealed class ObjectAccessor : IDisposable
                         }
                     }
 
-                case RawObjectTypes.ReferenceDelta:
+                case RawContentKind.ReferenceDelta:
                     {
                         if ((preloadIndex + 20) >= read)
                         {
@@ -539,7 +539,7 @@ internal sealed class ObjectAccessor : IDisposable
                         using var hashCode = this.pool.Take(20);
                         Array.Copy(preloadBuffer, preloadIndex, hashCode, 0, hashCode.Length);
                         preloadIndex += hashCode.Length;
-                        var referenceHash = new Hash(hashCode);
+                        var referenceHash = new ContentAddress(hashCode);
 
                         var stream = new ConcatStream(
                             new PreloadedStream(preloadBuffer.Detach(), preloadIndex, read),
@@ -578,17 +578,17 @@ internal sealed class ObjectAccessor : IDisposable
                         }
                     }
 
-                case RawObjectTypes.Commit:
-                case RawObjectTypes.Tree:
-                case RawObjectTypes.Blob:
-                case RawObjectTypes.Tag:
+                case RawContentKind.Commit:
+                case RawContentKind.Tree:
+                case RawContentKind.Blob:
+                case RawContentKind.Tag:
                     {
                         var stream = new ConcatStream(
                             new PreloadedStream(preloadBuffer.Detach(), preloadIndex, read),
                             fs);
 
                         var zlibStream = await ZLibStream.CreateAsync(stream, this.pool, ct);
-                        var objectType = (ObjectTypes)(int)type;
+                        var objectType = (ContentKind)(int)type;
 
                         var wrappedStream = this.AddToCache(
                             packedFilePath, offset, objectType,
@@ -611,11 +611,11 @@ internal sealed class ObjectAccessor : IDisposable
     }
 
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
-    private async ValueTask<ObjectStreamResult?> OpenFromPackedAsync(
-        Hash hash, bool disableCaching, CancellationToken ct)
+    private async ValueTask<ContentStream?> OpenFromPackedAsync(
+        ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
 #else
-    private async Task<ObjectStreamResult?> OpenFromPackedAsync(
-        Hash hash, bool disableCaching, CancellationToken ct)
+    private async Task<ContentStream?> OpenFromPackedAsync(
+        ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
 #endif
     {
         // Git can use any matching pack/index basename, not only the default pack-* prefix.
@@ -625,7 +625,7 @@ internal sealed class ObjectAccessor : IDisposable
                 this.GetOrCacheIndexEntryAsync(indexFilePath.Substring(this.packedBasePath.Length + 1), ct)));
 
         if (entries.Select(indexEntry =>
-            indexEntry.ObjectEntries.TryGetValue(hash, out var objectEntry) ?
+            indexEntry.ObjectEntries.TryGetValue(ContentAddress, out var objectEntry) ?
             new { indexEntry.BaseFileName, ObjectEntry = objectEntry } : null).
             FirstOrDefault(entry => entry != null) is not { } entry)
         {
@@ -638,7 +638,7 @@ internal sealed class ObjectAccessor : IDisposable
 
         void Throw(int step) =>
             throw new InvalidDataException(
-                $"Could not parse the object. Hash={hash}, File={packedFilePath}, Step={step}");
+                $"Could not parse the object. ContentAddress={ContentAddress}, File={packedFilePath}, Step={step}");
 
         if (entry.ObjectEntry.Offset > long.MaxValue)
         {
@@ -657,25 +657,25 @@ internal sealed class ObjectAccessor : IDisposable
     //////////////////////////////////////////////////////////////////////////
 
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
-    public async ValueTask<ObjectStreamResult?> OpenAsync(
-        Hash hash, bool disableCaching, CancellationToken ct)
+    public async ValueTask<ContentStream?> OpenAsync(
+        ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
 #else
-    public async Task<ObjectStreamResult?> OpenAsync(
-        Hash hash, bool disableCaching, CancellationToken ct)
+    public async Task<ContentStream?> OpenAsync(
+        ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
 #endif
     {
         var objectPath = this.fileSystem.Combine(
             this.objectsBasePath,
-            BitConverter.ToString(hash.HashCode, 0, 1).ToLowerInvariant(),
-            BitConverter.ToString(hash.HashCode, 1).Replace("-", string.Empty).ToLowerInvariant());
+            BitConverter.ToString(ContentAddress.HashCode, 0, 1).ToLowerInvariant(),
+            BitConverter.ToString(ContentAddress.HashCode, 1).Replace("-", string.Empty).ToLowerInvariant());
 
         if (await this.fileSystem.IsFileExistsAsync(objectPath, ct))
         {
-            return await this.OpenFromObjectFileAsync(objectPath, hash, ct);
+            return await this.OpenFromObjectFileAsync(objectPath, ContentAddress, ct);
         }
         else
         {
-            return await this.OpenFromPackedAsync(hash, disableCaching, ct);
+            return await this.OpenFromPackedAsync(ContentAddress, disableCaching, ct);
         }
     }
 }

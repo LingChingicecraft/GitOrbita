@@ -16,7 +16,7 @@
 // 
 // ==--==
 
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 using System;
 using System.Text;
 using System.Threading.Tasks;
@@ -26,7 +26,7 @@ using System.Threading;
 
 #nullable disable
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 // This class is a modified version of StreamReader for GitReader.
 // Intended to improve performance of asynchronous I/O.

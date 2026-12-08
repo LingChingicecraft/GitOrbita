@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -27,9 +27,9 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using GitReader.IO;
+using GitOrbita.Repository.IO;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
 /// <summary>
 /// Provides glob pattern matching functionality for .gitignore files.

@@ -16,9 +16,9 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using GitReader.IO;
+using GitOrbita.Repository.IO;
 
-namespace GitReader.Internal;
+namespace GitOrbita.Repository.Internal;
 
 #if !DEBUG
 [DebuggerStepThrough]
@@ -723,14 +723,14 @@ internal static class Utilities
     }
 
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP2_1_OR_GREATER
-    public static async ValueTask<Hash> CalculateGitBlobHashAsync(
+    public static async ValueTask<ContentAddress> CalculateGitBlobHashAsync(
         Stream stream, long size, BufferPool bufferPool, CancellationToken ct)
 #else
-    public static async Task<Hash> CalculateGitBlobHashAsync(
+    public static async Task<ContentAddress> CalculateGitBlobHashAsync(
         Stream stream, long size, BufferPool bufferPool, CancellationToken ct)
 #endif
     {
-        // Git calculates hash as: "blob <size>\0<content>"
+        // Git calculates ContentAddress as: "blob <size>\0<content>"
         var header = UTF8.GetBytes($"blob {size}\0");
 
 #if NETFRAMEWORK || NETSTANDARD2_0_OR_GREATER || NETCOREAPP
@@ -770,15 +770,15 @@ internal static class Utilities
             sha1.TransformFinalBlock(Empty<byte>(), 0, 0);
         }
         
-        return new Hash(sha1.Hash!);
+        return new ContentAddress(sha1.Hash!);
 #else
         // Some tfms don't support TransformBlock, use a memory stream approach
         using var sha1 = System.Security.Cryptography.SHA1.Create();
         using var combinedStream = new MemoryStream();
         combinedStream.Write(header, 0, header.Length);
         await CopyToAsync(stream, combinedStream, 65536, bufferPool, ct);
-        var hash = sha1.ComputeHash(combinedStream.ToArray());
-        return new Hash(hash);
+        var ContentAddress = sha1.ComputeHash(combinedStream.ToArray());
+        return new ContentAddress(ContentAddress);
 #endif
     }
 }

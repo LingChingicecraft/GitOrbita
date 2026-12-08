@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -7,14 +7,14 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GitReader.IO;
+namespace GitOrbita.Repository.IO;
 
 internal sealed class DeltaDecodedStream : Stream
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
@@ -634,7 +634,7 @@ internal sealed class DeltaDecodedStream : Stream
             Throw(1);
         }
 
-        if (!ObjectAccessor.TryGetVariableSize(
+        if (!ContentReader.TryGetVariableSize(
             preloadBuffer, read, ref preloadIndex, out var baseObjectLength, 7))
         {
             Throw(2);
@@ -644,7 +644,7 @@ internal sealed class DeltaDecodedStream : Stream
             Throw(3);
         }
 
-        if (!ObjectAccessor.TryGetVariableSize(
+        if (!ContentReader.TryGetVariableSize(
             preloadBuffer, read, ref preloadIndex, out var decodedObjectLength, 7))
         {
             Throw(3);

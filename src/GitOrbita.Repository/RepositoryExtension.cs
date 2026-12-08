@@ -7,14 +7,14 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-using GitReader.Internal;
+using GitOrbita.Repository.Internal;
 using System;
 using System.ComponentModel;
 using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 
-namespace GitReader;
+namespace GitOrbita.Repository;
 
 /// <summary>
 /// Provides extension methods for repository-related functionality.
@@ -61,37 +61,37 @@ public static class RepositoryExtension
     /// Opens a raw object stream for the specified object ID.
     /// </summary>
     /// <param name="repository">The repository to access.</param>
-    /// <param name="objectId">The hash of the object to open.</param>
+    /// <param name="objectId">The ContentAddress of the object to open.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>A task that returns an ObjectStreamResult containing the stream and object type.</returns>
+    /// <returns>A task that returns an ContentStream containing the stream and object type.</returns>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public static Task<ObjectStreamResult> OpenRawObjectStreamAsync(
+    public static Task<ContentStream> OpenRawContentStreamAsync(
         this Repository repository,
-        Hash objectId,
+        ContentAddress objectId,
         CancellationToken ct = default) =>
 #if NET45_OR_GREATER || NETSTANDARD || NETCOREAPP
-        RepositoryAccessor.OpenRawObjectStreamAsync(repository, objectId, ct).AsTask();
+        RepositoryAccessor.OpenRawContentStreamAsync(repository, objectId, ct).AsTask();
 #else
-        RepositoryAccessor.OpenRawObjectStreamAsync(repository, objectId, ct);
+        RepositoryAccessor.OpenRawContentStreamAsync(repository, objectId, ct);
 #endif
 
     /// <summary>
-    /// Deconstructs a Hash into its byte array representation.
+    /// Deconstructs a ContentAddress into its byte array representation.
     /// </summary>
-    /// <param name="hash">The hash to deconstruct.</param>
-    /// <param name="hashCode">The byte array representation of the hash.</param>
+    /// <param name="ContentAddress">The ContentAddress to deconstruct.</param>
+    /// <param name="hashCode">The byte array representation of the ContentAddress.</param>
     public static void Deconstruct(
-        this Hash hash, out byte[] hashCode) =>
-        hashCode = hash.HashCode;
+        this ContentAddress ContentAddress, out byte[] hashCode) =>
+        hashCode = ContentAddress.HashCode;
 
     /// <summary>
-    /// Deconstructs a Hash into its string representation.
+    /// Deconstructs a ContentAddress into its string representation.
     /// </summary>
-    /// <param name="hash">The hash to deconstruct.</param>
-    /// <param name="hashString">The string representation of the hash.</param>
+    /// <param name="ContentAddress">The ContentAddress to deconstruct.</param>
+    /// <param name="hashString">The string representation of the ContentAddress.</param>
     public static void Deconstruct(
-        this Hash hash, out string hashString) =>
-        hashString = hash.ToString();
+        this ContentAddress ContentAddress, out string hashString) =>
+        hashString = ContentAddress.ToString();
 
     /// <summary>
     /// Deconstructs a Signature into its component parts.
@@ -110,15 +110,15 @@ public static class RepositoryExtension
     }
 
     /// <summary>
-    /// Deconstructs an ObjectStreamResult into its component parts.
+    /// Deconstructs an ContentStream into its component parts.
     /// </summary>
-    /// <param name="result">The ObjectStreamResult to deconstruct.</param>
+    /// <param name="result">The ContentStream to deconstruct.</param>
     /// <param name="stream">The stream component of the result.</param>
     /// <param name="type">The object type component of the result.</param>
     public static void Deconstruct(
-        this ObjectStreamResult result,
+        this ContentStream result,
         out Stream stream,
-        out ObjectTypes type)
+        out ContentKind type)
     {
         stream = result.Stream;
         type = result.Type;

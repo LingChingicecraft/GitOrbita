@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -7,7 +7,7 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-namespace GitReader.Structures;
+namespace GitOrbita.Repository.Structures;
 
 /// <summary>
 /// Represents a Git worktree.
@@ -25,9 +25,9 @@ public readonly struct Worktree
     public readonly string Path;
     
     /// <summary>
-    /// Gets the hash of the current HEAD commit, if available.
+    /// Gets the ContentAddress of the current HEAD commit, if available.
     /// </summary>
-    public readonly Hash? Head;
+    public readonly ContentAddress? Head;
     
     /// <summary>
     /// Gets the name of the branch currently checked out in this worktree, if any.
@@ -42,7 +42,7 @@ public readonly struct Worktree
     internal Worktree(
         string name,
         string path,
-        Hash? head,
+        ContentAddress? head,
         string? branch,
         WorktreeStatus status)
     {
@@ -72,9 +72,9 @@ public readonly struct Worktree
         this.Status == rhs.Status;
 
     /// <summary>
-    /// Returns the hash code for this instance.
+    /// Returns the ContentAddress code for this instance.
     /// </summary>
-    /// <returns>A 32-bit signed integer that is the hash code for this instance.</returns>
+    /// <returns>A 32-bit signed integer that is the ContentAddress code for this instance.</returns>
     public override int GetHashCode()
     {
         unchecked
