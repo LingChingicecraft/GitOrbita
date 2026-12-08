@@ -1,0 +1,240 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using GitOrbita.Repository;
+using GitOrbita.Repository.Structures;
+using Repo = GitOrbita.Repository.Repository;
+
+namespace GitOrbita.Desktop.History;
+
+public sealed class TrackStation
+{
+    public required string Sha { get; init; }
+
+    public required string ShortSha { get; init; }
+
+    public required string Subject { get; init; }
+
+    public required string Author { get; init; }
+
+    public required DateTimeOffset Time { get; init; }
+
+    public required int Track { get; init; }
+
+    public required string[] Parents { get; init; }
+
+    public double X { get; set; }
+}
+
+public sealed class TrackTurnout
+{
+    public required int FromTrack { get; init; }
+
+    public required int ToTrack { get; init; }
+
+    public required string OlderSha { get; init; }
+
+    public required string NewerSha { get; init; }
+}
+
+public sealed class TrackInfo
+{
+    public required string Name { get; init; }
+
+    public required int Index { get; init; }
+}
+
+public sealed class TrackDiagram
+{
+    public required IReadOnlyList<TrackInfo> Tracks { get; init; }
+
+    public required IReadOnlyList<TrackStation> Stations { get; init; }
+
+    public required IReadOnlyList<TrackTurnout> Turnouts { get; init; }
+
+    public required double Width { get; init; }
+}
+
+/// <summary>
+/// Metro-style track diagram: one horizontal track per branch, stations at commits,
+/// turnouts where branches fork or merge.
+/// </summary>
+public static class TrackBuilder
+{
+    private const int MaxStations = 300;
+    private const int MaxPerTrack = 80;
+    private const double StationSpacing = 120;
+    private const double LeftMargin = 160;
+
+    public static async Task<TrackDiagram> BuildAsync(string repositoryPath, CancellationToken ct)
+    {
+        using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
+
+        var headName = repository.Head?.Name;
+        var locals = repository.BranchesAll.Values
+            .SelectMany(b => b)
+            .Where(b => !b.IsRemote)
+            .OrderBy(b => b.Name == headName ? 0 : 1)
+            .ThenBy(b => b.Name, StringComparer.Ordinal);
+        var remotes = repository.BranchesAll.Values
+            .SelectMany(b => b)
+            .Where(b => b.IsRemote && !b.Name.EndsWith("/HEAD", StringComparison.Ordinal))
+            .OrderBy(b => b.Name, StringComparer.Ordinal);
+
+        var branches = locals.Concat(remotes).ToList();
+        var tracks = new List<TrackInfo>(branches.Count);
+        var owner = new Dictionary<ContentAddress, int>();
+        var stations = new List<TrackStation>();
+        var pending = new List<(string OlderSha, int FromTrack, int ToTrack, string NewerSha)>();
+
+        for (var track = 0; track < branches.Count && stations.Count < MaxStations; track++)
+        {
+            var branch = branches[track];
+            tracks.Add(new TrackInfo
+            {
+                Name = branch.Name,
+                Index = track,
+            });
+
+            // A branch whose tip is already part of an earlier track still gets its own
+            // station (same x) plus a turnout, so every track is visible.
+            if (owner.TryGetValue(branch.Head, out var sharedTrack))
+            {
+                var sharedCommit = await repository.GetCommitAsync(branch.Head);
+                if (sharedCommit is not null)
+                {
+                    stations.Add(new TrackStation
+                    {
+                        Sha = branch.Head.ToString(),
+                        ShortSha = branch.Head.ToString()[..7],
+                        Subject = sharedCommit.Subject,
+                        Author = sharedCommit.Author.Name,
+                        Time = sharedCommit.Committer.Date,
+                        Track = track,
+                        Parents = sharedCommit.Parents.Select(p => p.ToString()).ToArray(),
+                    });
+                    pending.Add((branch.Head.ToString(), sharedTrack, track, branch.Head.ToString()));
+                }
+
+                continue;
+            }
+
+            var sha = branch.Head;
+            var steps = 0;
+            var lastSha = string.Empty;
+
+            while (steps < MaxPerTrack && stations.Count < MaxStations)
+            {
+                if (owner.TryGetValue(sha, out var otherTrack))
+                {
+                    pending.Add((sha.ToString(), otherTrack, track, lastSha));
+                    break;
+                }
+
+                var commit = await repository.GetCommitAsync(sha);
+                if (commit is null)
+                {
+                    break;
+                }
+
+                owner[sha] = track;
+                var station = new TrackStation
+                {
+                    Sha = sha.ToString(),
+                    ShortSha = sha.ToString()[..7],
+                    Subject = commit.Subject,
+                    Author = commit.Author.Name,
+                    Time = commit.Committer.Date,
+                    Track = track,
+                    Parents = commit.Parents.Select(p => p.ToString()).ToArray(),
+                };
+                stations.Add(station);
+                lastSha = station.ShortSha;
+                steps++;
+
+                if (commit.Parents.Count == 0)
+                {
+                    break;
+                }
+
+                sha = commit.Parents[0];
+            }
+        }
+
+        // X axis is a shared timeline: oldest to newest.
+        // Same commit always gets the same x, even when it appears on multiple tracks.
+        var xBySha = new Dictionary<string, double>(StringComparer.Ordinal);
+        var ordered = stations
+            .GroupBy(s => s.Sha, StringComparer.Ordinal)
+            .Select(g => g.First())
+            .OrderBy(s => s.Time)
+            .ThenBy(s => s.Sha, StringComparer.Ordinal)
+            .ToList();
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            xBySha[ordered[i].Sha] = LeftMargin + (i * StationSpacing);
+        }
+
+        foreach (var station in stations)
+        {
+            station.X = xBySha[station.Sha];
+        }
+
+        var bySha = stations
+            .GroupBy(s => s.Sha, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var turnouts = new List<TrackTurnout>();
+        var seen = new HashSet<(int, int, string)>();
+
+        void AddTurnout(string older, string newer, int fromTrack, int toTrack)
+        {
+            if (!bySha.ContainsKey(older) || !bySha.ContainsKey(newer))
+            {
+                return;
+            }
+
+            if (!seen.Add((fromTrack, toTrack, older + newer)))
+            {
+                return;
+            }
+
+            turnouts.Add(new TrackTurnout
+            {
+                FromTrack = fromTrack,
+                ToTrack = toTrack,
+                OlderSha = older,
+                NewerSha = newer,
+            });
+        }
+
+        // Forks: branch stopped at a commit owned by an earlier track.
+        foreach (var (olderSha, fromTrack, toTrack, newerSha) in pending)
+        {
+            AddTurnout(olderSha, newerSha, fromTrack, toTrack);
+        }
+
+        // Merges: a station whose extra parent lives on another track.
+        foreach (var station in stations)
+        {
+            foreach (var parent in station.Parents.Skip(1))
+            {
+                if (bySha.TryGetValue(parent, out var parentStation))
+                {
+                    AddTurnout(parent, station.Sha, parentStation.Track, station.Track);
+                }
+            }
+        }
+
+        var maxX = stations.Count == 0 ? LeftMargin : stations.Max(s => s.X);
+
+        return new TrackDiagram
+        {
+            Tracks = tracks,
+            Stations = stations,
+            Turnouts = turnouts,
+            Width = maxX + 220,
+        };
+    }
+}

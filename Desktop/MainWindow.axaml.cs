@@ -19,6 +19,7 @@ namespace GitOrbita.Desktop;
 public partial class MainWindow : Window
 {
     private bool starMapAttached;
+    private bool trackLoaded;
     private bool screenshotScheduled;
     private DiffResult? diffResult;
     private CancellationTokenSource? diffCts;
@@ -47,11 +48,17 @@ public partial class MainWindow : Window
             this.StatusBridge.Text = $"桥接：{new Uri(bridge.PageUrl).Port}";
 
             // The native WebView is created lazily: only when the star-map tab is selected.
-            this.MainTabs.SelectionChanged += (_, _) => this.TryAttachStarMap();
+            this.MainTabs.SelectionChanged += (_, _) =>
+            {
+                this.TryAttachStarMap();
+                this.TryLoadTracks();
+            };
             this.Opened += (_, _) => this.TryAttachStarMap();
         }
 
         this.Swimlane.RowSelected += (_, row) => this.ShowDetail(row);
+        this.TrackCanvas.StationSelected += (_, station) => this.TrackSelection.Text =
+            $"{station.ShortSha} · {station.Subject} · {station.Author} · {station.Time.ToLocalTime():yyyy-MM-dd HH:mm}";
         this.Opened += (_, _) => this.ClampDiffLayer();
         this.DetailBody.Text = "选择左侧一条提交查看详情。";
 
@@ -134,6 +141,12 @@ public partial class MainWindow : Window
             this.Swimlane.SetRows(graph.Rows, graph.MaxLanes);
             this.SwimlaneStatus.Text =
                 $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道";
+            this.TrackRepoPath.Text = path;
+            this.trackLoaded = false;
+            if (this.MainTabs.SelectedIndex == 1)
+            {
+                _ = this.LoadTracksAsync(path);
+            }
 
             if (graph.Rows.Count > 0)
             {
@@ -224,6 +237,96 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             this.DiffViewer.SetDocument(DiffDocument.Message($"diff 失败：{ex.GetType().Name}: {ex.Message}"), string.Empty);
+        }
+    }
+
+    private async void OnOpenTrackRepoClick(object? sender, RoutedEventArgs e)
+    {
+        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "选择 Git 仓库目录",
+            AllowMultiple = false,
+        });
+
+        if (folders.Count == 0)
+        {
+            return;
+        }
+
+        var path = folders[0].TryGetLocalPath();
+        if (string.IsNullOrEmpty(path))
+        {
+            this.TrackStatus.Text = "无法获取所选目录的本地路径";
+            return;
+        }
+
+        this.TrackRepoPath.Text = path;
+        await this.LoadTracksAsync(path);
+    }
+
+    private async void OnTrackPathKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var path = this.TrackRepoPath.Text?.Trim();
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.TrackStatus.Text = "路径不存在：" + path;
+            return;
+        }
+
+        await this.LoadTracksAsync(path);
+    }
+
+    private void TryLoadTracks()
+    {
+        if (this.trackLoaded || this.MainTabs.SelectedIndex != 1)
+        {
+            return;
+        }
+
+        var path = this.TrackRepoPath.Text?.Trim();
+        if (string.IsNullOrEmpty(path))
+        {
+            path = this.RepoPathBox.Text?.Trim();
+        }
+
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.TrackStatus.Text = "请选择仓库";
+            return;
+        }
+
+        this.TrackRepoPath.Text = path;
+        this.trackLoaded = true;
+        _ = this.LoadTracksAsync(path);
+    }
+
+    private async Task LoadTracksAsync(string path)
+    {
+        try
+        {
+            this.TrackStatus.Text = "加载中…";
+            var diagram = await TrackBuilder.BuildAsync(path, CancellationToken.None);
+            this.TrackCanvas.SetDiagram(diagram);
+            this.TrackStatus.Text = $"{diagram.Tracks.Count} 条轨道 · {diagram.Stations.Count} 个站点 · 横向滚动查看";
+
+            // Latest commits live on the right; start there so branch tips are visible.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                var maxOffset = Math.Max(0, diagram.Width - this.TrackScroll.Viewport.Width);
+                this.TrackScroll.Offset = new Vector(maxOffset, 0);
+            });
+            this.trackLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            this.TrackStatus.Text = $"加载失败：{ex.GetType().Name}: {ex.Message}";
+            this.trackLoaded = false;
         }
     }
 
