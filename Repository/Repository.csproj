@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -12,5 +12,11 @@
     <IsPackable>false</IsPackable>
     <NoWarn>$(NoWarn);CS1591;CS1570;CS0659;CS8981</NoWarn>
   </PropertyGroup>
+
+  <!-- tests/ 是本工程自己的测试工程，不能被默认 glob 编进本程序集 -->
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <None Remove="tests/**" />
+  </ItemGroup>
 
 </Project>

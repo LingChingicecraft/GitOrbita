@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -19,18 +19,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\GitOrbita.Repository\GitOrbita.Repository.csproj" />
+    <ProjectReference Include="..\Repository.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\tests\fixtures\archives\*.zip"
+    <None Include="archives\*.zip"
           Link="artifacts\%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="..\..\tests\golden\*.json"
+    <None Include="golden\*.json"
           Link="golden\%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
 </Project>

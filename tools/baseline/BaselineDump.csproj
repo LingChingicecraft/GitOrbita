@@ -8,7 +8,7 @@
 
     Prerequisite: a checkout of https://github.com/kekyo/GitReader at 079ea85.
     Usage:
-      dotnet run --project tools/baseline -c Release -- <repoPath> <outputFile> <label> <baseDir>
+      dotnet run (project) tools/baseline -c Release [dash][dash] [repoPath] [outputFile] [label] [baseDir]
 
     Do not reference this project from the solution: it must never participate in the build.
   -->
@@ -23,7 +23,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>CS1591;CS1570;CS0659;CS8981;NU1903</NoWarn>
-    <GitReaderRoot Condition="'$(GitReaderRoot)' == ''">../../GitReader</GitReaderRoot>
+    <GitReaderRoot Condition="'$(GitReaderRoot)' == ''">../../../GitReader</GitReaderRoot>
   </PropertyGroup>
 
   <ItemGroup>
