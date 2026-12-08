@@ -25,7 +25,7 @@ public sealed class TrackStation
 
     public required string[] Parents { get; init; }
 
-    public double X { get; set; }
+    public double Y { get; set; }
 }
 
 public sealed class TrackTurnout
@@ -55,6 +55,8 @@ public sealed class TrackDiagram
     public required IReadOnlyList<TrackTurnout> Turnouts { get; init; }
 
     public required double Width { get; init; }
+
+    public required double Height { get; init; }
 }
 
 /// <summary>
@@ -65,8 +67,9 @@ public static class TrackBuilder
 {
     private const int MaxStations = 300;
     private const int MaxPerTrack = 80;
-    private const double StationSpacing = 120;
-    private const double LeftMargin = 160;
+    public const double TrackWidth = 300;
+    private const double StationSpacing = 58;
+    private const double TopMargin = 80;
 
     public static async Task<TrackDiagram> BuildAsync(string repositoryPath, CancellationToken ct)
     {
@@ -165,21 +168,22 @@ public static class TrackBuilder
 
         // X axis is a shared timeline: oldest to newest.
         // Same commit always gets the same x, even when it appears on multiple tracks.
-        var xBySha = new Dictionary<string, double>(StringComparer.Ordinal);
+        // Time runs top (newest) to bottom (oldest), matching the swimlane reading order.
+        var yBySha = new Dictionary<string, double>(StringComparer.Ordinal);
         var ordered = stations
             .GroupBy(s => s.Sha, StringComparer.Ordinal)
             .Select(g => g.First())
-            .OrderBy(s => s.Time)
+            .OrderByDescending(s => s.Time)
             .ThenBy(s => s.Sha, StringComparer.Ordinal)
             .ToList();
         for (var i = 0; i < ordered.Count; i++)
         {
-            xBySha[ordered[i].Sha] = LeftMargin + (i * StationSpacing);
+            yBySha[ordered[i].Sha] = TopMargin + (i * StationSpacing);
         }
 
         foreach (var station in stations)
         {
-            station.X = xBySha[station.Sha];
+            station.Y = yBySha[station.Sha];
         }
 
         var bySha = stations
@@ -227,14 +231,13 @@ public static class TrackBuilder
             }
         }
 
-        var maxX = stations.Count == 0 ? LeftMargin : stations.Max(s => s.X);
-
         return new TrackDiagram
         {
             Tracks = tracks,
             Stations = stations,
             Turnouts = turnouts,
-            Width = maxX + 220,
+            Width = 40 + (tracks.Count * TrackWidth) + 40,
+            Height = TopMargin + (ordered.Count * StationSpacing) + 80,
         };
     }
 }

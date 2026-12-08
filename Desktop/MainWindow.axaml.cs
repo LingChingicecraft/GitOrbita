@@ -315,12 +315,6 @@ public partial class MainWindow : Window
             this.TrackCanvas.SetDiagram(diagram);
             this.TrackStatus.Text = $"{diagram.Tracks.Count} 条轨道 · {diagram.Stations.Count} 个站点 · 横向滚动查看";
 
-            // Latest commits live on the right; start there so branch tips are visible.
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                var maxOffset = Math.Max(0, diagram.Width - this.TrackScroll.Viewport.Width);
-                this.TrackScroll.Offset = new Vector(maxOffset, 0);
-            });
             this.trackLoaded = true;
         }
         catch (Exception ex)
