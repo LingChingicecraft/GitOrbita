@@ -263,9 +263,11 @@ public partial class MainWindow : Window
             this.detailWidth = column.Width.Value;
             column.Width = new GridLength(0);
             this.Splitter.IsVisible = false;
+            this.DetailPanel.IsVisible = false;
             return;
         }
 
+        this.DetailPanel.IsVisible = true;
         column.Width = new GridLength(this.detailWidth <= 0 ? 420 : this.detailWidth);
         this.Splitter.IsVisible = true;
 

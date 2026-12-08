@@ -121,6 +121,7 @@
             </Border>
 
             <Border Grid.Column="2"
+                    x:Name="DetailPanel"
                     Background="#080E1A"
                     BorderBrush="#1B2A44"
                     BorderThickness="1,0,0,0"
