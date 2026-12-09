@@ -10,12 +10,14 @@ const DEFAULT_PALETTE = [
 
 const POINT_VERTEX = `
   uniform float uSize;
+  uniform float uGlow;
   attribute vec3 aColor;
   varying vec3 vColor;
   void main() {
     vColor = aColor;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = uSize * (300.0 / max(0.1, -mv.z));
+    float spriteScale = 1.0 + uGlow * 4.0;
+    gl_PointSize = uSize * spriteScale * (300.0 / max(0.1, -mv.z));
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -27,10 +29,11 @@ const POINT_FRAGMENT = `
     vec2 d = gl_PointCoord - vec2(0.5);
     float r = length(d) * 2.0;
     if (r > 1.0) discard;
-    float core = smoothstep(1.0, 0.15, r);
-    float halo = smoothstep(1.0, 0.0, r);
-    float alpha = core * 0.9 + halo * uGlow * 0.35;
-    vec3 col = vColor * (0.75 + uGlow * 0.8 * core);
+    float coreLimit = 1.0 / (1.0 + uGlow * 4.0);
+    float core = 1.0 - smoothstep(coreLimit * 0.75, coreLimit, r);
+    float halo = 1.0 - smoothstep(coreLimit, 1.0, r);
+    float alpha = core * 0.95 + halo * uGlow * 0.25;
+    vec3 col = vColor * (0.8 + uGlow * 0.6 * core);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -110,9 +113,9 @@ export class Starmap {
   private mergeLineOpacityValue = 0.25;
   private palette: string[] = [...DEFAULT_PALETTE];
 
-  private glowStrengthValue = 0.9;
-  private trailLengthValue = 0.10;
-  private trailOpacityValue = 0.55;
+  private glowStrengthValue = 1.0;
+  private trailLengthValue = 1.0;
+  private trailOpacityValue = 0.65;
   private glowEnabledValue = false;
   private trailEnabledValue = false;
 
