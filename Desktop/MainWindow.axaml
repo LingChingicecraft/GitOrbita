@@ -768,7 +768,7 @@
                          TextChanged="OnCommandCatalogSearchChanged" />
 
                 <ScrollViewer Grid.Row="2" Margin="0,10,0,0">
-                  <StackPanel x:Name="CommandCatalogRows" Spacing="4" />
+                  <StackPanel x:Name="CommandCatalogRows" Spacing="4" Margin="0,0,28,0" />
                 </ScrollViewer>
 
                 <Button Grid.Row="3"
