@@ -101,6 +101,7 @@ public partial class MainWindow : Window
         {
             this.TimeRepoPath.Text = detected;
             this.WorkRepoPath.Text = detected;
+            this.SyncRepoPath.Text = detected;
         }
 
         if (!string.IsNullOrEmpty(this.settings.TrackRepo) &&
@@ -197,6 +198,11 @@ public partial class MainWindow : Window
             if (string.IsNullOrEmpty(this.WorkRepoPath.Text))
             {
                 this.WorkRepoPath.Text = path;
+            }
+
+            if (string.IsNullOrEmpty(this.SyncRepoPath.Text))
+            {
+                this.SyncRepoPath.Text = path;
             }
 
             this.TryLoadTracks();
@@ -668,6 +674,82 @@ public partial class MainWindow : Window
         this.WorktreeDiagStatus.Text = summary;
 
         this.WorktreeDiagFindings.ItemsSource = result.Findings
+            .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
+            .ToList();
+    }
+
+    private async void OnOpenSyncRepoClick(object? sender, RoutedEventArgs e)
+    {
+        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "选择 Git 仓库目录",
+            AllowMultiple = false,
+        });
+
+        if (folders.Count == 0)
+        {
+            return;
+        }
+
+        var path = folders[0].TryGetLocalPath();
+        if (!string.IsNullOrEmpty(path))
+        {
+            this.SyncRepoPath.Text = path;
+        }
+    }
+
+    private async void OnRunSyncDiagnosticClick(object? sender, RoutedEventArgs e) =>
+        await this.RunSyncDiagnosticAsync();
+
+    private async Task RunSyncDiagnosticAsync()
+    {
+        var path = this.SyncRepoPath.Text?.Trim();
+        var remote = this.SyncRemoteBox.Text?.Trim();
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.SyncDiagStatus.Text = "路径不存在：" + path;
+            return;
+        }
+
+        if (string.IsNullOrEmpty(remote))
+        {
+            this.SyncDiagStatus.Text = "请填写远端名（例如 origin）";
+            return;
+        }
+
+        this.RunSyncDiagButton.IsEnabled = false;
+        this.SyncDiagStatus.Text = "探测中…";
+        this.SyncDiagFindings.ItemsSource = null;
+
+        try
+        {
+            var outcome = await SyncDiagnostic.RunAsync(
+                path, remote, allowCredential: false, CancellationToken.None);
+            this.ShowSyncDiagnostic(outcome.Result);
+        }
+        catch (Exception ex)
+        {
+            this.SyncDiagStatus.Text = $"诊断失败：{ex.GetType().Name}: {ex.Message}";
+        }
+        finally
+        {
+            this.RunSyncDiagButton.IsEnabled = true;
+        }
+    }
+
+    private void ShowSyncDiagnostic(DiagnosticResult result)
+    {
+        var summary = $"适用性：{result.ApplicabilityText}";
+        if (!string.IsNullOrEmpty(result.ApplicabilityReason))
+        {
+            summary += $"（{result.ApplicabilityReason}）";
+        }
+
+        summary +=
+            $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
+        this.SyncDiagStatus.Text = summary;
+
+        this.SyncDiagFindings.ItemsSource = result.Findings
             .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
             .ToList();
     }
