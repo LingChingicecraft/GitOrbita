@@ -30,6 +30,8 @@ public enum CommandKind
     StashDrop,
     StashPop,
     StashApply,
+    PruneRefs,
+    RemoveRemote,
     PushForce,
     CleanUntracked,
     Checkout,
@@ -311,6 +313,14 @@ public static class CommandClassifier
                 detail = ApplyStashContent(after);
                 break;
 
+            case CommandKind.PruneRefs:
+                detail = ApplyPruneRefs(after, state, request.RemoteName);
+                break;
+
+            case CommandKind.RemoveRemote:
+                detail = ApplyRemoveRemote(after, state, request.RemoteName);
+                break;
+
             case CommandKind.CleanUntracked:
                 detail = ApplyClean(after, state);
                 break;
@@ -388,6 +398,7 @@ public static class CommandClassifier
         parents[newCommit] = head is null ? Array.Empty<string>() : new[] { head };
         world.Parents = parents;
 
+        AddIndexContents(world);
         MoveHead(world.Refs, state.HeadBranch, newCommit);
         return $"新增提交 {newCommit}，HEAD 指向它";
     }
@@ -410,8 +421,25 @@ public static class CommandClassifier
             : Array.Empty<string>();
         world.Parents = parents;
 
+        AddIndexContents(world);
         MoveHead(world.Refs, state.HeadBranch, newCommit);
         return $"以 {newCommit} 替换 HEAD 提交，旧提交失去 HEAD 引用";
+    }
+
+    private static void AddIndexContents(WorldlineData world)
+    {
+        var hashes = world.Index
+            .Select(TokenHash)
+            .Where(hash => !string.IsNullOrEmpty(hash) && !string.Equals(hash, "deleted", StringComparison.Ordinal))
+            .Select(hash => hash!)
+            .ToArray();
+        if (hashes.Length > 0)
+        {
+            world.Contents = world.Contents
+                .Union(hashes, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(item => item, StringComparer.Ordinal)
+                .ToArray();
+        }
     }
 
     private static string ApplyDeleteTag(WorldlineData world, string? tagName)
@@ -656,6 +684,47 @@ public static class CommandClassifier
             : $"删除 {removed} 项路径内容，对象仍保留";
     }
 
+    private static string ApplyPruneRefs(WorldlineData world, RepoState state, string? remote)
+    {
+        if (string.IsNullOrWhiteSpace(remote))
+        {
+            return "未指定远端";
+        }
+
+        var keep = state.RemoteRefs.Keys.ToHashSet(StringComparer.Ordinal);
+        var stale = world.Refs.Keys
+            .Where(key => key.StartsWith(remote + "/", StringComparison.Ordinal) && !keep.Contains(key))
+            .ToArray();
+        foreach (var key in stale)
+        {
+            world.Refs.Remove(key);
+        }
+
+        return stale.Length == 0
+            ? $"远端 {remote} 没有失效跟踪引用"
+            : $"删除 {stale.Length} 个失效远端跟踪引用";
+    }
+
+    private static string ApplyRemoveRemote(WorldlineData world, RepoState state, string? remote)
+    {
+        if (string.IsNullOrWhiteSpace(remote))
+        {
+            return "未指定远端";
+        }
+
+        var keys = world.Refs.Keys
+            .Where(key => key.StartsWith(remote + "/", StringComparison.Ordinal))
+            .ToArray();
+        foreach (var key in keys)
+        {
+            world.Refs.Remove(key);
+        }
+
+        return keys.Length == 0
+            ? $"远端 {remote} 没有跟踪引用"
+            : $"移除远端 {remote} 的 {keys.Length} 个跟踪引用，对象仍保留";
+    }
+
     private static string ApplyFetch(WorldlineData world, RepoState state, string? remote)
     {
         var candidates = state.RemoteRefs
@@ -747,6 +816,12 @@ public static class CommandClassifier
             : $"远端引用 {key} 从 {old[..Math.Min(8, old.Length)]} 更新到 HEAD";
     }
 
+    private static string? TokenHash(string token)
+    {
+        var separator = token.IndexOf("@", StringComparison.Ordinal);
+        return separator < 0 ? null : token[(separator + 1)..];
+    }
+
     private static string? TokenPath(string token)
     {
         var separator = token.IndexOf("@", StringComparison.Ordinal);
@@ -790,6 +865,7 @@ public static class CommandClassifier
             Worktree = source.Worktree.ToArray(),
             Index = source.Index.ToArray(),
             Stash = source.Stash.ToArray(),
+            Contents = source.Contents.ToArray(),
         };
 
     private static async Task<RepoState> ReadStateAsync(
@@ -884,6 +960,20 @@ public static class CommandClassifier
             }
         }
 
+        var contents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var address in refs.Values.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var delta = await session.ReadTreeDeltaAsync(null, address, ct);
+            foreach (var entry in delta)
+            {
+                if (entry.NewAddress is { } contentAddress)
+                {
+                    contents.Add(contentAddress);
+                    objects.Add(contentAddress);
+                }
+            }
+        }
+
         foreach (var file in working.StagedFiles)
         {
             if (file.IndexHash is { } stagedHash)
@@ -910,6 +1000,7 @@ public static class CommandClassifier
             Worktree = worktreeTokens.ToArray(),
             Index = indexTokens.ToArray(),
             Stash = stashTokens.ToArray(),
+            Contents = contents.ToArray(),
         };
 
         return new RepoState(

@@ -12,6 +12,7 @@ type WorldData() =
     member val Worktree: string[] = [||] with get, set
     member val Index: string[] = [||] with get, set
     member val Stash: string[] = [||] with get, set
+    member val Contents: string[] = [||] with get, set
 
 /// <summary>Result exposed to C#.</summary>
 type ClassificationResult(verdict: string, guaranteesMonotonic: bool, holdingsMonotonic: bool) =
@@ -33,7 +34,8 @@ type CSharpApi =
             |> Map.ofSeq
           Worktree = data.Worktree |> Set.ofArray
           Index = data.Index |> Set.ofArray
-          Stash = data.Stash |> Set.ofArray }
+          Stash = data.Stash |> Set.ofArray
+          Contents = data.Contents |> Set.ofArray }
 
     static member Classify(before: WorldData, after: WorldData) : ClassificationResult =
         let beforeWorld = CSharpApi.ToWorld(before)

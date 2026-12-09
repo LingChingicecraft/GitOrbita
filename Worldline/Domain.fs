@@ -15,7 +15,8 @@ type World =
       Commits: Map<Hash, Hash list>
       Worktree: Set<Hash>
       Index: Set<Hash>
-      Stash: Set<Hash> }
+      Stash: Set<Hash>
+      Contents: Set<Hash> }
 
 /// <summary>The three world-line verdicts.</summary>
 type Verdict =
@@ -46,14 +47,15 @@ module World =
         |> Seq.map snd
         |> Seq.fold (fun acc target -> Set.union acc (ancestors world.Commits target)) Set.empty
 
-    /// <summary>G(W): ref-guaranteed history plus worktree content.</summary>
+    /// <summary>G(W): ref-guaranteed commits, snapshot contents, worktree/index/stash content.</summary>
     let guaranteed (world: World) : Set<Hash> =
         reachable world
+        |> Set.union world.Contents
         |> Set.union world.Worktree
         |> Set.union world.Index
         |> Set.union world.Stash
 
-    /// <summary>Rec(W): every object in the database plus worktree content.</summary>
+    /// <summary>Rec(W): every object in the database plus worktree/index content.</summary>
     let holdings (world: World) : Set<Hash> =
         world.Objects
         |> Set.union world.Worktree

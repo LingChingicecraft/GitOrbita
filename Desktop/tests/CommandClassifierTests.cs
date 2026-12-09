@@ -207,6 +207,31 @@ public sealed class CommandClassifierTests
         Assert.That(result.Verdict, Is.EqualTo("Advance"));
         Assert.That(result.Detail, Does.Contain("保留"));
     }
+    [Test]
+    public async Task RemoveCleanTrackedFileKeepsGuarantees()
+    {
+        var repo = this.CreateRepository();
+
+        var result = await CommandClassifier.ClassifyAsync(
+            repo,
+            new CommandRequest(CommandKind.RemovePath, Path: "a.txt"));
+
+        Assert.That(result.Verdict, Is.EqualTo("Advance"));
+        Assert.That(result.Detail, Does.Contain("没有"));
+    }
+
+    [Test]
+    public async Task RemoveRemoteRewritesWhenRemoteTipIsUnique()
+    {
+        var (repo, _) = this.CreateRepositoryWithAheadRemote();
+
+        var result = await CommandClassifier.ClassifyAsync(
+            repo,
+            new CommandRequest(CommandKind.RemoveRemote, RemoteName: "origin"));
+
+        Assert.That(result.Verdict, Is.EqualTo("Rewrite"));
+        Assert.That(result.Detail, Does.Contain("移除远端"));
+    }
     private string CreateRepository()
     {
         var repo = Path.Combine(Path.GetTempPath(), "gitorbita-tests-" + Guid.NewGuid().ToString("N"));
