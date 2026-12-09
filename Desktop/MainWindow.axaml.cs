@@ -12,6 +12,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using GitOrbita.Desktop.Diagnostics;
 using GitOrbita.Desktop.History;
 
 namespace GitOrbita.Desktop;
@@ -95,6 +96,11 @@ public partial class MainWindow : Window
         }
 
         detected ??= FindRepositoryRoot(AppContext.BaseDirectory);
+
+        if (!string.IsNullOrEmpty(detected))
+        {
+            this.TimeRepoPath.Text = detected;
+        }
 
         if (!string.IsNullOrEmpty(this.settings.TrackRepo) &&
             Directory.Exists(this.settings.TrackRepo))
@@ -182,6 +188,11 @@ public partial class MainWindow : Window
                 $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道";
             this.settings.SwimlaneRepo = path;
             SettingsStore.Save(this.settings);
+            if (string.IsNullOrEmpty(this.TimeRepoPath.Text))
+            {
+                this.TimeRepoPath.Text = path;
+            }
+
             this.TryLoadTracks();
 
             if (string.IsNullOrEmpty(this.TrackRepoPath.Text))
@@ -501,6 +512,82 @@ public partial class MainWindow : Window
         var thumbCenter = e.GetPosition(this.TrackHScroll).X - 4 - (this.TrackHThumb.Width / 2);
         var ratio = Math.Clamp(thumbCenter / maxThumbX, 0, 1);
         this.TrackScroll.Offset = new Vector(ratio * maxOffset, this.TrackScroll.Offset.Y);
+    }
+
+    private async void OnOpenTimeRepoClick(object? sender, RoutedEventArgs e)
+    {
+        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "选择 Git 仓库目录",
+            AllowMultiple = false,
+        });
+
+        if (folders.Count == 0)
+        {
+            return;
+        }
+
+        var path = folders[0].TryGetLocalPath();
+        if (!string.IsNullOrEmpty(path))
+        {
+            this.TimeRepoPath.Text = path;
+        }
+    }
+
+    private void OnTimeRepoPathKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+        }
+    }
+
+    private async void OnRunTimeDiagnosticClick(object? sender, RoutedEventArgs e) =>
+        await this.RunTimeDiagnosticAsync();
+
+    private async Task RunTimeDiagnosticAsync()
+    {
+        var path = this.TimeRepoPath.Text?.Trim();
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.TimeDiagStatus.Text = "路径不存在：" + path;
+            return;
+        }
+
+        this.RunTimeDiagButton.IsEnabled = false;
+        this.TimeDiagStatus.Text = "诊断中…";
+        this.TimeDiagFindings.ItemsSource = null;
+
+        try
+        {
+            var result = await TimeHygieneDiagnostic.RunAsync(path, CancellationToken.None);
+            this.ShowTimeDiagnostic(result);
+        }
+        catch (Exception ex)
+        {
+            this.TimeDiagStatus.Text = $"诊断失败：{ex.GetType().Name}: {ex.Message}";
+        }
+        finally
+        {
+            this.RunTimeDiagButton.IsEnabled = true;
+        }
+    }
+
+    private void ShowTimeDiagnostic(DiagnosticResult result)
+    {
+        var summary = $"适用性：{result.ApplicabilityText}";
+        if (!string.IsNullOrEmpty(result.ApplicabilityReason))
+        {
+            summary += $"（{result.ApplicabilityReason}）";
+        }
+
+        summary +=
+            $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
+        this.TimeDiagStatus.Text = summary;
+
+        this.TimeDiagFindings.ItemsSource = result.Findings
+            .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
+            .ToList();
     }
 
     private async Task MaybeScreenshotAsync()
