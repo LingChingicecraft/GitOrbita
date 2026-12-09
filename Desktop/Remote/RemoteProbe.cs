@@ -468,10 +468,7 @@ public sealed class GitLsRemoteProbe : IRemoteProbe
 
         public static RemotePaths Ensure()
         {
-            var root = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "GitOrbita",
-                "remote");
+            var root = Path.Combine(AppContext.BaseDirectory, "data", "remote");
             Directory.CreateDirectory(root);
 
             var emptyConfig = Path.Combine(root, "empty.gitconfig");

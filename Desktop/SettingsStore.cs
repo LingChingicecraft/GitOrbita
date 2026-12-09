@@ -25,11 +25,9 @@ public static class SettingsStore
         WriteIndented = true,
     };
 
+    // 只写应用目录（D5/C1 的便携承诺）：配置放在可执行文件旁的 data 子目录。
     private static string SettingsPath =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "GitOrbita",
-            "settings.json");
+        Path.Combine(AppContext.BaseDirectory, "data", "settings.json");
 
     public static AppSettings Load()
     {
