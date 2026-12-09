@@ -45,6 +45,7 @@ public partial class MainWindow : Window
     private IReadOnlyList<string>? pendingCommandFocus;
     private readonly List<CommandRowBinding> commandRows = new();
     private int commandSelectionIndex = -1;
+    private string commandVerdictFilter = string.Empty;
     private bool draggingSplitter;
     private double dragStartX;
     private double dragStartWidth;
@@ -1316,6 +1317,7 @@ public partial class MainWindow : Window
             : "";
         this.CommandRows.IsVisible = depth != 4;
         this.CommandCatalogButton.IsVisible = depth != 4;
+        this.CommandFilterPanel.IsVisible = depth != 4;
 
         if (depth == 4)
         {
@@ -1327,13 +1329,15 @@ public partial class MainWindow : Window
             this.CommandDrawerClose.IsVisible = true;
         }
 
+        var visible = this.FilteredCommandSuggestions();
         this.CommandRows.Children.Clear();
         this.commandRows.Clear();
         this.commandSelectionIndex = -1;
+        this.UpdateCommandFilterStyles();
 
         if (depth != 4)
         {
-            foreach (var suggestion in this.commandSuggestions)
+            foreach (var suggestion in visible)
             {
                 var binding = this.BuildCommandRow(suggestion, depth);
                 this.commandRows.Add(binding);
@@ -1347,7 +1351,11 @@ public partial class MainWindow : Window
             ? "命令显示已关闭（4 级）。"
             : this.commandSuggestions.Count == 0
                 ? ""
-                : $"共 {this.commandSuggestions.Count} 条建议；↑↓ 选择 · Enter 复制 · Ctrl+Enter 打开终端。";
+                : visible.Count == 0
+                    ? "没有匹配的命令；调整筛选或搜索词。"
+                    : visible.Count == this.commandSuggestions.Count
+                        ? $"共 {visible.Count} 条建议；↑↓ 选择 · Enter 复制 · Ctrl+Enter 打开终端。"
+                        : $"显示 {visible.Count}/{this.commandSuggestions.Count} 条；↑↓ 选择 · Enter 复制 · Ctrl+Enter 打开终端。";
     }
 
     private static string BadgeTextFor(string verdict) => verdict switch
@@ -1978,6 +1986,67 @@ public partial class MainWindow : Window
         }
 
         return true;
+    }
+    private IReadOnlyList<CommandSuggestion> FilteredCommandSuggestions()
+    {
+        var query = this.CommandSearchBox.Text?.Trim() ?? string.Empty;
+        return this.commandSuggestions
+            .Where(suggestion =>
+                (this.commandVerdictFilter.Length == 0 ||
+                 string.Equals(suggestion.Verdict, this.commandVerdictFilter, StringComparison.Ordinal)) &&
+                (query.Length == 0 ||
+                 FuzzyMatch(suggestion.CommandText, query) ||
+                 FuzzyMatch(suggestion.Description, query) ||
+                 FuzzyMatch(suggestion.Definition.Category, query) ||
+                 FuzzyMatch(suggestion.Definition.Id, query) ||
+                 FuzzyMatch(BadgeTextFor(suggestion.Verdict), query)))
+            .ToList();
+    }
+
+    private void OnCommandSearchChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (this.commandsLoaded)
+        {
+            this.RebuildCommandEntries();
+        }
+    }
+
+    private void OnCommandVerdictFilterClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is not string verdict)
+        {
+            return;
+        }
+
+        this.commandVerdictFilter = verdict;
+        if (this.commandsLoaded)
+        {
+            this.RebuildCommandEntries();
+        }
+    }
+
+    private void UpdateCommandFilterStyles()
+    {
+        var buttons = new (Button Button, string Verdict, string Color)[]
+        {
+            (this.CommandFilterAll, string.Empty, "#CFE3FF"),
+            (this.CommandFilterAdvance, "Advance", "#7EE787"),
+            (this.CommandFilterRewrite, "Rewrite", "#FFD166"),
+            (this.CommandFilterErase, "Erase", "#FF6B6B"),
+        };
+
+        foreach (var (button, verdict, color) in buttons)
+        {
+            var active = string.Equals(this.commandVerdictFilter, verdict, StringComparison.Ordinal);
+            button.Background = active
+                ? new SolidColorBrush(Color.Parse("#1A2C4A"))
+                : new SolidColorBrush(Colors.Transparent);
+            button.Foreground = new SolidColorBrush(Color.Parse(active ? color : "#5E7899"));
+            button.BorderBrush = new SolidColorBrush(Color.Parse(active ? color : "#1B2A44"));
+            button.FontWeight = active
+                ? Avalonia.Media.FontWeight.SemiBold
+                : Avalonia.Media.FontWeight.Normal;
+        }
     }
     private void OnCommandCatalogSearchChanged(object? sender, TextChangedEventArgs e) =>
         this.BuildCatalogRows(this.CommandCatalogSearch.Text ?? string.Empty);
