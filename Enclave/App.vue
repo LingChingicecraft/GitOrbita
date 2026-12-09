@@ -1,6 +1,6 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { Starmap } from './Starmap';
+import { Starmap, type PanDirection } from './Starmap';
 import type { ServerMessage } from './protocol';
 
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -11,6 +11,7 @@ const chunks = ref(0);
 const lastChunkMs = ref(0);
 const elapsedMs = ref(0);
 const fps = ref(0);
+const activePan = ref<PanDirection | null>(null);
 
 let map: Starmap | undefined;
 let socket: WebSocket | undefined;
@@ -27,6 +28,67 @@ function fail(message: string): void {
   window.__gitorbitaShowFatal?.(message);
 }
 
+function directionFromKey(key: string): PanDirection | null {
+  switch (key) {
+    case 'ArrowUp':
+      return 'up';
+    case 'ArrowDown':
+      return 'down';
+    case 'ArrowLeft':
+      return 'left';
+    case 'ArrowRight':
+      return 'right';
+    default:
+      return null;
+  }
+}
+
+function startPan(direction: PanDirection): void {
+  activePan.value = direction;
+  map?.nudgePan(direction);
+  map?.setPanDirection(direction);
+}
+
+function stopPan(direction?: PanDirection): void {
+  if (direction && activePan.value !== direction) {
+    return;
+  }
+
+  activePan.value = null;
+  map?.setPanDirection(null);
+}
+
+function onKeyDown(event: KeyboardEvent): void {
+  const direction = directionFromKey(event.key);
+  if (!direction) {
+    return;
+  }
+
+  event.preventDefault();
+  if (activePan.value === direction) {
+    return;
+  }
+
+  startPan(direction);
+}
+
+function onKeyUp(event: KeyboardEvent): void {
+  const direction = directionFromKey(event.key);
+  if (direction) {
+    stopPan(direction);
+  }
+}
+
+function onWindowPointerUp(): void {
+  if (activePan.value) {
+    stopPan();
+  }
+}
+
+function onWindowBlur(): void {
+  stopPan();
+}
+
 onMounted(() => {
   if (!canvas.value) {
     return;
@@ -36,6 +98,11 @@ onMounted(() => {
   timer = window.setInterval(() => {
     fps.value = map?.fps ?? 0;
   }, 500);
+
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('pointerup', onWindowPointerUp);
+  window.addEventListener('blur', onWindowBlur);
 
   const token = tokenFromPath();
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -105,6 +172,11 @@ onBeforeUnmount(() => {
   if (timer !== undefined) {
     window.clearInterval(timer);
   }
+  window.removeEventListener('keydown', onKeyDown);
+  window.removeEventListener('keyup', onKeyUp);
+  window.removeEventListener('pointerup', onWindowPointerUp);
+  window.removeEventListener('blur', onWindowBlur);
+  map?.setPanDirection(null);
   socket?.close();
 });
 </script>
@@ -122,6 +194,45 @@ onBeforeUnmount(() => {
     <div class="hud-row"><span>last chunk</span><span>{{ lastChunkMs.toFixed(1) }} ms</span></div>
     <div class="hud-row"><span>elapsed</span><span>{{ elapsedMs }} ms</span></div>
     <div class="hud-row"><span>fps</span><span>{{ fps }}</span></div>
+  </div>
+
+  <div class="dpad" aria-label="移动星图">
+    <button
+      type="button"
+      class="dpad-btn up"
+      :class="{ active: activePan === 'up' }"
+      @pointerdown.prevent="startPan('up')"
+      @pointerup="stopPan('up')"
+      @pointerleave="stopPan('up')"
+      @pointercancel="stopPan('up')"
+    >↑</button>
+    <button
+      type="button"
+      class="dpad-btn left"
+      :class="{ active: activePan === 'left' }"
+      @pointerdown.prevent="startPan('left')"
+      @pointerup="stopPan('left')"
+      @pointerleave="stopPan('left')"
+      @pointercancel="stopPan('left')"
+    >←</button>
+    <button
+      type="button"
+      class="dpad-btn right"
+      :class="{ active: activePan === 'right' }"
+      @pointerdown.prevent="startPan('right')"
+      @pointerup="stopPan('right')"
+      @pointerleave="stopPan('right')"
+      @pointercancel="stopPan('right')"
+    >→</button>
+    <button
+      type="button"
+      class="dpad-btn down"
+      :class="{ active: activePan === 'down' }"
+      @pointerdown.prevent="startPan('down')"
+      @pointerup="stopPan('down')"
+      @pointerleave="stopPan('down')"
+      @pointercancel="stopPan('down')"
+    >↓</button>
   </div>
 </template>
 
@@ -171,5 +282,59 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   gap: 18px;
+}
+
+.dpad {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  grid-template-columns: 44px 44px 44px;
+  grid-template-rows: 44px 44px 44px;
+  gap: 6px;
+  user-select: none;
+  touch-action: none;
+}
+
+.dpad-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #2a5d8f;
+  border-radius: 8px;
+  background: rgba(17, 48, 90, 0.82);
+  color: #cfe3ff;
+  font: 18px/1 Consolas, 'Cascadia Mono', monospace;
+  cursor: pointer;
+  outline: none;
+}
+
+.dpad-btn:hover {
+  border-color: #8fd0ff;
+}
+
+.dpad-btn.active {
+  background: #1e5a96;
+  border-color: #8fd0ff;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(143, 208, 255, 0.55);
+}
+
+.dpad-btn.up {
+  grid-area: 1 / 2;
+}
+
+.dpad-btn.left {
+  grid-area: 2 / 1;
+}
+
+.dpad-btn.right {
+  grid-area: 2 / 3;
+}
+
+.dpad-btn.down {
+  grid-area: 3 / 2;
 }
 </style>

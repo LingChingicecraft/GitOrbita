@@ -1,5 +1,7 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import type { ParamsMessage, StarEdge, StarNode } from './protocol';
+
+export type PanDirection = 'up' | 'down' | 'left' | 'right';
 
 const DEFAULT_PALETTE = [
   '#FF6B6B', '#FFD166', '#7EE787', '#4DD0E1',
@@ -54,6 +56,8 @@ export class Starmap {
   private rotateSensitivityValue = 0.005;
   private coordinateScaleValue = 2.2;
 
+  private panDirectionValue: PanDirection | null = null;
+  private lastFrameAt = performance.now();
   private frames = 0;
   private lastFpsAt = performance.now();
   public fps = 0;
@@ -285,6 +289,31 @@ export class Starmap {
     this.updateLines();
   }
 
+  public setPanDirection(direction: PanDirection | null): void {
+    this.panDirectionValue = direction;
+  }
+
+  public nudgePan(direction: PanDirection): void {
+    this.pan(direction, 0.04);
+  }
+
+  private pan(direction: PanDirection, amount: number): void {
+    switch (direction) {
+      case 'up':
+        this.group.position.y += amount;
+        break;
+      case 'down':
+        this.group.position.y -= amount;
+        break;
+      case 'left':
+        this.group.position.x -= amount;
+        break;
+      case 'right':
+        this.group.position.x += amount;
+        break;
+    }
+  }
+
   public applyParams(params: ParamsMessage): void {
     this.pointSizeValue = params.pointSize;
     this.mainPointSizeValue = params.mainPointSize;
@@ -435,8 +464,14 @@ export class Starmap {
     return new THREE.Color(this.palette[index]);
   }
 
-  private readonly animate = (): void => {
+  private readonly animate = (time: number = performance.now()): void => {
     requestAnimationFrame(this.animate);
+
+    const delta = Math.min(0.05, (time - this.lastFrameAt) / 1000);
+    this.lastFrameAt = time;
+    if (this.panDirectionValue) {
+      this.pan(this.panDirectionValue, delta * 1.2);
+    }
 
     this.frames++;
     const now = performance.now();
