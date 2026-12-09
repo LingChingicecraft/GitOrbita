@@ -21,5 +21,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\starmap.json" Link="starmap.json" />
+    <Compile Remove="tests\**\*.cs" />
   </ItemGroup>
 </Project>

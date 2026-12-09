@@ -155,6 +155,29 @@ public static class CommandCatalog
         },
     ];
 
+    private static readonly CommandParameter[] OldPathParameter =
+    [
+        new()
+        {
+            Id = "old",
+            Label = "旧路径",
+            Kind = CommandParameterKind.Path,
+            Placeholder = "旧路径",
+            Required = true,
+        },
+    ];
+
+    private static readonly CommandParameter[] NewPathParameter =
+    [
+        new()
+        {
+            Id = "new",
+            Label = "新路径",
+            Kind = CommandParameterKind.Path,
+            Placeholder = "新路径",
+            Required = true,
+        },
+    ];
     private static readonly CommandParameter[] RemoteBranchParameter =
     [
         new()
@@ -237,9 +260,9 @@ public static class CommandCatalog
             parameters: CommitParameters),
         Entry("log", "git log --oneline", "查看提交历史", "历史", "Advance", 4, buildable: true, kind: CommandKind.Inspect),
         Entry("diff", "git diff", "查看未暂存的改动", "历史", "Advance", 5, buildable: true, kind: CommandKind.Inspect),
-        Entry("pull", "git pull <remote>", "拉取并合并远端分支", "远端", "Advance", 6, buildable: true, kind: CommandKind.Inspect, template: "git pull {remote}", parameters: RemoteParameter),
+        Entry("pull", "git pull <remote>", "拉取并合并远端分支", "远端", "Advance", 6, buildable: true, kind: CommandKind.PullMerge, template: "git pull {remote}", parameters: RemoteParameter),
         Entry("push", "git push <remote>", "推送本地提交到远端", "远端", "Advance", 7, buildable: true, kind: CommandKind.Inspect, template: "git push {remote}", parameters: RemoteParameter),
-        Entry("fetch", "git fetch <remote>", "拉取远端引用，不合并", "远端", "Advance", 8, buildable: true, kind: CommandKind.Inspect, template: "git fetch {remote}", parameters: RemoteParameter),
+        Entry("fetch", "git fetch <remote>", "拉取远端引用，不合并", "远端", "Advance", 8, buildable: true, kind: CommandKind.Fetch, template: "git fetch {remote}", parameters: RemoteParameter),
         Entry("switch", "git switch <branch>", "切换到另一个分支", "分支", "Advance", 9, buildable: true, kind: CommandKind.SwitchBranch, template: "git switch {branch}", parameters: BranchParameter),
         Entry("branch-list", "git branch", "列出本地分支", "分支", "Advance", 10, buildable: true, kind: CommandKind.Inspect),
         Entry("stash", "git stash", "暂存当前修改", "清理", "Advance", 11, buildable: true, kind: CommandKind.Inspect),
@@ -268,7 +291,7 @@ public static class CommandCatalog
         Entry("revert", "git revert <commit>", "生成一个反向提交来撤销改动", "回退", "Advance", 38, buildable: true, kind: CommandKind.Inspect, template: "git revert {commit}", parameters: CommitParameter),
         Entry("restore-staged", "git restore --staged <path>", "把文件移出暂存区，保留工作区", "回退", "Advance", 39, buildable: true, kind: CommandKind.UnstagePath, template: "git restore --staged {path}", parameters: PathParameter),
         Entry("reset-unstage", "git reset <path>", "取消暂存，保留工作区修改", "回退", "Advance", 40, buildable: true, kind: CommandKind.UnstagePath, template: "git reset {path}", parameters: PathParameter),
-        Entry("fetch-prune", "git fetch --prune <remote>", "拉取并清理已删除的远端引用", "远端", "Advance", 41, buildable: true, kind: CommandKind.Inspect, template: "git fetch --prune {remote}", parameters: RemoteParameter),
+        Entry("fetch-prune", "git fetch --prune <remote>", "拉取并清理已删除的远端引用", "远端", "Advance", 41, buildable: true, kind: CommandKind.Fetch, template: "git fetch --prune {remote}", parameters: RemoteParameter),
         Entry("pull-rebase", "git pull --rebase <remote>", "拉取远端并变基当前分支", "远端", "Advance", 42, buildable: true, kind: CommandKind.Inspect, template: "git pull --rebase {remote}", parameters: RemoteParameter),
         Entry("clean-fdx", "git clean -fdx", "删除未跟踪文件和被忽略文件", "清理", "Erase", 43, buildable: true, kind: CommandKind.CleanUntracked),
         Entry("tag-annotated", "git tag -a <name> -m \"message\"", "创建带注释的标签", "标签", "Advance", 44, buildable: true, kind: CommandKind.Inspect, template: "git tag -a {name} -m \"{message}\"", parameters: [.. NameParameter, .. MessageParameter]),
@@ -284,7 +307,7 @@ public static class CommandCatalog
         Entry("push-force-lease", "git push --force-with-lease <remote>", "安全强制推送，远端旧提交可能悬空", "远端", "Rewrite", 54, buildable: true, kind: CommandKind.PushForce, template: "git push --force-with-lease {remote}", parameters: RemoteParameter),
         Entry("gc", "git gc", "压缩对象库并清理不可达对象", "维护", "Erase", 55),
         Entry("worktree-list", "git worktree list", "列出所有工作树", "维护", "Advance", 56, buildable: true, kind: CommandKind.Inspect),
-        Entry("stash-drop", "git stash drop", "丢弃 stash，旧提交可能悬空", "清理", "Rewrite", 57),
+        Entry("stash-drop", "git stash drop", "丢弃 stash，旧提交可能悬空", "清理", "Rewrite", 57, buildable: true, kind: CommandKind.StashDrop),
         Entry("push-tags", "git push --tags", "推送所有标签", "远端", "Advance", 58, buildable: true, kind: CommandKind.Inspect),
         Entry("add-p", "git add -p", "交互式选择要暂存的片段", "提交", "Advance", 59, buildable: true, kind: CommandKind.Inspect),
         Entry("add-all", "git add -A", "暂存所有改动（含删除）", "提交", "Advance", 60, buildable: true, kind: CommandKind.AddPath),
@@ -292,12 +315,12 @@ public static class CommandCatalog
         Entry("rm-cached", "git rm --cached <path>", "从索引移除但保留工作区文件", "提交", "Advance", 62, buildable: true, kind: CommandKind.UnstagePath, template: "git rm --cached {path}", parameters: PathParameter),
         Entry("diff-cached", "git diff --cached", "查看已暂存的改动", "历史", "Advance", 63, buildable: true, kind: CommandKind.Inspect),
         Entry("status-short", "git status --short", "用短格式查看状态", "基础", "Advance", 64, buildable: true, kind: CommandKind.Inspect),
-        Entry("fetch-all", "git fetch --all", "拉取所有远端", "远端", "Advance", 65, buildable: true, kind: CommandKind.Inspect),
+        Entry("fetch-all", "git fetch --all", "拉取所有远端", "远端", "Advance", 65, buildable: true, kind: CommandKind.Fetch),
         Entry("pull-ff-only", "git pull --ff-only <remote>", "只做快进合并", "远端", "Advance", 66, buildable: true, kind: CommandKind.Inspect, template: "git pull --ff-only {remote}", parameters: RemoteParameter),
         Entry("remote-remove", "git remote remove <name>", "移除一个远端配置", "远端", "Advance", 67, buildable: true, kind: CommandKind.Inspect, template: "git remote remove {name}", parameters: NameParameter),
         Entry("remote-set-url", "git remote set-url <name> <url>", "修改远端地址", "远端", "Advance", 68, buildable: true, kind: CommandKind.Inspect, template: "git remote set-url {name} {url}", parameters: [.. NameParameter, .. UrlParameter]),
         Entry("ls-remote", "git ls-remote <remote>", "列出远端引用", "远端", "Advance", 69, buildable: true, kind: CommandKind.Inspect, template: "git ls-remote {remote}", parameters: RemoteParameter),
-        Entry("remote-prune", "git remote prune <remote>", "清理远端已删除的跟踪分支", "远端", "Advance", 70, buildable: true, kind: CommandKind.Inspect, template: "git remote prune {remote}", parameters: RemoteParameter),
+        Entry("remote-prune", "git remote prune <remote>", "清理远端已删除的跟踪分支", "远端", "Advance", 70, buildable: true, kind: CommandKind.Fetch, template: "git remote prune {remote}", parameters: RemoteParameter),
         Entry("stash-push", "git stash push -m \"message\"", "带说明地暂存当前修改", "清理", "Advance", 71, buildable: true, kind: CommandKind.Inspect, template: "git stash push -m \"{message}\"", parameters: MessageParameter),
         Entry("stash-apply", "git stash apply", "恢复 stash 但保留记录", "清理", "Advance", 72, buildable: true, kind: CommandKind.Inspect),
         Entry("stash-show", "git stash show -p", "查看 stash 的具体改动", "清理", "Advance", 73, buildable: true, kind: CommandKind.Inspect),
@@ -305,9 +328,9 @@ public static class CommandCatalog
         Entry("restore-source", "git restore --source <commit> <path>", "从指定提交恢复文件", "回退", "Erase", 75, buildable: true, kind: CommandKind.RestorePath, template: "git restore --source {commit} {path}", parameters: [.. CommitParameter, .. PathParameter]),
         Entry("diff-path", "git diff <path>", "查看单个文件的改动", "历史", "Advance", 76, buildable: true, kind: CommandKind.Inspect, template: "git diff {path}", parameters: PathParameter),
         Entry("log-path", "git log --oneline -- <path>", "查看单个文件的提交历史", "历史", "Advance", 77, buildable: true, kind: CommandKind.Inspect, template: "git log --oneline -- {path}", parameters: PathParameter),
-        Entry("rm", "git rm <path>", "删除文件并暂存删除", "提交", "Erase", 78),
-        Entry("mv", "git mv <old> <new>", "移动或重命名文件", "提交", "Advance", 79),
-        Entry("stash-clear", "git stash clear", "清空所有 stash 记录", "清理", "Erase", 80),
+        Entry("rm", "git rm <path>", "删除文件并暂存删除", "提交", "Erase", 78, buildable: true, kind: CommandKind.RemovePath, template: "git rm {path}", parameters: PathParameter),
+        Entry("mv", "git mv <old> <new>", "移动或重命名文件", "提交", "Rewrite", 79, buildable: true, kind: CommandKind.MovePath, template: "git mv {old} {new}", parameters: [.. OldPathParameter, .. NewPathParameter]),
+        Entry("stash-clear", "git stash clear", "清空所有 stash 记录", "清理", "Erase", 80, buildable: true, kind: CommandKind.StashDrop),
         Entry("amend", "git commit --amend --no-edit", "用新提交替换 HEAD，旧提交失去引用", "提交", "Rewrite", 8, buildable: true, kind: CommandKind.AmendCommit),
         Entry("reset-keep", "git reset --keep HEAD~1", "回退一次提交，保留未冲突的工作区", "回退", "Rewrite", 10, buildable: true, kind: CommandKind.ResetMixed),
         Entry("tag-delete", "git tag -d <name>", "删除本地标签，标签引用消失", "标签", "Rewrite", 32, buildable: true, kind: CommandKind.DeleteTag, template: "git tag -d {tag}", parameters: TagParameter),

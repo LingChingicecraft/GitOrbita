@@ -230,6 +230,13 @@ internal static class Program
                 kind = CommandKind.PushForce;
                 remote = branch;
                 break;
+            case "stash-drop":
+                kind = CommandKind.StashDrop;
+                break;
+            case "fetch":
+                kind = CommandKind.Fetch;
+                remote = branch;
+                break;
             case "reset-hard":
                 kind = CommandKind.ResetHard;
                 break;

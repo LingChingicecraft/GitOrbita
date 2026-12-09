@@ -900,7 +900,7 @@
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="5. 当前模型的边界" Foreground="#8FD0FF" FontSize="14" />
-                <TextBlock Text="索引与路径级 restore 已纳入内容模型；stash 引用、远端 fetch/pull 的完整副作用、rename/delete 仍未完整建模。遇到未建模的命令时，应把它当作「未建模」，不要把徽标当成完整 Git 语义。"
+                <TextBlock Text="索引、路径级 restore、rm/mv、pull、stash 引用已纳入模型；stash 内容与 fetch 的远端对象增量仍未完整建模。遇到未建模的命令时，应把它当作「未建模」，不要把徽标当成完整 Git 语义。"
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="6. 怎么读命令面板" Foreground="#8FD0FF" FontSize="14" />

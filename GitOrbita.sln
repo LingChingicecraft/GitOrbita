@@ -13,9 +13,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Desktop", "Desktop\Desktop.
 EndProject
 Project("{F2A71F9B-5D33-465A-A702-920D77279786}") = "Worldline", "Worldline\Worldline.fsproj", "{44F05502-F690-4CE9-AF7A-8CC5A50BAC66}"
 EndProject
-EndProject
-EndProject
 Project("{F2A71F9B-5D33-465A-A702-920D77279786}") = "Worldline.Tests", "Worldline\tests\Worldline.Tests.fsproj", "{B78CC51C-8404-46BC-AE1D-ECAEDB8CBEC7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Desktop.Tests", "Desktop\tests\Desktop.Tests.csproj", "{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -99,10 +99,20 @@ Global
 		{B78CC51C-8404-46BC-AE1D-ECAEDB8CBEC7}.Release|x64.Build.0 = Release|Any CPU
 		{B78CC51C-8404-46BC-AE1D-ECAEDB8CBEC7}.Release|x86.ActiveCfg = Release|Any CPU
 		{B78CC51C-8404-46BC-AE1D-ECAEDB8CBEC7}.Release|x86.Build.0 = Release|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Debug|x64.Build.0 = Debug|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Debug|x86.Build.0 = Debug|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Release|x64.ActiveCfg = Release|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Release|x64.Build.0 = Release|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Release|x86.ActiveCfg = Release|Any CPU
+		{0EE3D690-6E4A-46AE-8B17-47E3A6A1C660}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
-	EndGlobalSection
-	GlobalSection(NestedProjects) = preSolution
 	EndGlobalSection
 EndGlobal

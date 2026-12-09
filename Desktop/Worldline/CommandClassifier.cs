@@ -16,6 +16,10 @@ public enum CommandKind
     UnstagePath,
     SwitchBranch,
     DeleteBranch,
+    RemovePath,
+    MovePath,
+    PullMerge,
+    Fetch,
     DeleteTag,
     AmendCommit,
     RestorePath,
@@ -23,6 +27,7 @@ public enum CommandKind
     ResetSoft,
     ResetMixed,
     ResetHard,
+    StashDrop,
     PushForce,
     CleanUntracked,
     Checkout,
@@ -32,7 +37,8 @@ public sealed record CommandRequest(
     CommandKind Kind,
     string? BranchName = null,
     string? RemoteName = null,
-    string? Path = null);
+    string? Path = null,
+    string? NewPath = null);
 
 public sealed record CommandClassification(
     CommandKind Kind,
@@ -88,7 +94,10 @@ public static class CommandClassifier
             var branch = takesRefName && options is { Count: > 0 } ? options[0] : null;
             var remote = takesRemote && options is { Count: > 0 } ? options[0] : null;
             var path = takesPath && options is { Count: > 0 } ? options[0] : null;
-            var request = new CommandRequest(definition.Kind!.Value, branch, remote, path);
+            var newPath = definition.Kind == CommandKind.MovePath && options is { Count: > 1 }
+                ? options[1]
+                : null;
+            var request = new CommandRequest(definition.Kind!.Value, branch, remote, path, newPath);
 
             CommandClassification result;
             if ((takesRefName || takesRemote || takesPath) && options is { Count: > 0 })
@@ -100,7 +109,10 @@ public static class CommandClassifier
                             definition.Kind!.Value,
                             takesRefName ? option : branch,
                             takesRemote ? option : remote,
-                            takesPath ? option : path)))
+                            takesPath ? option : path,
+                            definition.Kind == CommandKind.MovePath && options.Count > 1
+                                ? options[1]
+                                : newPath)))
                     .OrderBy(classification => RiskRank(classification.Verdict))
                     .Last();
             }
@@ -171,6 +183,11 @@ public static class CommandClassifier
                 continue;
             }
 
+            if (definition.Kind == CommandKind.StashDrop && state.StashCount == 0)
+            {
+                continue;
+            }
+
             var options = definition.SupportsBranchParameter
                 ? branches
                 : definition.SupportsPathParameter
@@ -233,6 +250,22 @@ public static class CommandClassifier
                 detail = ApplyDeleteBranch(after, request.BranchName);
                 break;
 
+            case CommandKind.RemovePath:
+                detail = ApplyRemovePath(after, request.Path);
+                break;
+
+            case CommandKind.MovePath:
+                detail = ApplyMovePath(after, request.Path, request.NewPath);
+                break;
+
+            case CommandKind.PullMerge:
+                detail = ApplyPullMerge(after, state, request.RemoteName);
+                break;
+
+            case CommandKind.Fetch:
+                detail = "快照已包含远端引用；fetch 不改变本地 G/Rec（远端对象增量未建模）";
+                break;
+
             case CommandKind.DeleteTag:
                 detail = ApplyDeleteTag(after, request.BranchName);
                 break;
@@ -255,6 +288,10 @@ public static class CommandClassifier
 
             case CommandKind.PushForce:
                 detail = ApplyPushForce(after, state, request.RemoteName);
+                break;
+
+            case CommandKind.StashDrop:
+                detail = ApplyDropStash(after);
                 break;
 
             case CommandKind.CleanUntracked:
@@ -372,7 +409,15 @@ public static class CommandClassifier
             world.Worktree = Array.Empty<string>();
         }
 
-        if (dropIndex)
+        if (dropIndex && !dropWorktree)
+        {
+            world.Worktree = world.Worktree
+                .Union(world.Index, StringComparer.Ordinal)
+                .OrderBy(item => item, StringComparer.Ordinal)
+                .ToArray();
+            world.Index = Array.Empty<string>();
+        }
+        else if (dropIndex)
         {
             world.Index = Array.Empty<string>();
         }
@@ -430,12 +475,19 @@ public static class CommandClassifier
     private static string ApplyUnstagePath(WorldlineData world, RepoState state, string? path)
     {
         var before = world.Index.Length;
+        var moved = world.Index
+            .Where(token => MatchesPath(token, path))
+            .ToArray();
         world.Index = world.Index
             .Where(token => !MatchesPath(token, path))
             .ToArray();
+        world.Worktree = world.Worktree
+            .Union(moved, StringComparer.Ordinal)
+            .OrderBy(item => item, StringComparer.Ordinal)
+            .ToArray();
         return before == world.Index.Length
             ? $"路径 {path ?? "(全部)"} 不在索引中"
-            : $"从索引移除 {before - world.Index.Length} 项内容，对象仍保留";
+            : $"从索引移除 {before - world.Index.Length} 项内容，内容仍由工作区持有";
     }
 
     private static string ApplyRestorePath(WorldlineData world, RepoState state, string? path)
@@ -449,6 +501,102 @@ public static class CommandClassifier
             : $"丢弃 {before - world.Worktree.Length} 项工作区内容";
     }
 
+    private static string ApplyDropStash(WorldlineData world)
+    {
+        if (!world.Refs.Remove("refs/stash"))
+        {
+            return "没有 stash，世界线不变";
+        }
+
+        return "移除 refs/stash，stash 提交失去引用，对象仍保留";
+    }
+
+    private static string ApplyMovePath(WorldlineData world, string? oldPath, string? newPath)
+    {
+        if (string.IsNullOrWhiteSpace(oldPath) || string.IsNullOrWhiteSpace(newPath))
+        {
+            return "旧路径或新路径为空，世界线不变";
+        }
+
+        static string Move(string token, string oldPrefix, string newPrefix) =>
+            token.StartsWith(oldPrefix + "@", StringComparison.Ordinal)
+                ? newPrefix + token[oldPrefix.Length..]
+                : token;
+
+        var movedWorktree = world.Worktree
+            .Where(token => MatchesPath(token, oldPath))
+            .Select(token => Move(token, oldPath, newPath))
+            .ToArray();
+        var movedIndex = world.Index
+            .Where(token => MatchesPath(token, oldPath))
+            .Select(token => Move(token, oldPath, newPath))
+            .ToArray();
+
+        world.Worktree = world.Worktree
+            .Where(token => !MatchesPath(token, oldPath))
+            .Concat(movedWorktree)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(item => item, StringComparer.Ordinal)
+            .ToArray();
+        world.Index = world.Index
+            .Where(token => !MatchesPath(token, oldPath))
+            .Concat(movedIndex)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(item => item, StringComparer.Ordinal)
+            .ToArray();
+
+        return movedWorktree.Length + movedIndex.Length == 0
+            ? $"路径 {oldPath} 没有可移动内容"
+            : $"把 {oldPath} 的 {movedWorktree.Length + movedIndex.Length} 项内容移动到 {newPath}";
+    }
+
+    private static string ApplyRemovePath(WorldlineData world, string? path)
+    {
+        var before = world.Worktree.Length + world.Index.Length;
+        world.Worktree = world.Worktree
+            .Where(token => !MatchesPath(token, path))
+            .ToArray();
+        world.Index = world.Index
+            .Where(token => !MatchesPath(token, path))
+            .ToArray();
+        var removed = before - (world.Worktree.Length + world.Index.Length);
+        return removed == 0
+            ? $"路径 {path ?? "(全部)"} 没有工作区/索引内容"
+            : $"删除 {removed} 项路径内容，对象仍保留";
+    }
+
+    private static string ApplyPullMerge(WorldlineData world, RepoState state, string? remote)
+    {
+        if (string.IsNullOrWhiteSpace(remote) ||
+            string.IsNullOrWhiteSpace(state.HeadBranch) ||
+            string.IsNullOrWhiteSpace(state.HeadAddress))
+        {
+            return "没有可拉取的远端分支";
+        }
+
+        var key = remote + "/" + state.HeadBranch;
+        if (!world.Refs.TryGetValue(key, out var remoteTip))
+        {
+            return $"远端引用 {key} 不存在";
+        }
+
+        if (remoteTip == state.HeadAddress)
+        {
+            return $"远端引用 {key} 已与 HEAD 同步";
+        }
+
+        var merge = "commit:pull";
+        var objects = world.Objects.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        objects.Add(merge);
+        world.Objects = objects.OrderBy(item => item, StringComparer.Ordinal).ToArray();
+
+        var parents = new Dictionary<string, string[]>(world.Parents, StringComparer.OrdinalIgnoreCase);
+        parents[merge] = new[] { state.HeadAddress, remoteTip };
+        world.Parents = parents;
+        MoveHead(world.Refs, state.HeadBranch, merge);
+        return $"合并 {remoteTip[..Math.Min(8, remoteTip.Length)]}，生成 {merge}";
+    }
+
     private static string ApplyPushForce(WorldlineData world, RepoState state, string? remote)
     {
         if (string.IsNullOrWhiteSpace(remote) ||
@@ -458,7 +606,10 @@ public static class CommandClassifier
             return "没有可更新的远端分支";
         }
 
-        var key = remote + "/" + state.HeadBranch;
+        var headName = state.HeadBranch
+            .Replace("refs/heads/", string.Empty)
+            .Replace("refs/remotes/", string.Empty);
+        var key = remote + "/" + headName;
         if (!world.Refs.ContainsKey(key))
         {
             world.Refs[key] = state.HeadAddress;
@@ -537,6 +688,11 @@ public static class CommandClassifier
 
         foreach (var branch in snapshot.LocalBranches.Concat(snapshot.RemoteBranches))
         {
+            if (branch.Name.EndsWith("/HEAD", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             refs[branch.Name] = branch.Address;
         }
 
@@ -555,6 +711,7 @@ public static class CommandClassifier
             parents[record.Sha] = record.Parents.ToArray();
         }
 
+        var stashes = await session.ReadStashesAsync(ct);
         var working = await session.ReadWorkingTreeAsync(ct);
 
         static string ContentToken(string path, string? hash) =>
@@ -575,6 +732,17 @@ public static class CommandClassifier
             .Distinct(StringComparer.Ordinal)
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
+
+        if (stashes.Count > 0)
+        {
+            var newestStash = stashes[0];
+            refs["refs/stash"] = newestStash.Address;
+            objects.Add(newestStash.Address);
+            if (!parents.ContainsKey(newestStash.Address))
+            {
+                parents[newestStash.Address] = Array.Empty<string>();
+            }
+        }
 
         foreach (var file in working.StagedFiles)
         {
@@ -610,6 +778,7 @@ public static class CommandClassifier
             parents,
             untrackedPaths,
             indexPaths,
+            stashes.Count,
             snapshot.LocalBranches.Select(branch => branch.Name).ToArray(),
             worktreePaths,
             snapshot.Remotes.Select(remote => remote.Name).ToArray(),
@@ -628,6 +797,7 @@ public static class CommandClassifier
         IReadOnlyDictionary<string, string[]> Parents,
         IReadOnlySet<string> UntrackedPaths,
         IReadOnlyList<string> IndexPaths,
+        int StashCount,
         IReadOnlyList<string> LocalBranches,
         IReadOnlyList<string> WorktreePaths,
         IReadOnlyList<string> Remotes,

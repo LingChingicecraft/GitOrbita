@@ -25,6 +25,8 @@ public interface IRepositorySession : IAsyncDisposable
 
     ValueTask<IReadOnlyList<RemoteRefInfo>> ReadRemotesAsync(CancellationToken ct = default);
 
+    ValueTask<IReadOnlyList<StashInfo>> ReadStashesAsync(CancellationToken ct = default);
+
     ValueTask<WorkingDirectoryStatus> ReadWorkingTreeAsync(CancellationToken ct = default);
 
     ValueTask<SyncState> ReadSyncAsync(string remoteName, CancellationToken ct = default);
@@ -52,6 +54,8 @@ public interface IRepositorySession : IAsyncDisposable
 public sealed record RepoIdentity(string Path, string? HeadBranch, string? HeadAddress);
 
 public sealed record RemoteRefInfo(string Name, string Url);
+
+public sealed record StashInfo(string Address, string Message);
 
 public sealed record RefInfo(string Name, string Address);
 
@@ -213,6 +217,13 @@ internal sealed class RepositorySession : IRepositorySession
             .ToArray();
 
         return ValueTask.FromResult(remotes);
+    }
+    public async ValueTask<IReadOnlyList<StashInfo>> ReadStashesAsync(CancellationToken ct = default)
+    {
+        var entries = await RepositoryAccessor.ReadStashesAsync(this.repository, ct);
+        return entries
+            .Select(entry => new StashInfo(entry.Current.ToString(), entry.Message))
+            .ToArray();
     }
 
     public async ValueTask<WorkingDirectoryStatus> ReadWorkingTreeAsync(CancellationToken ct = default) =>
