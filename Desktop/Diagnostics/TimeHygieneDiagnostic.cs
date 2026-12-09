@@ -16,7 +16,8 @@ public static class TimeHygieneDiagnostic
 {
     private const int MaxCommits = 2000;
     private const int MaxFindings = 300;
-    private static readonly TimeSpan TimeZoneJumpThreshold = TimeSpan.FromHours(6);
+    // 全球时区偏移按 15 分钟量化：半时区（+5:30）与地方时区（+5:45）都存在。
+    private static readonly TimeSpan TimeZoneJumpThreshold = TimeSpan.FromMinutes(30);
 
     public static async Task<DiagnosticResult> RunAsync(string repositoryPath, CancellationToken ct)
     {
@@ -95,10 +96,11 @@ public static class TimeHygieneDiagnostic
                         {
                             Severity = DiagnosticSeverity.Warning,
                             Rule = "time-reversal",
-                            Title = "时间倒流",
+                            Title = "提交时间早于父提交",
                             Detail =
                                 $"{Short(child.Sha)} 的提交时间早于父提交 {Short(parent.Sha)}" +
-                                $"（{child.Committer.Date:yyyy-MM-dd HH:mm} < {parent.Committer.Date:yyyy-MM-dd HH:mm}）",
+                                $"（{child.Committer.Date:yyyy-MM-dd HH:mm} < {parent.Committer.Date:yyyy-MM-dd HH:mm}）" +
+                                "，可能来自时钟偏差或历史改写。",
                             CommitSha = child.Sha.ToString(),
                             RelatedSha = parent.Sha.ToString(),
                         });
@@ -113,10 +115,11 @@ public static class TimeHygieneDiagnostic
                     {
                         Severity = DiagnosticSeverity.Info,
                         Rule = "identity-mismatch",
-                        Title = "作者与提交者不一致",
+                        Title = "作者与提交者不同",
                         Detail =
                             $"{Short(child.Sha)}：作者 {child.Author.Name} <{child.Author.MailAddress}>， " +
-                            $"提交者 {child.Committer.Name} <{child.Committer.MailAddress}>",
+                            $"提交者 {child.Committer.Name} <{child.Committer.MailAddress}>" +
+                            "，常见于网页编辑、rebase 或代提交。",
                         CommitSha = child.Sha.ToString(),
                     });
                 }
@@ -151,11 +154,14 @@ public static class TimeHygieneDiagnostic
                     {
                         Severity = DiagnosticSeverity.Info,
                         Rule = "timezone-jump",
-                        Title = "同一提交者的时区变化",
+                        Title = "提交时区不一致",
                         Detail =
                             $"提交者 {current.Committer.Name} 在 {Short(previous.Sha)} 与 {Short(current.Sha)} 之间 " +
-                            $"时区偏移相差 {offsetJump:0.#} 小时" +
-                            $"（{FormatOffset(previous.Committer.Date)} → {FormatOffset(current.Committer.Date)}）",
+                            $"时区偏移相差 {FormatJump(offsetJump)}" +
+                            $"（{FormatOffset(previous.Committer.Date)} → {FormatOffset(current.Committer.Date)}）" +
+                            (Math.Abs(offsetJump - 1.0) < 0.01
+                                ? "，夏令时切换也会产生 1 小时变化。"
+                                : "，可能来自时区设置变化或跨时区提交。"),
                         CommitSha = current.Sha.ToString(),
                         RelatedSha = previous.Sha.ToString(),
                     });
@@ -213,6 +219,9 @@ public static class TimeHygieneDiagnostic
         string.Equals(author.MailAddress, committer.MailAddress, StringComparison.OrdinalIgnoreCase);
 
     private static string Short(ContentAddress sha) => sha.ToString()[..7];
+
+    private static string FormatJump(double hours) =>
+        hours < 1 ? $"{hours * 60:0} 分钟" : $"{hours:0.#} 小时";
 
     private static string FormatOffset(DateTimeOffset value) =>
         $"UTC{value.Offset.TotalHours:+0.#;-0.#;0}";
