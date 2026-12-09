@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private (string Path, string Remote, string Host)? pendingConsent;
     private IReadOnlyList<GraphRow> swimlaneRows = Array.Empty<GraphRow>();
     private string? swimlaneRepoPath;
+    private IReadOnlyList<ObservationFileInfo> observationFiles = Array.Empty<ObservationFileInfo>();
     private bool draggingSplitter;
     private double dragStartX;
     private double dragStartWidth;
@@ -44,6 +45,7 @@ public partial class MainWindow : Window
         this.InitializeComponent();
         this.settings = SettingsStore.Load();
         this.UpdateSuppressedHostsText();
+        this.RefreshObservationsUi();
 
         var bridge = App.Bridge;
         if (bridge is null)
@@ -841,6 +843,56 @@ public partial class MainWindow : Window
         this.pendingConsent = null;
     }
 
+    private void RefreshObservationsUi()
+    {
+        this.observationFiles = ObservationStore.ListAll();
+        this.ObservationList.ItemsSource = this.observationFiles
+            .Select(o => o.Display)
+            .ToList();
+
+        var total = this.observationFiles.Sum(o => o.Count);
+        this.ObservationsSummaryText.Text = this.observationFiles.Count == 0
+            ? "（无）"
+            : $"{this.observationFiles.Count} 个（仓库, 远端）· 共 {total} 条观测";
+    }
+
+    private void OnClearSelectedObservation(object? sender, RoutedEventArgs e)
+    {
+        var index = this.ObservationList.SelectedIndex;
+        if (index < 0 || index >= this.observationFiles.Count)
+        {
+            return;
+        }
+
+        ObservationStore.DeleteFile(this.observationFiles[index].FilePath);
+        this.RefreshObservationsUi();
+    }
+
+    private void OnClearAllObservations(object? sender, RoutedEventArgs e)
+    {
+        ObservationStore.ClearAll();
+        this.RefreshObservationsUi();
+    }
+
+    private void OnOpenObservationsFolder(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var directory = ObservationStore.ObservationDirectory;
+            Directory.CreateDirectory(directory);
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                UseShellExecute = true,
+            };
+            startInfo.ArgumentList.Add(directory);
+            Process.Start(startInfo);
+        }
+        catch
+        {
+        }
+    }
+
     private void OnClearSuppressedHosts(object? sender, RoutedEventArgs e)
     {
         this.settings.SuppressedProbeHosts.Clear();
@@ -928,6 +980,7 @@ public partial class MainWindow : Window
             var result = await EvolutionDiagnostic.RunAsync(
                 path, remote, CancellationToken.None);
             this.ShowEvolutionDiagnostic(result);
+            this.RefreshObservationsUi();
         }
         catch (Exception ex)
         {

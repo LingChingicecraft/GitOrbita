@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -61,6 +61,8 @@ public static class EvolutionDiagnostic
             var current = new RemoteObservation
             {
                 ObservedAt = DateTimeOffset.Now,
+                RepositoryPath = repositoryPath,
+                RemoteName = remoteName,
                 RemoteUrl = remote.Url,
                 Refs = probe.Refs
                     .Select(r => new ObservedRef { Name = r.Name, Address = r.Address })

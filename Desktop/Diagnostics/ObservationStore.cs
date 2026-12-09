@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -19,9 +19,29 @@ public sealed class RemoteObservation
 {
     public DateTimeOffset ObservedAt { get; set; }
 
+    public string RepositoryPath { get; set; } = string.Empty;
+
+    public string RemoteName { get; set; } = string.Empty;
+
     public string RemoteUrl { get; set; } = string.Empty;
 
     public List<ObservedRef> Refs { get; set; } = new();
+}
+
+public sealed record ObservationFileInfo(
+    string FilePath,
+    string RepositoryPath,
+    string RemoteName,
+    int Count,
+    DateTimeOffset FirstObserved,
+    DateTimeOffset LastObserved)
+{
+    public string Display =>
+        $"{(string.IsNullOrEmpty(this.RepositoryPath) ? "（旧记录）" : this.RepositoryPath)}" +
+        $" · {(string.IsNullOrEmpty(this.RemoteName) ? "?" : this.RemoteName)}" +
+        $" · {this.Count} 条 · {this.FirstObserved:yyyy-MM-dd} → {this.LastObserved:yyyy-MM-dd}";
+
+    public override string ToString() => this.Display;
 }
 
 /// <summary>
@@ -30,6 +50,7 @@ public sealed class RemoteObservation
 public static class ObservationStore
 {
     private const int MaxObservations = 50;
+    private static readonly TimeSpan Retention = TimeSpan.FromDays(180);
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -67,7 +88,10 @@ public static class ObservationStore
             var file = FilePath(repositoryPath, remoteName);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
 
-            var list = Load(repositoryPath, remoteName).ToList();
+            var cutoff = DateTimeOffset.Now - Retention;
+            var list = Load(repositoryPath, remoteName)
+                .Where(o => o.ObservedAt >= cutoff)
+                .ToList();
             list.Add(observation);
             if (list.Count > MaxObservations)
             {
@@ -81,6 +105,86 @@ public static class ObservationStore
             // 观测存储是尽力而为，失败不影响诊断结果。
         }
     }
+
+    public static IReadOnlyList<ObservationFileInfo> ListAll()
+    {
+        try
+        {
+            if (!Directory.Exists(Root))
+            {
+                return Array.Empty<ObservationFileInfo>();
+            }
+
+            var result = new List<ObservationFileInfo>();
+            foreach (var file in Directory.GetFiles(Root, "*.json"))
+            {
+                try
+                {
+                    var json = File.ReadAllText(file);
+                    var observations = JsonSerializer.Deserialize<List<RemoteObservation>>(json, Options);
+                    if (observations is null || observations.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var ordered = observations.OrderBy(o => o.ObservedAt).ToList();
+                    var last = ordered[^1];
+                    result.Add(new ObservationFileInfo(
+                        file,
+                        last.RepositoryPath,
+                        last.RemoteName,
+                        observations.Count,
+                        ordered[0].ObservedAt,
+                        last.ObservedAt));
+                }
+                catch
+                {
+                    // 跳过损坏的观测文件。
+                }
+            }
+
+            return result
+                .OrderByDescending(i => i.LastObserved)
+                .ToArray();
+        }
+        catch
+        {
+            return Array.Empty<ObservationFileInfo>();
+        }
+    }
+
+    public static void DeleteFile(string filePath)
+    {
+        try
+        {
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    public static void ClearAll()
+    {
+        try
+        {
+            if (Directory.Exists(Root))
+            {
+                foreach (var file in Directory.GetFiles(Root, "*.json"))
+                {
+                    File.Delete(file);
+                }
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    public static string ObservationDirectory => Root;
 
     private static string FilePath(string repositoryPath, string remoteName)
     {
