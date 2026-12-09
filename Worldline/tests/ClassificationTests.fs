@@ -28,11 +28,13 @@ module private Generators =
             let! refs = refsGen
             let! commits = commitsGen
             let! worktree = setGen
+            let! index = setGen
             return
                 { Objects = objects
                   Refs = refs
                   Commits = commits
-                  Worktree = worktree }
+                  Worktree = worktree
+                  Index = index }
         }
 
 type WorldArbitrary =
@@ -54,7 +56,7 @@ type ClassificationTests() =
             { Objects = set [ "c0"; "c1"; "c2" ]
               Refs = Map.ofList [ "HEAD", "c2" ]
               Commits = Map.ofList [ "c2", [ "c1" ]; "c1", [ "c0" ]; "c0", [] ]
-              Worktree = Set.empty }
+              Worktree = Set.empty; Index = Set.empty }
 
         Assert.That(World.reachable world, Is.EquivalentTo(set [ "c0"; "c1"; "c2" ]))
 
@@ -105,7 +107,7 @@ type ClassificationTests() =
             { Objects = set [ "c0"; "c1" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
-              Worktree = Set.empty }
+              Worktree = Set.empty; Index = Set.empty }
 
         let after = { before with Refs = before.Refs.Add("feature", "c1") }
 
@@ -117,7 +119,7 @@ type ClassificationTests() =
             { Objects = set [ "c0"; "c1" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
-              Worktree = Set.empty }
+              Worktree = Set.empty; Index = Set.empty }
 
         let after = { before with Refs = Map.empty }
 
@@ -129,7 +131,7 @@ type ClassificationTests() =
             { Objects = set [ "c0"; "c1"; "dangling" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
-              Worktree = Set.empty }
+              Worktree = Set.empty; Index = Set.empty }
 
         let after = { before with Objects = set [ "c0"; "c1" ] }
 
@@ -143,9 +145,9 @@ type ClassificationTests() =
             { Objects = set [ "c0" ]
               Refs = Map.ofList [ "HEAD", "c0" ]
               Commits = Map.ofList [ "c0", [] ]
-              Worktree = set [ "dirty" ] }
+              Worktree = set [ "dirty" ]; Index = Set.empty }
 
-        let after = { before with Worktree = Set.empty }
+        let after = { before with Worktree = Set.empty; Index = Set.empty }
 
         Assert.That(Classification.guaranteesMonotonic before after, Is.False)
         Assert.That(Classification.holdingsMonotonic before after, Is.False)
@@ -157,7 +159,7 @@ type ClassificationTests() =
             { Objects = set [ "c0"; "c1" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
-              Worktree = Set.empty }
+              Worktree = Set.empty; Index = Set.empty }
 
         // Gmon ∧ RecMon
         let advance = { baseWorld with Refs = baseWorld.Refs.Add("feature", "c1") }
@@ -176,6 +178,17 @@ type ClassificationTests() =
         Assert.That(Classification.classify prune pruned, Is.EqualTo(Erase))
 
         // ¬Gmon ∧ ¬RecMon
-        let dirty = { baseWorld with Worktree = set [ "dirty" ] }
-        let cleaned = { dirty with Worktree = Set.empty }
+        let dirty = { baseWorld with Worktree = set [ "dirty" ]; Index = Set.empty }
+        let cleaned = { dirty with Worktree = Set.empty; Index = Set.empty }
         Assert.That(Classification.classify dirty cleaned, Is.EqualTo(Erase))
+    [<Test>]
+    member _.``index content is guaranteed and held``() =
+        let world =
+            { Objects = set [ "c0" ]
+              Refs = Map.ofList [ "HEAD", "c0" ]
+              Commits = Map.ofList [ "c0", [] ]
+              Worktree = Set.empty
+              Index = set [ "staged" ] }
+
+        Assert.That(World.guaranteed world, Does.Contain("staged"))
+        Assert.That(World.holdings world, Does.Contain("staged"))

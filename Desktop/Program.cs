@@ -189,13 +189,15 @@ internal static class Program
         if (index < 0 || index + 2 >= args.Length)
         {
             Console.Error.WriteLine(
-                "usage: --worldline-test <repositoryPath> <commit|branch-delete|reset-soft|reset-hard|clean|checkout> [branch]");
+                "usage: --worldline-test <repositoryPath> <commit|branch-delete|reset-soft|reset-mixed|reset-hard|clean|checkout|add|unstage|restore|push-force> [branch/path/remote]");
             return 2;
         }
 
         var repositoryPath = args[index + 1];
         var command = args[index + 2].ToLowerInvariant();
         var branch = index + 3 < args.Length ? args[index + 3] : null;
+        string? path = null;
+        string? remote = null;
 
         CommandKind kind;
         switch (command)
@@ -208,6 +210,25 @@ internal static class Program
                 break;
             case "reset-soft":
                 kind = CommandKind.ResetSoft;
+                break;
+            case "reset-mixed":
+                kind = CommandKind.ResetMixed;
+                break;
+            case "add":
+                kind = CommandKind.AddPath;
+                path = branch;
+                break;
+            case "unstage":
+                kind = CommandKind.UnstagePath;
+                path = branch;
+                break;
+            case "restore":
+                kind = CommandKind.RestorePath;
+                path = branch;
+                break;
+            case "push-force":
+                kind = CommandKind.PushForce;
+                remote = branch;
                 break;
             case "reset-hard":
                 kind = CommandKind.ResetHard;
@@ -224,7 +245,7 @@ internal static class Program
         }
 
         var result = await CommandClassifier.ClassifyAsync(
-            repositoryPath, new CommandRequest(kind, branch));
+            repositoryPath, new CommandRequest(kind, branch, remote, path));
 
         Console.WriteLine(
             $"command={command} verdict={result.Verdict} " +

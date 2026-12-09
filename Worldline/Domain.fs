@@ -1,4 +1,4 @@
-namespace GitOrbita.Worldline
+﻿namespace GitOrbita.Worldline
 
 /// <summary>Object / commit hash. The pure core treats it as an opaque string.</summary>
 type Hash = string
@@ -13,7 +13,8 @@ type World =
     { Objects: Set<Hash>
       Refs: Map<RefName, Hash>
       Commits: Map<Hash, Hash list>
-      Worktree: Set<Hash> }
+      Worktree: Set<Hash>
+      Index: Set<Hash> }
 
 /// <summary>The three world-line verdicts.</summary>
 type Verdict =
@@ -46,8 +47,12 @@ module World =
 
     /// <summary>G(W): ref-guaranteed history plus worktree content.</summary>
     let guaranteed (world: World) : Set<Hash> =
-        Set.union (reachable world) world.Worktree
+        reachable world
+        |> Set.union world.Worktree
+        |> Set.union world.Index
 
     /// <summary>Rec(W): every object in the database plus worktree content.</summary>
     let holdings (world: World) : Set<Hash> =
-        Set.union world.Objects world.Worktree
+        world.Objects
+        |> Set.union world.Worktree
+        |> Set.union world.Index

@@ -876,9 +876,9 @@
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="2. 两个集合" Foreground="#8FD0FF" FontSize="14" />
-                <TextBlock Text="保证集 G：从 HEAD、本地分支、远端跟踪分支、标签等引用出发，能到达的提交，加上工作区内容。"
+                <TextBlock Text="保证集 G：从 HEAD、本地分支、远端跟踪分支、标签等引用出发，能到达的提交，加上工作区与索引内容。"
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
-                <TextBlock Text="持有集 Rec：对象库里所有对象，加上工作区内容。"
+                <TextBlock Text="持有集 Rec：对象库里所有对象，加上工作区与索引内容。"
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="3. 三档的精确定义" Foreground="#8FD0FF" FontSize="14" />
@@ -900,7 +900,7 @@
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="5. 当前模型的边界" Foreground="#8FD0FF" FontSize="14" />
-                <TextBlock Text="索引 / 暂存区、远端推送的实际副作用、stash 引用、路径级 restore 尚未完整建模。遇到未建模的命令时，应把它当作「未建模」，不要把徽标当成完整 Git 语义。"
+                <TextBlock Text="索引与路径级 restore 已纳入内容模型；stash 引用、远端 fetch/pull 的完整副作用、rename/delete 仍未完整建模。遇到未建模的命令时，应把它当作「未建模」，不要把徽标当成完整 Git 语义。"
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="6. 怎么读命令面板" Foreground="#8FD0FF" FontSize="14" />

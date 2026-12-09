@@ -1,4 +1,4 @@
-namespace GitOrbita.Worldline
+﻿namespace GitOrbita.Worldline
 
 open System.Collections.Generic
 
@@ -10,6 +10,7 @@ type WorldData() =
     member val Refs: IDictionary<string, string> = Dictionary<string, string>() with get, set
     member val Parents: IDictionary<string, string[]> = Dictionary<string, string[]>() with get, set
     member val Worktree: string[] = [||] with get, set
+    member val Index: string[] = [||] with get, set
 
 /// <summary>Result exposed to C#.</summary>
 type ClassificationResult(verdict: string, guaranteesMonotonic: bool, holdingsMonotonic: bool) =
@@ -29,7 +30,8 @@ type CSharpApi =
             data.Parents
             |> Seq.map (fun pair -> pair.Key, pair.Value |> Array.toList)
             |> Map.ofSeq
-          Worktree = data.Worktree |> Set.ofArray }
+          Worktree = data.Worktree |> Set.ofArray
+          Index = data.Index |> Set.ofArray }
 
     static member Classify(before: WorldData, after: WorldData) : ClassificationResult =
         let beforeWorld = CSharpApi.ToWorld(before)
