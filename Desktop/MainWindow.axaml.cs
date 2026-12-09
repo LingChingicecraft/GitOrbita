@@ -1456,9 +1456,7 @@ public partial class MainWindow : Window
         {
             foreach (var suggestion in visible)
             {
-                var index = this.commandRows.Count;
                 var binding = this.BuildCommandRow(suggestion, depth);
-                binding.View.PointerPressed += (_, _) => this.SelectCommandRow(index);
                 this.commandRows.Add(binding);
                 this.CommandRows.Children.Add(binding.View);
             }
@@ -1606,8 +1604,22 @@ public partial class MainWindow : Window
         copy.Click += async (_, _) => await CopyAsync();
         terminal.Click += async (_, _) => await TerminalAsync();
 
+        var detail = new Button
+        {
+            Content = "详情",
+            Background = new SolidColorBrush(Color.Parse("#11305A")),
+            Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+            Padding = new Thickness(10, 3),
+            Height = 28,
+            FontSize = 11,
+        };
+        ToolTip.SetTip(detail, "查看判定原因、证据和模型边界");
+        detail.Click += (_, _) => this.ShowCommandDetail(suggestion);
+
         actions.Children.Add(copy);
         actions.Children.Add(terminal);
+        actions.Children.Add(detail);
         grid.Children.Add(actions);
 
         var rowBorder = new Border
@@ -2003,7 +2015,6 @@ public partial class MainWindow : Window
         this.commandSelectionIndex = next;
         this.ApplyCommandSelection();
         this.commandRows[next].View.BringIntoView();
-        this.ShowCommandDetail(this.commandRows[next].Suggestion);
     }
 
     private async void OnWindowKeyDown(object? sender, KeyEventArgs e)

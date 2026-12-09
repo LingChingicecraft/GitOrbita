@@ -770,8 +770,8 @@
                                 Background="Transparent"
                                 Foreground="#8AA4C8"
                                 BorderBrush="#1B2A44"
-                                Padding="8,2"
-                                FontSize="10" />
+                                Padding="11,3"
+                                FontSize="13" />
                       </Grid>
                       <Border x:Name="CommandDetailBadge"
                               Background="#8AA4C8"
