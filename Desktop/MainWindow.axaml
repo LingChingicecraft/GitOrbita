@@ -249,7 +249,9 @@
                         Width="120"
                         Canvas.Top="3"
                         Canvas.Left="4"
-                        Background="#2F9BFF"
+                        Background="#11305A"
+                        BorderBrush="#2A5D8F"
+                        BorderThickness="1"
                         CornerRadius="4"
                         Cursor="Hand"
                         PointerPressed="OnHScrollThumbPressed"
@@ -275,22 +277,22 @@
         </Border>
       </TabItem>
 
-      <TabItem Header="共时 · 外部">
-        <Border Padding="24">
-          <StackPanel Spacing="10">
-            <TextBlock Text="共时 · 外部：远端同步状态" Foreground="#CFE3FF" FontSize="18" />
-            <TextBlock Text="本地与远端的快照对比：ahead / behind / 分支状态。未配置远端时不适用。" Foreground="#8AA4C8" TextWrapping="Wrap" />
-            <TextBlock Text="状态：未配置远端" Foreground="#5E7899" />
-          </StackPanel>
-        </Border>
-      </TabItem>
-
       <TabItem Header="历时 · 内部">
         <Border Padding="24">
           <StackPanel Spacing="10">
             <TextBlock Text="历时 · 内部：时间卫生" Foreground="#CFE3FF" FontSize="18" />
             <TextBlock Text="沿时间轴：时区跳变、author/committer 不一致、时间倒流。单轨时间线，其余轨道退化为可点标签。" Foreground="#8AA4C8" TextWrapping="Wrap" />
             <TextBlock Text="状态：未诊断" Foreground="#5E7899" />
+          </StackPanel>
+        </Border>
+      </TabItem>
+
+      <TabItem Header="共时 · 外部">
+        <Border Padding="24">
+          <StackPanel Spacing="10">
+            <TextBlock Text="共时 · 外部：远端同步状态" Foreground="#CFE3FF" FontSize="18" />
+            <TextBlock Text="本地与远端的快照对比：ahead / behind / 分支状态。未配置远端时不适用。" Foreground="#8AA4C8" TextWrapping="Wrap" />
+            <TextBlock Text="状态：未配置远端" Foreground="#5E7899" />
           </StackPanel>
         </Border>
       </TabItem>
