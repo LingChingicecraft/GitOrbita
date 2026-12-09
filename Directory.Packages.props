@@ -12,6 +12,8 @@
     <PackageVersion Include="Avalonia.Controls.WebView" Version="12.1.2" />    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="NUnit" Version="4.3.2" />
     <PackageVersion Include="NUnit3TestAdapter" Version="4.6.0" />
+    <PackageVersion Include="FsCheck" Version="3.6.0" />
+    <PackageVersion Include="FSharp.Core" Version="10.1.201" />
   </ItemGroup>
 
 </Project>
