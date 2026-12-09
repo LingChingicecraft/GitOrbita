@@ -1375,7 +1375,9 @@ public partial class MainWindow : Window
         var grid = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"),
-            Margin = new Thickness(0, 6),
+            Margin = new Thickness(0),
+            MinHeight = 40,
+            VerticalAlignment = VerticalAlignment.Center,
         };
 
         var badge = new Border
@@ -1383,7 +1385,7 @@ public partial class MainWindow : Window
             Background = BadgeBrushFor(suggestion.Verdict),
             CornerRadius = new CornerRadius(4),
             Padding = new Thickness(8, 2),
-            VerticalAlignment = VerticalAlignment.Top,
+            VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 10, 0),
             Child = new TextBlock
             {
@@ -1394,11 +1396,6 @@ public partial class MainWindow : Window
             },
         };
         grid.Children.Add(badge);
-
-        if (this.pendingCommandFocus?.Contains(suggestion.Definition.Id) == true)
-        {
-            grid.Background = new SolidColorBrush(Color.Parse("#101C33"));
-        }
 
         var commandPanel = new StackPanel
         {
@@ -1449,7 +1446,7 @@ public partial class MainWindow : Window
         {
             Orientation = Orientation.Horizontal,
             Spacing = 6,
-            VerticalAlignment = VerticalAlignment.Top,
+            VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(actions, 3);
 
@@ -1461,6 +1458,7 @@ public partial class MainWindow : Window
             Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
             BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
             Padding = new Thickness(10, 3),
+            Height = 28,
             FontSize = 11,
         };
         ToolTip.SetTip(copy, depth == 3 ? "3 级只显示命令" : "复制完整命令");
@@ -1473,6 +1471,7 @@ public partial class MainWindow : Window
             Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
             BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
             Padding = new Thickness(10, 3),
+            Height = 28,
             FontSize = 11,
         };
         ToolTip.SetTip(terminal, depth == 1 ? "在仓库目录打开 cmd" : "当前执行深度不打开终端");
@@ -1489,10 +1488,24 @@ public partial class MainWindow : Window
         actions.Children.Add(terminal);
         grid.Children.Add(actions);
 
+        var rowBorder = new Border
+        {
+            BorderBrush = new SolidColorBrush(Color.Parse("#2F6FBF")),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Padding = new Thickness(0, 6, 0, 6),
+            MinHeight = 48,
+            Child = grid,
+        };
+
+        if (this.pendingCommandFocus?.Contains(suggestion.Definition.Id) == true)
+        {
+            rowBorder.Background = new SolidColorBrush(Color.Parse("#101C33"));
+        }
+
         ToolTip.SetTip(grid, $"{suggestion.Description}\n{suggestion.Detail}");
         return new CommandRowBinding
         {
-            View = grid,
+            View = rowBorder,
             CopyButton = copy,
             TerminalButton = terminal,
             CopyAsync = CopyAsync,
@@ -1513,7 +1526,7 @@ public partial class MainWindow : Window
         {
             case CommandParameterKind.Select:
             {
-                var combo = new ComboBox { Width = 110 };
+                var combo = new ComboBox { Width = 110, Height = 28 };
                 foreach (var option in parameter.Options)
                 {
                     var item = new ComboBoxItem { Content = option.Value };
@@ -1538,7 +1551,7 @@ public partial class MainWindow : Window
             case CommandParameterKind.Branch:
             case CommandParameterKind.Remote:
             {
-                var combo = new ComboBox { Width = 170 };
+                var combo = new ComboBox { Width = 170, Height = 28 };
                 foreach (var branch in suggestion.Options ?? Array.Empty<string>())
                 {
                     combo.Items.Add(new ComboBoxItem { Content = branch });
@@ -1559,12 +1572,13 @@ public partial class MainWindow : Window
                 var pathBox = new TextBox
                 {
                     Width = 170,
+                    Height = 28,
                     PlaceholderText = parameter.Placeholder,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 panel.Children.Add(pathBox);
 
-                var pathOptions = new ComboBox { Width = 150 };
+                var pathOptions = new ComboBox { Width = 150, Height = 28 };
                 foreach (var path in suggestion.Options ?? Array.Empty<string>())
                 {
                     pathOptions.Items.Add(new ComboBoxItem { Content = path });
@@ -1592,6 +1606,7 @@ public partial class MainWindow : Window
                     Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
                     BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
                     Padding = new Thickness(8, 2),
+                    Height = 28,
                     FontSize = 11,
                 };
                 browse.Click += async (_, _) =>
@@ -1621,6 +1636,7 @@ public partial class MainWindow : Window
                     Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
                     BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
                     Padding = new Thickness(8, 2),
+                    Height = 28,
                     FontSize = 11,
                 };
                 browseDirectory.Click += async (_, _) =>
@@ -1651,6 +1667,7 @@ public partial class MainWindow : Window
                 var textBox = new TextBox
                 {
                     Width = 150,
+                    Height = 28,
                     PlaceholderText = parameter.Placeholder,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
@@ -1829,22 +1846,22 @@ public partial class MainWindow : Window
     {
         for (var i = 0; i < this.commandRows.Count; i++)
         {
-            if (this.commandRows[i].View is not Panel panel)
+            if (this.commandRows[i].View is not Border border)
             {
                 continue;
             }
 
             if (i == this.commandSelectionIndex)
             {
-                panel.Background = new SolidColorBrush(Color.Parse("#1A2C4A"));
+                border.Background = new SolidColorBrush(Color.Parse("#1A2C4A"));
             }
             else if (this.commandRows[i].IsFocusHighlighted)
             {
-                panel.Background = new SolidColorBrush(Color.Parse("#101C33"));
+                border.Background = new SolidColorBrush(Color.Parse("#101C33"));
             }
             else
             {
-                panel.Background = null;
+                border.Background = null;
             }
         }
     }
@@ -2026,7 +2043,7 @@ public partial class MainWindow : Window
             Background = definition.BadgeBrush,
             CornerRadius = new CornerRadius(4),
             Padding = new Thickness(8, 2),
-            VerticalAlignment = VerticalAlignment.Top,
+            VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 10, 0),
             Child = new TextBlock
             {
