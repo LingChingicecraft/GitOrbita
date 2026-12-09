@@ -11,6 +11,28 @@
         FontFamily="Cascadia Mono, Consolas, monospace"
         RequestedThemeVariant="Dark">
 
+  <Window.Styles>
+    <Style Selector="StackPanel#TrackToolbar ToggleButton /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="TextElement.Foreground" Value="#8AA4C8" />
+    </Style>
+    <Style Selector="StackPanel#TrackToolbar ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#14233B" />
+      <Setter Property="TextElement.Foreground" Value="#CFE3FF" />
+    </Style>
+    <Style Selector="StackPanel#TrackToolbar ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#1B4E86" />
+      <Setter Property="TextElement.Foreground" Value="#EAF4FF" />
+    </Style>
+    <Style Selector="StackPanel#TrackToolbar ToggleButton:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#2568A8" />
+      <Setter Property="TextElement.Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="StackPanel#TrackToolbar ToggleButton">
+      <Setter Property="BorderBrush" Value="#2A5D8F" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+  </Window.Styles>
   <Grid RowDefinitions="Auto,*,Auto">
 
     <!-- Header -->
@@ -154,7 +176,7 @@
           </Border>
 
           <Border Grid.Row="1" Padding="16,4" Background="#05070C">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel x:Name="TrackToolbar" Orientation="Horizontal" Spacing="8">
               <ToggleButton x:Name="FilterLocal"
                             Content="只看本地"
                             Click="OnTrackFilterChanged"

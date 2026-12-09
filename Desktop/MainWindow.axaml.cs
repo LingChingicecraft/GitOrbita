@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private GraphRow? selectedRow;
     private TrackDiagram? trackDiagram;
     private string trackSort = "name";
+    private readonly AppSettings settings;
     private bool draggingSplitter;
     private double dragStartX;
     private double dragStartWidth;
@@ -32,6 +33,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         this.InitializeComponent();
+        this.settings = SettingsStore.Load();
 
         var bridge = App.Bridge;
         if (bridge is null)
@@ -77,7 +79,22 @@ public partial class MainWindow : Window
         };
         this.SwimlaneDetail.Clear();
 
-        var detected = App.InitialRepository ?? FindRepositoryRoot(AppContext.BaseDirectory);
+        var detected = App.InitialRepository;
+        if (string.IsNullOrEmpty(detected) &&
+            !string.IsNullOrEmpty(this.settings.SwimlaneRepo) &&
+            Directory.Exists(this.settings.SwimlaneRepo))
+        {
+            detected = this.settings.SwimlaneRepo;
+        }
+
+        detected ??= FindRepositoryRoot(AppContext.BaseDirectory);
+
+        if (!string.IsNullOrEmpty(this.settings.TrackRepo) &&
+            Directory.Exists(this.settings.TrackRepo))
+        {
+            this.TrackRepoPath.Text = this.settings.TrackRepo;
+        }
+
         if (detected is not null)
         {
             this.RepoPathBox.Text = detected;
@@ -156,11 +173,18 @@ public partial class MainWindow : Window
             this.Swimlane.SetRows(graph.Rows, graph.MaxLanes);
             this.SwimlaneStatus.Text =
                 $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道";
-            this.TrackRepoPath.Text = path;
-            this.trackLoaded = false;
-            if (this.MainTabs.SelectedIndex == 1)
+            this.settings.SwimlaneRepo = path;
+            SettingsStore.Save(this.settings);
+            this.TryLoadTracks();
+
+            if (string.IsNullOrEmpty(this.TrackRepoPath.Text))
             {
-                _ = this.LoadTracksAsync(path);
+                this.TrackRepoPath.Text = path;
+                this.trackLoaded = false;
+                if (this.MainTabs.SelectedIndex == 1)
+                {
+                    _ = this.LoadTracksAsync(path);
+                }
             }
 
             if (graph.Rows.Count > 0)
@@ -268,6 +292,9 @@ public partial class MainWindow : Window
             var diagram = await TrackBuilder.BuildAsync(path, CancellationToken.None);
             this.trackDiagram = diagram;
             this.TrackCanvas.SetDiagram(diagram);
+            this.TrackRepoPath.Text = path;
+            this.settings.TrackRepo = path;
+            SettingsStore.Save(this.settings);
             if (this.SortByName.IsChecked != true && this.SortByTime.IsChecked != true)
             {
                 this.SortByName.IsChecked = true;
