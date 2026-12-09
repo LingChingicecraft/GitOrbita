@@ -151,19 +151,19 @@ public sealed class StarMapParameters
         this.Render ??= new StarMapRenderParameters();
 
         this.Layout.StepDegrees = Clamp(this.Layout.StepDegrees, 0.0, 3600.0);
-        this.Layout.RadiusMin = Clamp(this.Layout.RadiusMin, 0.001, 10.0);
-        this.Layout.RadiusMax = Clamp(this.Layout.RadiusMax, this.Layout.RadiusMin + 0.001, 20.0);
-        this.Layout.HorizontalScale = Clamp(this.Layout.HorizontalScale, 0.0, 2.0);
-        this.Layout.MaxNodes = Math.Clamp(this.Layout.MaxNodes, 1, 20000);
+        this.Layout.RadiusMin = Clamp(this.Layout.RadiusMin, 1e-9, 1_000_000.0);
+        this.Layout.RadiusMax = Clamp(this.Layout.RadiusMax, this.Layout.RadiusMin + 1e-9, 1_000_000.0);
+        this.Layout.HorizontalScale = Clamp(this.Layout.HorizontalScale, 0.0, 1_000_000.0);
+        this.Layout.MaxNodes = Math.Clamp(this.Layout.MaxNodes, 1, 200_000);
         if (!string.Equals(this.Layout.RadiusMode, "index", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(this.Layout.RadiusMode, "angle", StringComparison.OrdinalIgnoreCase))
         {
             this.Layout.RadiusMode = "angle";
         }
 
-        this.Render.PointSize = Clamp(this.Render.PointSize, 0.0001, 0.5);
-        this.Render.MainPointSize = Clamp(this.Render.MainPointSize, 0.0001, 0.5);
-        this.Render.ForkPointSize = Clamp(this.Render.ForkPointSize, 0.0001, 0.5);
+        this.Render.PointSize = Clamp(this.Render.PointSize, 0.00001, 1000.0);
+        this.Render.MainPointSize = Clamp(this.Render.MainPointSize, 0.00001, 1000.0);
+        this.Render.ForkPointSize = Clamp(this.Render.ForkPointSize, 0.00001, 1000.0);
         if (this.Render.BranchPalette.Length < 8)
         {
             var palette = new List<string>(this.Render.BranchPalette);
@@ -185,11 +185,11 @@ public sealed class StarMapParameters
 
         this.Render.MergeLineOpacity = Clamp(this.Render.MergeLineOpacity, 0.0, 1.0);
         this.Render.LineOpacity = Clamp(this.Render.LineOpacity, 0.0, 1.0);
-        this.Render.CameraZ = Clamp(this.Render.CameraZ, 0.2, 50.0);
-        this.Render.ZoomMin = Clamp(this.Render.ZoomMin, 0.01, this.Render.CameraZ);
-        this.Render.ZoomMax = Clamp(this.Render.ZoomMax, this.Render.ZoomMin + 0.01, 100.0);
-        this.Render.RotateSensitivity = Clamp(this.Render.RotateSensitivity, 0.0001, 0.05);
-        this.Render.CoordinateScale = Clamp(this.Render.CoordinateScale, 0.1, 20.0);
+        this.Render.CameraZ = Clamp(this.Render.CameraZ, 0.01, 1_000_000.0);
+        this.Render.ZoomMin = Clamp(this.Render.ZoomMin, 0.0001, this.Render.CameraZ);
+        this.Render.ZoomMax = Clamp(this.Render.ZoomMax, this.Render.ZoomMin + 0.0001, 1_000_000.0);
+        this.Render.RotateSensitivity = Clamp(this.Render.RotateSensitivity, 0.000001, 10.0);
+        this.Render.CoordinateScale = Clamp(this.Render.CoordinateScale, 0.0, 1_000_000.0);
     }
 
     public static string UserLayoutPath =>

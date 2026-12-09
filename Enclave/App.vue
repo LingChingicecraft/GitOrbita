@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Starmap, type PanDirection } from './Starmap';
 import type { ServerMessage } from './protocol';
@@ -238,16 +238,16 @@ async function saveLayout(): Promise<void> {
   layout.value.stepDegrees = Number.isFinite(step) ? Math.min(3600, Math.max(0, step)) : 0;
 
   const cameraZ = Number(render.value.cameraZ);
-  render.value.cameraZ = Number.isFinite(cameraZ) ? Math.min(50, Math.max(0.2, cameraZ)) : 2.8;
+  render.value.cameraZ = Number.isFinite(cameraZ) ? Math.min(1_000_000, Math.max(0.01, cameraZ)) : 2.8;
   const zoomMin = Number(render.value.zoomMin);
-  render.value.zoomMin = Number.isFinite(zoomMin) ? Math.min(100, Math.max(0.01, zoomMin)) : 0.15;
+  render.value.zoomMin = Number.isFinite(zoomMin) ? Math.min(1_000_000, Math.max(0.0001, zoomMin)) : 0.15;
   const zoomMax = Number(render.value.zoomMax);
   render.value.zoomMax = Number.isFinite(zoomMax)
-    ? Math.min(100, Math.max(0.02, zoomMax))
+    ? Math.min(1_000_000, Math.max(0.0002, zoomMax))
     : 12;
   const coordinateScale = Number(render.value.coordinateScale);
   render.value.coordinateScale = Number.isFinite(coordinateScale)
-    ? Math.min(20, Math.max(0.1, coordinateScale))
+    ? Math.min(1_000_000, Math.max(0, coordinateScale))
     : 2.2;
 
   saving.value = true;
@@ -399,41 +399,41 @@ onBeforeUnmount(() => {
       </label>
       <label class="field">
         <span>最小半径</span>
-        <input v-model.number="layout.radiusMin" type="number" step="0.01" min="0.001" max="10" />
+        <input v-model.number="layout.radiusMin" type="number" step="0.01" min="0" max="1000000" />
       </label>
       <label class="field">
         <span>最大半径</span>
-        <input v-model.number="layout.radiusMax" type="number" step="0.01" min="0.01" max="20" />
+        <input v-model.number="layout.radiusMax" type="number" step="0.01" min="0" max="1000000" />
       </label>
       <label class="field">
         <span>横向缩放</span>
-        <input v-model.number="layout.horizontalScale" type="number" step="0.01" min="0" max="2" />
+        <input v-model.number="layout.horizontalScale" type="number" step="0.01" min="0" max="1000000" />
       </label>
       <label class="field">
         <span>纵向缩放</span>
-        <input v-model.number="layout.verticalScale" type="number" step="0.01" min="0" max="2" />
+        <input v-model.number="layout.verticalScale" type="number" step="0.01" min="0" max="1000000" />
       </label>
       <label class="field">
         <span>节点上限</span>
-        <input v-model.number="layout.maxNodes" type="number" step="100" min="1" max="20000" />
+        <input v-model.number="layout.maxNodes" type="number" step="100" min="1" max="200000" />
       </label>
 
       <div class="section-title">视角 / 深度</div>
       <label class="field">
         <span>相机距离</span>
-        <input v-model.number="render.cameraZ" type="number" step="0.1" min="0.2" max="50" />
+        <input v-model.number="render.cameraZ" type="number" step="0.1" min="0.01" max="1000000" />
       </label>
       <label class="field">
         <span>最近距离</span>
-        <input v-model.number="render.zoomMin" type="number" step="0.01" min="0.01" max="100" />
+        <input v-model.number="render.zoomMin" type="number" step="0.01" min="0.0001" max="1000000" />
       </label>
       <label class="field">
         <span>最远距离</span>
-        <input v-model.number="render.zoomMax" type="number" step="0.5" min="0.02" max="100" />
+        <input v-model.number="render.zoomMax" type="number" step="0.5" min="0.0002" max="1000000" />
       </label>
       <label class="field">
         <span>坐标缩放</span>
-        <input v-model.number="render.coordinateScale" type="number" step="0.1" min="0.1" max="20" />
+        <input v-model.number="render.coordinateScale" type="number" step="0.1" min="0" max="1000000" />
       </label>
     </div>
   </aside>
