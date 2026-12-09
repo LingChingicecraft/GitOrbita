@@ -7,8 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using GitOrbita.Desktop.Diagnostics;
-using GitOrbita.Repository.Structures;
-using Repo = GitOrbita.Repository.Repository;
+using GitOrbita.Repository.Session;
 
 namespace GitOrbita.Desktop.Remote;
 
@@ -80,21 +79,21 @@ public sealed class GitLsRemoteProbe : IRemoteProbe
         var started = Stopwatch.StartNew();
 
         string? remoteUrl;
-        try
-        {
-            using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
-            remoteUrl = repository.RemoteUrls.Keys.Contains(remoteName)
-                ? repository.RemoteUrls[remoteName]
-                : null;
-        }
-        catch (Exception ex)
+        var opened = await RepositorySessions.OpenAsync(repositoryPath, ct);
+        if (!opened.Succeeded)
         {
             return Failure(
                 DiagnosticApplicability.Error,
                 RemoteProbeFailure.Unknown,
                 started,
                 null,
-                $"无法读取仓库配置：{ex.GetType().Name}: {ex.Message}");
+                $"无法读取仓库配置：{opened.Error?.Kind}: {opened.Error?.Message}");
+        }
+
+        await using (var session = opened.Session!)
+        {
+            var remotes = await session.ReadRemotesAsync(ct);
+            remoteUrl = remotes.FirstOrDefault(r => r.Name == remoteName)?.Url;
         }
 
         if (string.IsNullOrEmpty(remoteUrl))

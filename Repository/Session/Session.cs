@@ -26,6 +26,9 @@ public interface IRepositorySession : IAsyncDisposable
     ValueTask<WorkingDirectoryStatus> ReadWorkingTreeAsync(CancellationToken ct = default);
 
     ValueTask<SyncState> ReadSyncAsync(string remoteName, CancellationToken ct = default);
+
+    /// <summary>HEAD 树中的全部文件路径（供工作区诊断做大小写/路径比对）。</summary>
+    ValueTask<IReadOnlyList<string>> ReadHeadTreePathsAsync(CancellationToken ct = default);
 }
 
 public sealed record RepoIdentity(string Path, string? HeadBranch, string? HeadAddress);
@@ -204,6 +207,50 @@ internal sealed class RepositorySession : IRepositorySession
             null,
             null,
             "仅返回本地跟踪指向；ahead/behind 距离待后续实现"));
+    }
+
+    public async ValueTask<IReadOnlyList<string>> ReadHeadTreePathsAsync(CancellationToken ct = default)
+    {
+        var paths = new List<string>();
+        if (this.repository.Head is not { } head)
+        {
+            return paths;
+        }
+
+        var commit = await this.repository.GetCommitAsync(head.Head);
+        if (commit is null)
+        {
+            return paths;
+        }
+
+        var root = await commit.GetTreeRootAsync(ct);
+        var stack = new Stack<(TreeEntry[] Entries, string Prefix)>();
+        stack.Push((root.Children, string.Empty));
+
+        while (stack.Count > 0 && paths.Count < 5000)
+        {
+            ct.ThrowIfCancellationRequested();
+            var (entries, prefix) = stack.Pop();
+            foreach (var entry in entries)
+            {
+                switch (entry)
+                {
+                    case TreeBlobEntry blob:
+                        paths.Add(prefix + blob.Name);
+                        break;
+                    case TreeDirectoryEntry dir:
+                        stack.Push((dir.Children, prefix + dir.Name + "/"));
+                        break;
+                }
+
+                if (paths.Count >= 5000)
+                {
+                    break;
+                }
+            }
+        }
+
+        return paths;
     }
 
     public ValueTask DisposeAsync()

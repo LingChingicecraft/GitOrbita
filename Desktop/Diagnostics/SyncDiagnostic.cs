@@ -1,12 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using GitOrbita.Desktop.Remote;
-using GitOrbita.Repository;
-using GitOrbita.Repository.Structures;
-using Repo = GitOrbita.Repository.Repository;
+using GitOrbita.Repository.Session;
 
 namespace GitOrbita.Desktop.Diagnostics;
 
@@ -24,13 +22,21 @@ public static class SyncDiagnostic
         bool allowCredential,
         CancellationToken ct)
     {
-        RemoteProbeResult probe;
-
         try
         {
-            using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
+            var opened = await RepositorySessions.OpenAsync(repositoryPath, ct);
+            if (!opened.Succeeded)
+            {
+                return Error(
+                    opened.Error?.Message ?? "无法打开仓库",
+                    RemoteProbeFailure.Unknown);
+            }
 
-            if (!repository.RemoteUrls.Keys.Contains(remoteName))
+            await using var session = opened.Session!;
+
+            var remotes = await session.ReadRemotesAsync(ct);
+            var remote = remotes.FirstOrDefault(r => r.Name == remoteName);
+            if (remote is null)
             {
                 return new Outcome(
                     new DiagnosticResult
@@ -50,10 +56,9 @@ public static class SyncDiagnostic
                     });
             }
 
-            var remoteUrl = repository.RemoteUrls[remoteName];
-            probe = await new GitLsRemoteProbe().ProbeAsync(
+            var probe = await new GitLsRemoteProbe().ProbeAsync(
                 repositoryPath, remoteName, allowCredential, ct);
-            probe.RemoteUrl = remoteUrl;
+            probe.RemoteUrl = remote.Url;
 
             if (!probe.Succeeded)
             {
@@ -68,8 +73,10 @@ public static class SyncDiagnostic
                     probe);
             }
 
-            var findings = Compare(repository, remoteName, probe);
-            var remoteBranches = probe.Refs.Count(r => r.Name.StartsWith("refs/heads/", StringComparison.Ordinal));
+            var snapshot = await session.ReadSnapshotAsync(ct);
+            var findings = Compare(snapshot.RemoteBranches, remoteName, probe);
+            var remoteBranches = probe.Refs.Count(
+                r => r.Name.StartsWith("refs/heads/", StringComparison.Ordinal));
 
             return new Outcome(
                 new DiagnosticResult
@@ -87,34 +94,34 @@ public static class SyncDiagnostic
         }
         catch (Exception ex)
         {
-            return new Outcome(
-                new DiagnosticResult
-                {
-                    Applicability = DiagnosticApplicability.Error,
-                    ApplicabilityReason = $"{ex.GetType().Name}: {ex.Message}",
-                    Findings = Array.Empty<DiagnosticFinding>(),
-                    ScopeDescription = "对比失败",
-                },
-                new RemoteProbeResult
-                {
-                    Applicability = DiagnosticApplicability.Error,
-                    Failure = RemoteProbeFailure.Unknown,
-                    Refs = Array.Empty<RemoteProbeRef>(),
-                    SymbolicRefs = Array.Empty<RemoteProbeSymref>(),
-                    Message = ex.Message,
-                });
+            return Error($"{ex.GetType().Name}: {ex.Message}", RemoteProbeFailure.Unknown);
         }
     }
 
+    private static Outcome Error(string message, RemoteProbeFailure failure) => new(
+        new DiagnosticResult
+        {
+            Applicability = DiagnosticApplicability.Error,
+            ApplicabilityReason = message,
+            Findings = Array.Empty<DiagnosticFinding>(),
+            ScopeDescription = "对比失败",
+        },
+        new RemoteProbeResult
+        {
+            Applicability = DiagnosticApplicability.Error,
+            Failure = failure,
+            Refs = Array.Empty<RemoteProbeRef>(),
+            SymbolicRefs = Array.Empty<RemoteProbeSymref>(),
+            Message = message,
+        });
+
     private static List<DiagnosticFinding> Compare(
-        StructuredRepository repository,
+        IReadOnlyList<RefInfo> remoteBranches,
         string remoteName,
         RemoteProbeResult probe)
     {
         var findings = new List<DiagnosticFinding>();
-        var localRemoteBranches = repository.BranchesAll.Values
-            .SelectMany(b => b)
-            .Where(b => b.IsRemote)
+        var localRemoteBranches = remoteBranches
             .GroupBy(b => b.Name, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
@@ -142,8 +149,7 @@ public static class SyncDiagnostic
                 continue;
             }
 
-            var localSha = local.Head.ToString();
-            if (!string.Equals(localSha, reference.Address, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(local.Address, reference.Address, StringComparison.OrdinalIgnoreCase))
             {
                 findings.Add(new DiagnosticFinding
                 {
@@ -151,10 +157,10 @@ public static class SyncDiagnostic
                     Rule = "tracking-out-of-sync",
                     Title = "远端与本地跟踪不一致",
                     Detail =
-                        $"{branchName}：远端 {Short(reference.Address)}，本地 {localName} {Short(localSha)}" +
+                        $"{branchName}：远端 {Short(reference.Address)}，本地 {localName} {Short(local.Address)}" +
                         "（仅比较 ref 指向，未计算 ahead/behind）。",
                     CommitSha = reference.Address,
-                    RelatedSha = localSha,
+                    RelatedSha = local.Address,
                 });
             }
         }

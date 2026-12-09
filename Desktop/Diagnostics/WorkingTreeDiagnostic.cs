@@ -1,12 +1,12 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using GitOrbita.Repository;
+using GitOrbita.Repository.Session;
 using GitOrbita.Repository.Structures;
-using Repo = GitOrbita.Repository.Repository;
 
 namespace GitOrbita.Desktop.Diagnostics;
 
@@ -16,15 +16,24 @@ namespace GitOrbita.Desktop.Diagnostics;
 public static class WorkingTreeDiagnostic
 {
     private const int MaxEolFiles = 200;
-    private const int MaxHeadPaths = 5000;
 
     public static async Task<DiagnosticResult> RunAsync(string repositoryPath, CancellationToken ct)
     {
         try
         {
-            using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
+            var opened = await RepositorySessions.OpenAsync(repositoryPath, ct);
+            if (!opened.Succeeded)
+            {
+                return new DiagnosticResult
+                {
+                    Applicability = DiagnosticApplicability.Error,
+                    ApplicabilityReason = $"{opened.Error?.Kind}: {opened.Error?.Message}",
+                    Findings = Array.Empty<DiagnosticFinding>(),
+                };
+            }
 
-            var status = await repository.GetWorkingDirectoryStatusAsync(ct);
+            await using var session = opened.Session!;
+            var status = await session.ReadWorkingTreeAsync(ct);
 
             var staged = status.StagedFiles.ToArray();
             var unstaged = status.UnstagedFiles.ToArray();
@@ -88,7 +97,7 @@ public static class WorkingTreeDiagnostic
             }
 
             // 大小写冲突：工作区路径与 HEAD 树里的路径仅大小写不同。
-            var headPaths = await GetHeadPathsAsync(repository, ct);
+            var headPaths = await session.ReadHeadTreePathsAsync(ct);
             var byLower = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
             foreach (var path in headPaths)
             {
@@ -186,51 +195,6 @@ public static class WorkingTreeDiagnostic
                 Findings = Array.Empty<DiagnosticFinding>(),
             };
         }
-    }
-
-    private static async Task<List<string>> GetHeadPathsAsync(
-        StructuredRepository repository, CancellationToken ct)
-    {
-        var paths = new List<string>();
-        if (repository.Head is not { } head)
-        {
-            return paths;
-        }
-
-        var commit = await repository.GetCommitAsync(head.Head);
-        if (commit is null)
-        {
-            return paths;
-        }
-
-        var root = await commit.GetTreeRootAsync(ct);
-        var stack = new Stack<(TreeEntry[] Entries, string Prefix)>();
-        stack.Push((root.Children, string.Empty));
-
-        while (stack.Count > 0 && paths.Count < MaxHeadPaths)
-        {
-            ct.ThrowIfCancellationRequested();
-            var (entries, prefix) = stack.Pop();
-            foreach (var entry in entries)
-            {
-                switch (entry)
-                {
-                    case TreeBlobEntry blob:
-                        paths.Add(prefix + blob.Name);
-                        break;
-                    case TreeDirectoryEntry dir:
-                        stack.Push((dir.Children, prefix + dir.Name + "/"));
-                        break;
-                }
-
-                if (paths.Count >= MaxHeadPaths)
-                {
-                    break;
-                }
-            }
-        }
-
-        return paths;
     }
 
     private static (int Crlf, int Lf, bool Binary) CountLineEndings(byte[] bytes)
