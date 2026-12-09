@@ -9,6 +9,7 @@ public enum CommandParameterKind
     Path,
     Branch,
     Remote,
+    RemoteBranch,
     Tag,
 }
 

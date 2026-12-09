@@ -1544,6 +1544,7 @@ public partial class MainWindow : Window
 
             case CommandParameterKind.Branch:
             case CommandParameterKind.Remote:
+            case CommandParameterKind.RemoteBranch:
             case CommandParameterKind.Tag:
             {
                 var combo = new ComboBox { Width = 170, Height = 28 };

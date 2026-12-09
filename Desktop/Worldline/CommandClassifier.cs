@@ -75,12 +75,26 @@ public static class CommandClassifier
         void Add(CommandDefinition definition, IReadOnlyList<string>? options = null)
         {
             var takesRefName = definition.SupportsBranchParameter ||
-                               definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Tag);
+                               definition.Parameters.Any(parameter => parameter.Kind is CommandParameterKind.Tag or CommandParameterKind.RemoteBranch);
             var branch = takesRefName && options is { Count: > 0 }
                 ? options[0]
                 : null;
             var request = new CommandRequest(definition.Kind!.Value, branch);
-            var result = ClassifyState(state, request);
+
+            CommandClassification result;
+            if (takesRefName && options is { Count: > 0 })
+            {
+                result = options
+                    .Select(option => ClassifyState(
+                        state,
+                        new CommandRequest(definition.Kind!.Value, option)))
+                    .OrderBy(classification => RiskRank(classification.Verdict))
+                    .Last();
+            }
+            else
+            {
+                result = ClassifyState(state, request);
+            }
             suggestions.Add(new CommandSuggestion(
                 definition,
                 request,
@@ -106,6 +120,12 @@ public static class CommandClassifier
 
             if (definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Tag) &&
                 state.Tags.Count == 0)
+            {
+                continue;
+            }
+
+            if (definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.RemoteBranch) &&
+                state.RemoteBranches.Count == 0)
             {
                 continue;
             }
@@ -139,7 +159,9 @@ public static class CommandClassifier
                         ? state.Remotes
                         : definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Tag)
                             ? state.Tags
-                            : null;
+                            : definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.RemoteBranch)
+                                ? state.RemoteBranches
+                                : null;
 
             Add(definition, options);
         }
@@ -147,6 +169,12 @@ public static class CommandClassifier
         return suggestions;
     }
 
+    private static int RiskRank(string verdict) => verdict switch
+    {
+        "Erase" => 2,
+        "Rewrite" => 1,
+        _ => 0,
+    };
     private static CommandClassification ClassifyState(RepoState state, CommandRequest request)
     {
         var before = state.World;
@@ -432,7 +460,12 @@ public static class CommandClassifier
             snapshot.LocalBranches.Select(branch => branch.Name).ToArray(),
             worktreePaths,
             snapshot.Remotes.Select(remote => remote.Name).ToArray(),
-            snapshot.Tags.Select(tag => tag.Name).ToArray());
+            snapshot.Tags.Select(tag => tag.Name).ToArray(),
+            snapshot.RemoteBranches
+                .Select(branch => branch.Name)
+                .Where(name => !name.EndsWith("/HEAD", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(name => name, StringComparer.Ordinal)
+                .ToArray());
     }
 
     private sealed record RepoState(
@@ -444,5 +477,6 @@ public static class CommandClassifier
         IReadOnlyList<string> LocalBranches,
         IReadOnlyList<string> WorktreePaths,
         IReadOnlyList<string> Remotes,
-        IReadOnlyList<string> Tags);
+        IReadOnlyList<string> Tags,
+        IReadOnlyList<string> RemoteBranches);
 }
