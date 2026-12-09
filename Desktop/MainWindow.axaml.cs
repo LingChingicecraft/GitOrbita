@@ -1238,6 +1238,7 @@ public partial class MainWindow : Window
 
         if (this.commandsLoaded)
         {
+            this.CommandLoadingBar.IsVisible = false;
             if (this.pendingCommandFocus is not null)
             {
                 this.RebuildCommandEntries();
@@ -1254,6 +1255,7 @@ public partial class MainWindow : Window
 
         if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
         {
+            this.CommandLoadingBar.IsVisible = false;
             this.CommandStatus.Text = "请先打开仓库";
             return;
         }
@@ -1264,11 +1266,13 @@ public partial class MainWindow : Window
 
         if (Math.Clamp(this.settings.CommandDepth, 1, 4) == 4)
         {
+            this.CommandLoadingBar.IsVisible = false;
             this.RebuildCommandEntries();
             return;
         }
 
         this.CommandStatus.Text = "正在分类…";
+        this.CommandLoadingBar.IsVisible = true;
 
         try
         {
@@ -1281,6 +1285,10 @@ public partial class MainWindow : Window
             this.commandSuggestions = Array.Empty<CommandSuggestion>();
             this.CommandStatus.Text = "分类失败：" + ex.Message;
             this.RebuildCommandEntries();
+        }
+        finally
+        {
+            this.CommandLoadingBar.IsVisible = false;
         }
     }
 

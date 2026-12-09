@@ -745,12 +745,25 @@
             <ScrollViewer Grid.Row="1" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto">
               <StackPanel x:Name="CommandRows" Spacing="6" Margin="0,0,28,0" />
             </ScrollViewer>
-            <TextBlock x:Name="CommandStatus"
-                       Grid.Row="2"
-                       Foreground="#8AA4C8"
-                       FontSize="11"
-                       TextWrapping="Wrap"
-                       Margin="0,8,0,0" />
+            <StackPanel Grid.Row="2"
+                        Orientation="Horizontal"
+                        Spacing="10"
+                        Margin="0,8,0,0"
+                        VerticalAlignment="Center">
+              <TextBlock x:Name="CommandStatus"
+                         Foreground="#8AA4C8"
+                         FontSize="11"
+                         TextWrapping="Wrap"
+                         VerticalAlignment="Center" />
+              <ProgressBar x:Name="CommandLoadingBar"
+                           IsIndeterminate="True"
+                           IsVisible="False"
+                           Width="90"
+                           Height="4"
+                           Foreground="#7EE787"
+                           Background="#1B2A44"
+                           VerticalAlignment="Center" />
+            </StackPanel>
             <Border x:Name="CommandDrawer"
                     Grid.RowSpan="3"
                     IsVisible="False"
