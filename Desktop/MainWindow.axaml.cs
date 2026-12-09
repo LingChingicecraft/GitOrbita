@@ -1203,11 +1203,33 @@ public partial class MainWindow : Window
         }
 
         var path = folders[0].TryGetLocalPath();
-        if (string.IsNullOrEmpty(path))
+        if (!string.IsNullOrEmpty(path))
+        {
+            this.ApplyStarRepository(path);
+        }
+    }
+
+    private void OnStarRepoPathKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
         {
             return;
         }
 
+        e.Handled = true;
+        this.ApplyStarRepository(this.StarRepoPath.Text?.Trim());
+    }
+
+    private void ApplyStarRepository(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.StarMapFallbackText.Text = "路径不存在：" + path;
+            this.StarMapFallback.IsVisible = true;
+            return;
+        }
+
+        this.StarMapFallback.IsVisible = false;
         this.StarRepoPath.Text = path;
         if (App.Bridge is not null)
         {

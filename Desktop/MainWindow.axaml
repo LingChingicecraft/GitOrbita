@@ -617,6 +617,7 @@
               <TextBox x:Name="StarRepoPath"
                        Margin="12,0"
                        FontSize="12"
+                       KeyDown="OnStarRepoPathKeyDown"
                        Background="#0A1020"
                        Foreground="#CFE3FF"
                        BorderBrush="#1B2A44" />
