@@ -14,7 +14,7 @@ public sealed record StarGraph(string RepoId, StarNode[] Nodes, StarEdge[] Edges
 
 /// <summary>
 /// 从真实提交历史构建星图数据。
-/// 形状：主分支为等角螺线（r = a·e^(b·θ)，θ = n·137°，z = n·sin θ）；
+/// 形状：半径 r = a·e^(b·n)（只随提交序号增长），角度 θ = n·137°（纯旋转），z = n·sin θ；
 /// 分支从主分支的分叉点继续同一条螺线向外展开，原点包在最里侧。
 /// </summary>
 public static class StarMapBuilder
@@ -83,17 +83,18 @@ public static class StarMapBuilder
         mainChain.Reverse();
 
         var count = Math.Max(1, mainChain.Count);
+        // 半径只随提交序号 n 指数增长；137° 只是纯旋转角，不参与半径。
         var b = count > 1
-            ? Math.Log(RadiusMax / RadiusMin) / ((count - 1) * Step)
-            : 0.02;
-        b = Math.Clamp(b, 0.0005, 0.08);
+            ? Math.Log(RadiusMax / RadiusMin) / (count - 1)
+            : 0.05;
+        b = Math.Clamp(b, 0.0005, 0.20);
 
         for (var n = 0; n < mainChain.Count; n++)
         {
             var theta = n * Step;
             points[mainChain[n]] = new SpiralPoint(
                 theta,
-                RadiusMin * Math.Exp(b * theta),
+                RadiusMin * Math.Exp(b * n),
                 n * Math.Sin(theta),
                 n);
         }
@@ -132,10 +133,8 @@ public static class StarMapBuilder
             {
                 var local = k + 1;
                 var theta = (fork?.Theta ?? 0) + (local * Step);
-                var radius = fork is not null
-                    ? fork.Value.Radius * Math.Exp(b * local * Step)
-                    : RadiusMin * Math.Exp(b * local * Step);
                 var n = (fork?.N ?? 0) + local;
+                var radius = RadiusMin * Math.Exp(b * n);
                 var z = n * Math.Sin(theta);
 
                 points[chain[k]] = new SpiralPoint(theta, radius, z, n);
