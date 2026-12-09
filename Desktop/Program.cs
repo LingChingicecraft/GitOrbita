@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using GitOrbita.Desktop.Remote;
+using GitOrbita.Repository.Session;
 
 namespace GitOrbita.Desktop;
 
@@ -20,6 +21,11 @@ internal static class Program
         if (args.Contains("--probe-test"))
         {
             return RunProbeTestAsync(args).GetAwaiter().GetResult();
+        }
+
+        if (args.Contains("--session-test"))
+        {
+            return RunSessionTestAsync(args).GetAwaiter().GetResult();
         }
 
         var lifetimeArgs = args.ToList();
@@ -50,6 +56,45 @@ internal static class Program
         {
             bridge.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
+
+        return 0;
+    }
+
+    private static async Task<int> RunSessionTestAsync(string[] args)
+    {
+        var index = Array.IndexOf(args, "--session-test");
+        if (index < 0 || index + 1 >= args.Length)
+        {
+            Console.Error.WriteLine("usage: --session-test <repositoryPath>");
+            return 2;
+        }
+
+        var opened = await RepositorySessions.OpenAsync(args[index + 1]);
+        if (!opened.Succeeded)
+        {
+            Console.WriteLine($"error={opened.Error?.Kind}: {opened.Error?.Message}");
+            return 3;
+        }
+
+        await using var session = opened.Session!;
+        var snapshot = await session.ReadSnapshotAsync();
+        Console.WriteLine(
+            $"path={session.Identity.Path} head={session.Identity.HeadBranch} sha={session.Identity.HeadAddress}");
+        Console.WriteLine(
+            $"local={snapshot.LocalBranches.Count} remoteBranches={snapshot.RemoteBranches.Count} " +
+            $"tags={snapshot.Tags.Count} remotes={snapshot.Remotes.Count}");
+
+        foreach (var remote in snapshot.Remotes)
+        {
+            var sync = await session.ReadSyncAsync(remote.Name);
+            Console.WriteLine(
+                $"sync {remote.Name}: local={sync.LocalTip} tracking={sync.RemoteTrackingTip} note={sync.Note}");
+        }
+
+        var working = await session.ReadWorkingTreeAsync();
+        Console.WriteLine(
+            $"working: staged={working.StagedFiles.Count} unstaged={working.UnstagedFiles.Count} " +
+            $"untracked={working.UntrackedFiles.Count}");
 
         return 0;
     }

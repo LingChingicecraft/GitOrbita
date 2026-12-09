@@ -1,0 +1,214 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using GitOrbita.Repository;
+using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.Structures;
+
+namespace GitOrbita.Repository.Session;
+
+/// <summary>
+/// D3 的会话入口骨架：把“打开仓库”变成可区分失败态的会话对象。
+/// 本版本只读快照 / remote 列表 / 工作区状态 / 本地同步提示；
+/// 流式提交、批量读取等按 D3 后续补齐。
+/// </summary>
+public interface IRepositorySession : IAsyncDisposable
+{
+    RepoIdentity Identity { get; }
+
+    ValueTask<RepoSnapshot> ReadSnapshotAsync(CancellationToken ct = default);
+
+    ValueTask<IReadOnlyList<RemoteRefInfo>> ReadRemotesAsync(CancellationToken ct = default);
+
+    ValueTask<WorkingDirectoryStatus> ReadWorkingTreeAsync(CancellationToken ct = default);
+
+    ValueTask<SyncState> ReadSyncAsync(string remoteName, CancellationToken ct = default);
+}
+
+public sealed record RepoIdentity(string Path, string? HeadBranch, string? HeadAddress);
+
+public sealed record RemoteRefInfo(string Name, string Url);
+
+public sealed record RefInfo(string Name, string Address);
+
+public sealed record RepoSnapshot(
+    string? HeadBranch,
+    string? HeadAddress,
+    IReadOnlyList<RefInfo> LocalBranches,
+    IReadOnlyList<RefInfo> RemoteBranches,
+    IReadOnlyList<RefInfo> Tags,
+    IReadOnlyList<RemoteRefInfo> Remotes);
+
+public sealed record SyncState(
+    string Remote,
+    string? LocalTip,
+    string? RemoteTrackingTip,
+    int? Ahead,
+    int? Behind,
+    string Note);
+
+public enum RepoErrorKind
+{
+    NotARepository,
+    UnsupportedFormat,
+    UnsupportedIndexVersion,
+    CorruptContent,
+    PartialRead,
+    Unknown,
+}
+
+public sealed record RepoError(RepoErrorKind Kind, string Message);
+
+public sealed class SessionOpenResult
+{
+    private SessionOpenResult(IRepositorySession? session, RepoError? error)
+    {
+        this.Session = session;
+        this.Error = error;
+    }
+
+    public IRepositorySession? Session { get; }
+
+    public RepoError? Error { get; }
+
+    public bool Succeeded => this.Session is not null;
+
+    internal static SessionOpenResult Ok(IRepositorySession session) => new(session, null);
+
+    internal static SessionOpenResult Fail(RepoError error) => new(null, error);
+}
+
+public static class RepositorySessions
+{
+    public static async Task<SessionOpenResult> OpenAsync(
+        string repositoryPath, CancellationToken ct = default)
+    {
+        try
+        {
+            var repository = await Repository.Factory.OpenStructureAsync(repositoryPath, ct);
+            return SessionOpenResult.Ok(new RepositorySession(repository));
+        }
+        catch (ArgumentException ex)
+        {
+            return SessionOpenResult.Fail(new RepoError(RepoErrorKind.NotARepository, ex.Message));
+        }
+        catch (InvalidDataException ex)
+        {
+            return SessionOpenResult.Fail(new RepoError(RepoErrorKind.CorruptContent, ex.Message));
+        }
+        catch (NotSupportedException ex)
+        {
+            return SessionOpenResult.Fail(new RepoError(RepoErrorKind.UnsupportedFormat, ex.Message));
+        }
+        catch (Exception ex)
+        {
+            return SessionOpenResult.Fail(
+                new RepoError(RepoErrorKind.Unknown, $"{ex.GetType().Name}: {ex.Message}"));
+        }
+    }
+}
+
+internal sealed class RepositorySession : IRepositorySession
+{
+    private readonly StructuredRepository repository;
+
+    public RepositorySession(StructuredRepository repository)
+    {
+        this.repository = repository;
+    }
+
+    public RepoIdentity Identity => new(
+        this.repository.GitPath,
+        this.repository.Head?.Name,
+        this.repository.Head?.Head.ToString());
+
+    public async ValueTask<RepoSnapshot> ReadSnapshotAsync(CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        var local = this.repository.BranchesAll.Values
+            .SelectMany(b => b)
+            .Where(b => !b.IsRemote)
+            .Select(b => new RefInfo(b.Name, b.Head.ToString()))
+            .ToArray();
+
+        var remote = this.repository.BranchesAll.Values
+            .SelectMany(b => b)
+            .Where(b => b.IsRemote)
+            .Select(b => new RefInfo(b.Name, b.Head.ToString()))
+            .ToArray();
+
+        var tags = this.repository.Tags.Values
+            .Select(t => new RefInfo(t.Name, t.TargetAddress.ToString()))
+            .ToArray();
+
+        var remotes = await this.ReadRemotesAsync(ct);
+
+        return new RepoSnapshot(
+            this.repository.Head?.Name,
+            this.repository.Head?.Head.ToString(),
+            local,
+            remote,
+            tags,
+            remotes);
+    }
+
+    public ValueTask<IReadOnlyList<RemoteRefInfo>> ReadRemotesAsync(CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        IReadOnlyList<RemoteRefInfo> remotes = this.repository.RemoteUrls
+            .Select(pair => new RemoteRefInfo(pair.Key, pair.Value))
+            .ToArray();
+
+        return ValueTask.FromResult(remotes);
+    }
+
+    public async ValueTask<WorkingDirectoryStatus> ReadWorkingTreeAsync(CancellationToken ct = default) =>
+        await this.repository.GetWorkingDirectoryStatusAsync(ct);
+
+    public ValueTask<SyncState> ReadSyncAsync(string remoteName, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        var head = this.repository.Head;
+        if (head is null)
+        {
+            return ValueTask.FromResult(new SyncState(
+                remoteName, null, null, null, null, "仓库没有 HEAD"));
+        }
+
+        var trackingName = remoteName + "/" + head.Name;
+        var tracking = this.repository.BranchesAll.Values
+            .SelectMany(b => b)
+            .FirstOrDefault(b => b.IsRemote && string.Equals(b.Name, trackingName, StringComparison.Ordinal));
+
+        if (tracking is null)
+        {
+            return ValueTask.FromResult(new SyncState(
+                remoteName,
+                head.Head.ToString(),
+                null,
+                null,
+                null,
+                $"本地没有跟踪分支 {trackingName}"));
+        }
+
+        return ValueTask.FromResult(new SyncState(
+            remoteName,
+            head.Head.ToString(),
+            tracking.Head.ToString(),
+            null,
+            null,
+            "仅返回本地跟踪指向；ahead/behind 距离待后续实现"));
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        this.repository.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}
