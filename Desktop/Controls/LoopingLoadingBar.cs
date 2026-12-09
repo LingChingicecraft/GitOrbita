@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -27,7 +27,7 @@ public sealed class LoopingLoadingBar : Control
         };
         this.timer.Tick += (_, _) =>
         {
-            this.phase += 0.022;
+            this.phase += 0.0286;
             if (this.phase >= 1)
             {
                 this.phase -= 1;
