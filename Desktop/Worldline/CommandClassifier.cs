@@ -29,6 +29,7 @@ public sealed record CommandClassification(
     string Detail);
 
 public sealed record CommandSuggestion(
+    CommandDefinition Definition,
     CommandRequest Request,
     string CommandText,
     string Description,
@@ -56,16 +57,21 @@ public static class CommandClassifier
         var state = await ReadStateAsync(repositoryPath, ct);
         var suggestions = new List<CommandSuggestion>();
 
-        void Add(CommandRequest request, string commandText, string description)
+        void Add(CommandDefinition definition)
         {
+            var request = new CommandRequest(definition.Kind!.Value);
             var result = ClassifyState(state, request);
             suggestions.Add(new CommandSuggestion(
-                request, commandText, description, result.Verdict, result.Detail));
+                definition,
+                request,
+                definition.CommandText,
+                definition.Description,
+                result.Verdict,
+                result.Detail));
         }
 
-        Add(new CommandRequest(CommandKind.Commit), "git commit -m \"...\"", "提交当前暂存内容");
-
-        Add(new CommandRequest(CommandKind.CleanUntracked), "git clean -fd", "删除未跟踪文件");
+        Add(CommandCatalog.Get("commit"));
+        Add(CommandCatalog.Get("clean"));
 
         var parent = state.HeadAddress is not null &&
                      state.Parents.TryGetValue(state.HeadAddress, out var parents)
@@ -73,19 +79,12 @@ public static class CommandClassifier
             : null;
         if (!string.IsNullOrWhiteSpace(parent))
         {
-            Add(new CommandRequest(CommandKind.ResetSoft), "git reset --soft HEAD~1", "回退最近一次提交，保留工作区");
+            Add(CommandCatalog.Get("reset-soft"));
         }
 
         if (state.World.Worktree.Length > 0)
         {
-            Add(new CommandRequest(CommandKind.ResetHard), "git reset --hard HEAD", "丢弃工作区修改与未跟踪内容");
-        }
-
-        var branch = state.LocalBranches.FirstOrDefault(
-            name => !string.Equals(name, state.HeadBranch, StringComparison.Ordinal));
-        if (!string.IsNullOrWhiteSpace(branch))
-        {
-            Add(new CommandRequest(CommandKind.DeleteBranch, branch), $"git branch -D {branch}", "删除本地分支");
+            Add(CommandCatalog.Get("reset-hard"));
         }
 
         return suggestions;

@@ -10,7 +10,9 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using GitOrbita.Desktop.Diagnostics;
 using GitOrbita.Desktop.Worldline;
@@ -51,7 +53,7 @@ public partial class MainWindow : Window
         this.UpdateSuppressedHostsText();
         this.RefreshObservationsUi();
         this.CommandDepthBox.SelectedIndex = Math.Clamp(this.settings.CommandDepth, 1, 4) - 1;
-        this.CommandCatalogList.ItemsSource = CommandReferenceCatalog.All;
+        this.CommandCatalogList.ItemsSource = CommandCatalog.All;
 
         var bridge = App.Bridge;
         if (bridge is null)
@@ -1253,6 +1255,18 @@ public partial class MainWindow : Window
         this.RebuildCommandEntries();
     }
 
+    private static readonly (string Value, string Description)[] CommitTypes =
+    [
+        ("feat", "新功能"),
+        ("fix", "修复缺陷"),
+        ("style", "格式/空白，不改逻辑"),
+        ("docs", "文档"),
+        ("refactor", "重构，不改行为"),
+        ("test", "测试"),
+        ("chore", "杂务/构建"),
+        ("perf", "性能"),
+    ];
+
     private void RebuildCommandEntries()
     {
         var depth = Math.Clamp(this.settings.CommandDepth, 1, 4);
@@ -1267,7 +1281,7 @@ public partial class MainWindow : Window
         this.CommandDrawerHint.Text = depth == 4
             ? "4 级：命令辅助已关闭，仅保留只读命令大全。"
             : "";
-        this.CommandList.IsVisible = depth != 4;
+        this.CommandRows.IsVisible = depth != 4;
         this.CommandCatalogButton.IsVisible = depth != 4;
 
         if (depth == 4)
@@ -1280,19 +1294,232 @@ public partial class MainWindow : Window
             this.CommandDrawerClose.IsVisible = true;
         }
 
-        this.CommandList.ItemsSource = depth == 4
-            ? null
-            : this.commandSuggestions
-                .Select(suggestion => new CommandEntry { Suggestion = suggestion, Depth = depth })
-                .ToList();
+        this.CommandRows.Children.Clear();
+        if (depth != 4)
+        {
+            foreach (var suggestion in this.commandSuggestions)
+            {
+                this.CommandRows.Children.Add(this.BuildCommandRow(suggestion, depth));
+            }
+        }
 
         this.CommandStatus.Text = depth == 4
             ? "命令显示已关闭（4 级）。"
             : this.commandSuggestions.Count == 0
                 ? ""
-                : $"共 {this.commandSuggestions.Count} 条建议；点击右侧按钮执行对应深度动作。";
+                : $"共 {this.commandSuggestions.Count} 条建议；按执行深度使用右侧动作。";
     }
 
+    private static string BadgeTextFor(string verdict) => verdict switch
+    {
+        "Advance" => "推进",
+        "Rewrite" => "改写",
+        "Erase" => "擦除",
+        _ => verdict,
+    };
+
+    private static IBrush BadgeBrushFor(string verdict) => verdict switch
+    {
+        "Advance" => new SolidColorBrush(Color.Parse("#7EE787")),
+        "Rewrite" => new SolidColorBrush(Color.Parse("#FFD166")),
+        "Erase" => new SolidColorBrush(Color.Parse("#FF6B6B")),
+        _ => new SolidColorBrush(Color.Parse("#8AA4C8")),
+    };
+    private Control BuildCommandRow(CommandSuggestion suggestion, int depth)
+    {
+        var grid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
+            Margin = new Thickness(0, 6),
+        };
+
+        var badge = new Border
+        {
+            Background = BadgeBrushFor(suggestion.Verdict),
+            CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(8, 2),
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 0, 10, 0),
+            Child = new TextBlock
+            {
+                Text = BadgeTextFor(suggestion.Verdict),
+                Foreground = new SolidColorBrush(Color.Parse("#05070C")),
+                FontSize = 11,
+                FontWeight = Avalonia.Media.FontWeight.SemiBold,
+            },
+        };
+        grid.Children.Add(badge);
+
+        var commandPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(commandPanel, 1);
+
+        ComboBox? typeBox = null;
+        TextBox? messageBox = null;
+
+        if (suggestion.Definition.SupportsCommitParameters)
+        {
+            commandPanel.Children.Add(this.Token("git commit -m \""));
+            typeBox = new ComboBox { Width = 110 };
+            foreach (var (value, description) in CommitTypes)
+            {
+                var item = new ComboBoxItem { Content = value };
+                ToolTip.SetTip(item, description);
+                typeBox.Items.Add(item);
+            }
+
+            typeBox.SelectedIndex = 0;
+            commandPanel.Children.Add(typeBox);
+            commandPanel.Children.Add(this.Token(": "));
+            messageBox = new TextBox
+            {
+                Width = 240,
+                PlaceholderText = "说明",
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            commandPanel.Children.Add(messageBox);
+            commandPanel.Children.Add(this.Token("\""));
+        }
+        else
+        {
+            commandPanel.Children.Add(new TextBlock
+            {
+                Text = suggestion.CommandText,
+                Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+                FontFamily = new FontFamily("Consolas, Cascadia Mono"),
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+
+        grid.Children.Add(commandPanel);
+
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalAlignment = VerticalAlignment.Top,
+        };
+        Grid.SetColumn(actions, 2);
+
+        var copy = new Button
+        {
+            Content = "复制",
+            IsEnabled = depth <= 2,
+            Background = new SolidColorBrush(Color.Parse("#11305A")),
+            Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+            Padding = new Thickness(10, 3),
+            FontSize = 11,
+        };
+        ToolTip.SetTip(copy, depth == 3 ? "3 级只显示命令" : "复制完整命令");
+
+        var terminal = new Button
+        {
+            Content = "打开终端",
+            IsEnabled = depth == 1,
+            Background = new SolidColorBrush(Color.Parse("#11305A")),
+            Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+            Padding = new Thickness(10, 3),
+            FontSize = 11,
+        };
+        ToolTip.SetTip(terminal, depth == 1 ? "在仓库目录打开 cmd" : "当前执行深度不打开终端");
+
+        copy.Click += async (_, _) => await this.RunCommandActionAsync(
+            suggestion, () => this.ComposeCommand(suggestion, typeBox, messageBox), false, copy);
+        terminal.Click += async (_, _) => await this.RunCommandActionAsync(
+            suggestion, () => this.ComposeCommand(suggestion, typeBox, messageBox), true, terminal);
+
+        actions.Children.Add(copy);
+        actions.Children.Add(terminal);
+        grid.Children.Add(actions);
+
+        ToolTip.SetTip(grid, $"{suggestion.Description}\n{suggestion.Detail}");
+        return grid;
+    }
+
+    private TextBlock Token(string text) =>
+        new()
+        {
+            Text = text,
+            Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+            FontFamily = new FontFamily("Consolas, Cascadia Mono"),
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+    private string ComposeCommand(
+        CommandSuggestion suggestion, ComboBox? typeBox, TextBox? messageBox)
+    {
+        if (!suggestion.Definition.SupportsCommitParameters)
+        {
+            return suggestion.CommandText;
+        }
+
+        var type = (typeBox?.SelectedItem as ComboBoxItem)?.Content as string ?? "feat";
+        var message = messageBox?.Text?.Trim() ?? string.Empty;
+        message = message.Replace("\"", "\\\"");
+        return $"git commit -m \"{type}: {message}\"";
+    }
+
+    private async Task RunCommandActionAsync(
+        CommandSuggestion suggestion,
+        Func<string> commandFactory,
+        bool openTerminal,
+        Button button)
+    {
+        if (!button.IsEnabled)
+        {
+            return;
+        }
+
+        var delay = suggestion.Verdict switch
+        {
+            "Erase" => 5,
+            "Rewrite" => 3,
+            _ => 0,
+        };
+
+        var original = button.Content;
+        if (delay > 0)
+        {
+            button.IsEnabled = false;
+            for (var remaining = delay; remaining > 0; remaining--)
+            {
+                button.Content = $"等待 {remaining}s";
+                await Task.Delay(1000);
+            }
+
+            button.Content = original;
+            button.IsEnabled = true;
+        }
+
+        var command = commandFactory();
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null)
+        {
+            await clipboard.SetTextAsync(command);
+        }
+
+        if (openTerminal && !string.IsNullOrEmpty(this.commandsRepoPath))
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/k cd /d \"{this.commandsRepoPath}\"",
+                UseShellExecute = true,
+            });
+        }
+
+        this.CommandStatus.Text = openTerminal
+            ? $"已复制并打开终端：{command}"
+            : $"已复制：{command}";
+    }
     private void OnCommandCatalogClick(object? sender, RoutedEventArgs e)
     {
         if (Math.Clamp(this.settings.CommandDepth, 1, 4) == 4)
@@ -1320,33 +1547,6 @@ public partial class MainWindow : Window
     private void OnOpenCommandDepthOptions(object? sender, RoutedEventArgs e)
     {
         this.MainTabs.SelectedIndex = 8;
-    }
-    private async void OnCommandActionClick(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Button)?.Tag is not CommandEntry entry)
-        {
-            return;
-        }
-
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard is not null)
-        {
-            await clipboard.SetTextAsync(entry.CommandText);
-        }
-
-        if (entry.Depth == 1 && !string.IsNullOrEmpty(this.commandsRepoPath))
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "cmd.exe",
-                Arguments = $"/k cd /d \"{this.commandsRepoPath}\"",
-                UseShellExecute = true,
-            });
-        }
-
-        this.CommandStatus.Text = entry.Depth == 1
-            ? $"已复制并打开终端：{entry.CommandText}"
-            : $"已复制：{entry.CommandText}";
     }
     private async void OnOpenStarRepoClick(object? sender, RoutedEventArgs e)
     {
