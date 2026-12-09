@@ -15,6 +15,8 @@ public enum CommandKind
     AddPath,
     SwitchBranch,
     DeleteBranch,
+    RestorePath,
+    Inspect,
     ResetSoft,
     ResetHard,
     CleanUntracked,
@@ -60,6 +62,14 @@ public static class CommandClassifier
         var state = await ReadStateAsync(repositoryPath, ct);
         var suggestions = new List<CommandSuggestion>();
 
+        var parent = state.HeadAddress is not null &&
+                     state.Parents.TryGetValue(state.HeadAddress, out var parents)
+            ? parents.FirstOrDefault()
+            : null;
+        var branches = state.LocalBranches
+            .Where(name => !string.Equals(name, state.HeadBranch, StringComparison.Ordinal))
+            .ToArray();
+
         void Add(CommandDefinition definition, IReadOnlyList<string>? options = null)
         {
             var branch = definition.SupportsBranchParameter && options is { Count: > 0 }
@@ -77,31 +87,36 @@ public static class CommandClassifier
                 options));
         }
 
-        Add(CommandCatalog.Get("commit"));
-        Add(CommandCatalog.Get("add"));
-        Add(CommandCatalog.Get("clean"));
-
-        var parent = state.HeadAddress is not null &&
-                     state.Parents.TryGetValue(state.HeadAddress, out var parents)
-            ? parents.FirstOrDefault()
-            : null;
-        if (!string.IsNullOrWhiteSpace(parent))
+        foreach (var definition in CommandCatalog.Buildable)
         {
-            Add(CommandCatalog.Get("reset-soft"));
-        }
+            if (definition.SupportsBranchParameter && branches.Length == 0)
+            {
+                continue;
+            }
 
-        if (state.World.Worktree.Length > 0)
-        {
-            Add(CommandCatalog.Get("reset-hard"));
-        }
+            if (definition.Id is "reset-soft" or "reset-mixed" or "rebase" &&
+                string.IsNullOrWhiteSpace(parent))
+            {
+                continue;
+            }
 
-        var branches = state.LocalBranches
-            .Where(name => !string.Equals(name, state.HeadBranch, StringComparison.Ordinal))
-            .ToArray();
-        if (branches.Length > 0)
-        {
-            Add(CommandCatalog.Get("switch"), branches);
-            Add(CommandCatalog.Get("branch-delete"), branches);
+            if (definition.Id == "reset-hard" && state.World.Worktree.Length == 0)
+            {
+                continue;
+            }
+
+            if (definition.Id == "restore" && state.World.Worktree.Length == 0)
+            {
+                continue;
+            }
+
+            var options = definition.SupportsBranchParameter
+                ? branches
+                : definition.SupportsPathParameter
+                    ? state.WorktreePaths
+                    : null;
+
+            Add(definition, options);
         }
 
         return suggestions;
@@ -117,6 +132,15 @@ public static class CommandClassifier
         {
             case CommandKind.Commit:
                 detail = ApplyCommit(after, state);
+                break;
+
+            case CommandKind.Inspect:
+                detail = "只读/不改世界线模型中的 G/Rec";
+                break;
+
+            case CommandKind.RestorePath:
+                after.Worktree = Array.Empty<string>();
+                detail = "丢弃工作区内容（最小模型按整体处理）";
                 break;
 
             case CommandKind.AddPath:
@@ -295,6 +319,12 @@ public static class CommandClassifier
             .Select(file => "wt:unstaged:" + file.Path)
             .ToHashSet(StringComparer.Ordinal);
 
+        var worktreePaths = working.UnstagedFiles
+            .Select(file => file.Path)
+            .Concat(working.UntrackedFiles.Select(file => file.Path))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
         var world = new WorldlineData
         {
             Objects = objects.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
@@ -309,7 +339,8 @@ public static class CommandClassifier
             snapshot.HeadAddress,
             parents,
             untracked,
-            snapshot.LocalBranches.Select(branch => branch.Name).ToArray());
+            snapshot.LocalBranches.Select(branch => branch.Name).ToArray(),
+            worktreePaths);
     }
 
     private sealed record RepoState(
@@ -318,5 +349,6 @@ public static class CommandClassifier
         string? HeadAddress,
         IReadOnlyDictionary<string, string[]> Parents,
         IReadOnlySet<string> UntrackedHashes,
-        IReadOnlyList<string> LocalBranches);
+        IReadOnlyList<string> LocalBranches,
+        IReadOnlyList<string> WorktreePaths);
 }

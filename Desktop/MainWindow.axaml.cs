@@ -53,7 +53,7 @@ public partial class MainWindow : Window
         this.UpdateSuppressedHostsText();
         this.RefreshObservationsUi();
         this.CommandDepthBox.SelectedIndex = Math.Clamp(this.settings.CommandDepth, 1, 4) - 1;
-        this.CommandCatalogList.ItemsSource = CommandCatalog.All;
+        this.BuildCatalogRows(string.Empty);
 
         var bridge = App.Bridge;
         if (bridge is null)
@@ -1279,7 +1279,7 @@ public partial class MainWindow : Window
         };
 
         this.CommandDrawerHint.Text = depth == 4
-            ? "4 级：命令辅助已关闭，仅保留只读命令大全。"
+            ? "4 级：常用命令已关闭，仅保留只读命令大全。"
             : "";
         this.CommandRows.IsVisible = depth != 4;
         this.CommandCatalogButton.IsVisible = depth != 4;
@@ -1413,18 +1413,69 @@ public partial class MainWindow : Window
         }
         else if (suggestion.Definition.SupportsPathParameter)
         {
-            commandPanel.Children.Add(this.Token("git add "));
+            commandPanel.Children.Add(this.Token(
+                suggestion.CommandText.Replace("<path>", string.Empty).TrimEnd() + " "));
             pathBox = new TextBox
             {
-                Width = 220,
+                Width = 170,
                 PlaceholderText = "路径",
                 VerticalAlignment = VerticalAlignment.Center,
             };
             commandPanel.Children.Add(pathBox);
+
+            var pathOptions = new ComboBox { Width = 150 };
+            foreach (var path in suggestion.Options ?? Array.Empty<string>())
+            {
+                pathOptions.Items.Add(new ComboBoxItem { Content = path });
+            }
+
+            if (pathOptions.ItemCount > 0)
+            {
+                pathOptions.SelectedIndex = 0;
+            }
+
+            pathOptions.SelectionChanged += (_, _) =>
+            {
+                if ((pathOptions.SelectedItem as ComboBoxItem)?.Content is string selected)
+                {
+                    pathBox.Text = selected;
+                }
+            };
+            ToolTip.SetTip(pathOptions, "从当前工作区路径中选择");
+            commandPanel.Children.Add(pathOptions);
+
+            var browse = new Button
+            {
+                Content = "选择…",
+                Background = new SolidColorBrush(Color.Parse("#11305A")),
+                Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+                BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+                Padding = new Thickness(8, 2),
+                FontSize = 11,
+            };
+            browse.Click += async (_, _) =>
+            {
+                var files = await this.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                {
+                    AllowMultiple = false,
+                    Title = "选择要操作的文件",
+                });
+                if (files.Count == 0)
+                {
+                    return;
+                }
+
+                var local = files[0].TryGetLocalPath();
+                if (!string.IsNullOrEmpty(local) && !string.IsNullOrEmpty(this.commandsRepoPath))
+                {
+                    pathBox.Text = Path.GetRelativePath(this.commandsRepoPath, local).Replace('\\', '/');
+                }
+            };
+            commandPanel.Children.Add(browse);
         }
         else if (suggestion.Definition.SupportsBranchParameter)
         {
-            var prefix = suggestion.CommandText.Replace("<name>", string.Empty).TrimEnd();
+            var prefix = suggestion.CommandText.Replace("<name>", string.Empty).Replace("<branch>", string.Empty).TrimEnd();
             commandPanel.Children.Add(this.Token(prefix + " "));
             branchBox = new ComboBox { Width = 180 };
             foreach (var branch in suggestion.Options ?? Array.Empty<string>())
@@ -1526,7 +1577,7 @@ public partial class MainWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-    private string ComposeCommand(
+    private string? ComposeCommand(
         CommandSuggestion suggestion,
         ComboBox? typeBox,
         TextBox? scopeBox,
@@ -1539,6 +1590,26 @@ public partial class MainWindow : Window
             var type = (typeBox?.SelectedItem as ComboBoxItem)?.Content as string ?? "feat";
             var scope = scopeBox?.Text?.Trim() ?? string.Empty;
             var message = (messageBox?.Text?.Trim() ?? string.Empty).Replace("\"", "\\\"");
+
+            if (message.Length == 0)
+            {
+                this.CommandStatus.Text = "提交说明不能为空。";
+                return null;
+            }
+
+            if (message.Contains('\n') || message.Contains('\r'))
+            {
+                this.CommandStatus.Text = "提交说明不能包含换行。";
+                return null;
+            }
+
+            if (scope.Length > 32 ||
+                scope.Any(ch => !(char.IsLetterOrDigit(ch) || ch is '.' or '_' or '-' or '/')))
+            {
+                this.CommandStatus.Text = "范围只能包含字母、数字、'.'、'_'、'-'、'/'，且不超过 32 字符。";
+                return null;
+            }
+
             var scopePart = scope.Length == 0 ? string.Empty : $"({scope})";
             return $"git commit -m \"{type}{scopePart}: {message}\"";
         }
@@ -1556,20 +1627,22 @@ public partial class MainWindow : Window
                 path = "\"" + path.Replace("\"", "\\\"") + "\"";
             }
 
-            return $"git add {path}";
+            return suggestion.CommandText.Replace("<path>", path);
         }
 
         if (suggestion.Definition.SupportsBranchParameter)
         {
             var branch = (branchBox?.SelectedItem as ComboBoxItem)?.Content as string ?? "<name>";
-            return suggestion.CommandText.Replace("<name>", branch);
+            return suggestion.CommandText
+                .Replace("<name>", branch)
+                .Replace("<branch>", branch);
         }
 
         return suggestion.CommandText;
     }
     private async Task RunCommandActionAsync(
         CommandSuggestion suggestion,
-        Func<string> commandFactory,
+        Func<string?> commandFactory,
         bool openTerminal,
         Button button)
     {
@@ -1600,6 +1673,10 @@ public partial class MainWindow : Window
         }
 
         var command = commandFactory();
+        if (string.IsNullOrEmpty(command))
+        {
+            return;
+        }
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is not null)
         {
@@ -1619,6 +1696,109 @@ public partial class MainWindow : Window
         this.CommandStatus.Text = openTerminal
             ? $"已复制并打开终端：{command}"
             : $"已复制：{command}";
+    }
+    private void OnCommandCatalogSearchChanged(object? sender, TextChangedEventArgs e) =>
+        this.BuildCatalogRows(this.CommandCatalogSearch.Text ?? string.Empty);
+
+    private void BuildCatalogRows(string filter)
+    {
+        this.CommandCatalogRows.Children.Clear();
+
+        var query = filter.Trim();
+        var entries = CommandCatalog.All
+            .Where(definition =>
+                query.Length == 0 ||
+                definition.Command.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                definition.Description.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                definition.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(definition => definition.Category)
+            .OrderBy(group => group.Min(definition => definition.UsageRank))
+            .ToArray();
+
+        if (entries.Length == 0)
+        {
+            this.CommandCatalogRows.Children.Add(new TextBlock
+            {
+                Text = "没有匹配的命令。",
+                Foreground = new SolidColorBrush(Color.Parse("#5E7899")),
+                FontSize = 12,
+            });
+            return;
+        }
+
+        foreach (var group in entries)
+        {
+            this.CommandCatalogRows.Children.Add(new TextBlock
+            {
+                Text = group.Key,
+                Foreground = new SolidColorBrush(Color.Parse("#8FD0FF")),
+                FontSize = 11,
+                FontWeight = Avalonia.Media.FontWeight.SemiBold,
+                Margin = new Thickness(0, 10, 0, 2),
+            });
+
+            foreach (var definition in group.OrderBy(definition => definition.UsageRank))
+            {
+                this.CommandCatalogRows.Children.Add(this.BuildCatalogRow(definition));
+            }
+        }
+    }
+
+    private Control BuildCatalogRow(CommandDefinition definition)
+    {
+        var grid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
+            Margin = new Thickness(0, 5),
+        };
+
+        var badge = new Border
+        {
+            Background = definition.BadgeBrush,
+            CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(8, 2),
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 0, 10, 0),
+            Child = new TextBlock
+            {
+                Text = definition.Badge,
+                Foreground = new SolidColorBrush(Color.Parse("#05070C")),
+                FontSize = 11,
+                FontWeight = Avalonia.Media.FontWeight.SemiBold,
+            },
+        };
+        grid.Children.Add(badge);
+
+        var text = new StackPanel { Spacing = 2 };
+        Grid.SetColumn(text, 1);
+        text.Children.Add(new TextBlock
+        {
+            Text = definition.Command,
+            Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+            FontFamily = new FontFamily("Consolas, Cascadia Mono"),
+            FontSize = 12,
+            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+        });
+        text.Children.Add(new TextBlock
+        {
+            Text = definition.Description,
+            Foreground = new SolidColorBrush(Color.Parse("#8AA4C8")),
+            FontSize = 11,
+            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+        });
+        grid.Children.Add(text);
+
+        var category = new TextBlock
+        {
+            Text = definition.Category,
+            Foreground = new SolidColorBrush(Color.Parse("#5E7899")),
+            FontSize = 10,
+            Margin = new Thickness(12, 0, 0, 0),
+        };
+        Grid.SetColumn(category, 2);
+        grid.Children.Add(category);
+
+        return grid;
     }
     private void OnCommandCatalogClick(object? sender, RoutedEventArgs e)
     {

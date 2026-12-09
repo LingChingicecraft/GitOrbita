@@ -648,8 +648,8 @@
           <Grid RowDefinitions="Auto,*,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="6">
-                <TextBlock Text="命令辅助" Foreground="#CFE3FF" FontSize="18" />
-                <TextBlock Text="按当前仓库状态生成命令，并用世界线语义标注等级；应用不会执行命令。"
+                <TextBlock Text="常用命令" Foreground="#CFE3FF" FontSize="18" />
+                <TextBlock Text="按使用频次排列的常用命令；三色徽标表示世界线等级，应用不会执行命令。"
                            Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
                 <TextBlock x:Name="CommandRepoText" Foreground="#5E7899" FontSize="11" TextWrapping="Wrap" />
                 <TextBlock x:Name="CommandDepthText" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
@@ -682,7 +682,7 @@
                     BorderBrush="#1B2A44"
                     BorderThickness="1"
                     Padding="18">
-              <Grid RowDefinitions="Auto,*,Auto">
+              <Grid RowDefinitions="Auto,Auto,*,Auto">
                 <Grid ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="4">
                     <TextBlock Text="命令大全" Foreground="#CFE3FF" FontSize="18" />
@@ -702,44 +702,17 @@
                           FontSize="11" />
                 </Grid>
 
-                <ScrollViewer Grid.Row="1" Margin="0,12,0,0">
-                  <ItemsControl x:Name="CommandCatalogList">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="wl:CommandDefinition">
-                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,6">
-                          <Border Background="{Binding BadgeBrush}"
-                                  CornerRadius="4"
-                                  Padding="8,2"
-                                  VerticalAlignment="Top"
-                                  Margin="0,0,10,0">
-                            <TextBlock Text="{Binding Badge}"
-                                       Foreground="#05070C"
-                                       FontSize="11"
-                                       FontWeight="SemiBold" />
-                          </Border>
-                          <StackPanel Grid.Column="1" Spacing="2">
-                            <TextBlock Text="{Binding Command}"
-                                       Foreground="#CFE3FF"
-                                       FontFamily="Consolas, 'Cascadia Mono'"
-                                       FontSize="12"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Description}"
-                                       Foreground="#8AA4C8"
-                                       FontSize="11"
-                                       TextWrapping="Wrap" />
-                          </StackPanel>
-                          <TextBlock Grid.Column="2"
-                                     Text="{Binding Category}"
-                                     Foreground="#5E7899"
-                                     FontSize="10"
-                                     Margin="12,0,0,0" />
-                        </Grid>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
+                <TextBox Grid.Row="1"
+                         x:Name="CommandCatalogSearch"
+                         Margin="0,10,0,0"
+                         PlaceholderText="搜索命令、说明或分类…"
+                         TextChanged="OnCommandCatalogSearchChanged" />
+
+                <ScrollViewer Grid.Row="2" Margin="0,10,0,0">
+                  <StackPanel x:Name="CommandCatalogRows" Spacing="4" />
                 </ScrollViewer>
 
-                <Button Grid.Row="2"
+                <Button Grid.Row="3"
                         x:Name="CommandDepthLink"
                         Content="调整执行深度"
                         Click="OnOpenCommandDepthOptions"
@@ -761,8 +734,8 @@
             <TextBlock Text="选项" Foreground="#CFE3FF" FontSize="18" />
             <TextBlock Text="只写应用目录、联网克制、诊断缓存位置等。" Foreground="#8AA4C8" TextWrapping="Wrap" />
 
-            <TextBlock Text="命令辅助" Foreground="#CFE3FF" FontSize="14" Margin="0,12,0,0" />
-            <TextBlock Text="执行深度决定点击命令时做什么；4 级完全不显示命令。"
+            <TextBlock Text="常用命令" Foreground="#CFE3FF" FontSize="14" Margin="0,12,0,0" />
+            <TextBlock Text="常用命令的执行深度；4 级完全不显示命令。"
                        Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
             <ComboBox x:Name="CommandDepthBox"
                       Width="320"
