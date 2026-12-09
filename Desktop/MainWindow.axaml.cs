@@ -1340,11 +1340,6 @@ public partial class MainWindow : Window
                 this.CommandRows.Children.Add(binding.View);
             }
 
-            if (this.commandRows.Count > 0)
-            {
-                this.commandSelectionIndex = 0;
-                this.ApplyCommandSelection();
-            }
         }
 
         this.pendingCommandFocus = null;
@@ -1490,8 +1485,7 @@ public partial class MainWindow : Window
 
         var rowBorder = new Border
         {
-            BorderBrush = new SolidColorBrush(Color.Parse("#2F6FBF")),
-            BorderThickness = new Thickness(0, 0, 0, 1),
+            BorderThickness = new Thickness(0),
             Padding = new Thickness(0, 6, 0, 6),
             MinHeight = 48,
             Child = grid,
