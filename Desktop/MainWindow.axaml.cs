@@ -41,6 +41,8 @@ public partial class MainWindow : Window
     private IReadOnlyList<ObservationFileInfo> observationFiles = Array.Empty<ObservationFileInfo>();
     private bool commandsLoaded;
     private bool commandsLoading;
+    private CancellationTokenSource? commandLoadCts;
+    private int commandLoadGeneration;
     private string? commandsRepoPath;
     private IReadOnlyList<CommandSuggestion> commandSuggestions = Array.Empty<CommandSuggestion>();
     private IReadOnlyList<string>? pendingCommandFocus;
@@ -1277,19 +1279,40 @@ public partial class MainWindow : Window
             return;
         }
 
+        this.CancelCommandLoad();
+        var cts = new CancellationTokenSource();
+        this.commandLoadCts = cts;
+        var generation = ++this.commandLoadGeneration;
+
         this.commandsLoading = true;
         this.CommandStatus.Text = "正在分类…";
         this.CommandLoadingBar.IsVisible = true;
 
         try
         {
-            this.commandSuggestions = await Task.Run(
-                () => CommandClassifier.SuggestAsync(path, CancellationToken.None));
+            var suggestions = await Task.Run(
+                () => CommandClassifier.SuggestAsync(path, cts.Token),
+                cts.Token);
+            if (cts.IsCancellationRequested || generation != this.commandLoadGeneration)
+            {
+                return;
+            }
+
+            this.commandSuggestions = suggestions;
             this.commandsLoaded = true;
             this.RebuildCommandEntries();
         }
+        catch (OperationCanceledException)
+        {
+            // A newer path/tab owns the spinner and status now.
+        }
         catch (Exception ex)
         {
+            if (generation != this.commandLoadGeneration)
+            {
+                return;
+            }
+
             this.commandsLoaded = false;
             this.commandSuggestions = Array.Empty<CommandSuggestion>();
             this.CommandStatus.Text = "分类失败：" + ex.Message;
@@ -1297,11 +1320,20 @@ public partial class MainWindow : Window
         }
         finally
         {
-            this.commandsLoading = false;
-            this.CommandLoadingBar.IsVisible = false;
+            if (generation == this.commandLoadGeneration)
+            {
+                this.commandsLoading = false;
+                this.CommandLoadingBar.IsVisible = false;
+            }
         }
     }
 
+    private void CancelCommandLoad()
+    {
+        this.commandLoadCts?.Cancel();
+        this.commandLoadCts?.Dispose();
+        this.commandLoadCts = null;
+    }
     private void OnCommandRepoPathKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter)
@@ -1330,6 +1362,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        this.CancelCommandLoad();
         this.commandsRepoPath = path;
         this.commandsLoaded = false;
         this.commandsLoading = false;
@@ -1413,6 +1446,7 @@ public partial class MainWindow : Window
         }
 
         var visible = this.FilteredCommandSuggestions();
+        this.CommandDetailPanel.IsVisible = false;
         this.CommandRows.Children.Clear();
         this.commandRows.Clear();
         this.commandSelectionIndex = -1;
@@ -1422,7 +1456,9 @@ public partial class MainWindow : Window
         {
             foreach (var suggestion in visible)
             {
+                var index = this.commandRows.Count;
                 var binding = this.BuildCommandRow(suggestion, depth);
+                binding.View.PointerPressed += (_, _) => this.SelectCommandRow(index);
                 this.commandRows.Add(binding);
                 this.CommandRows.Children.Add(binding.View);
             }
@@ -1596,6 +1632,7 @@ public partial class MainWindow : Window
             CopyAsync = CopyAsync,
             TerminalAsync = TerminalAsync,
             IsFocusHighlighted = this.pendingCommandFocus?.Contains(suggestion.Definition.Id) == true,
+            Suggestion = suggestion,
         };
     }
 
@@ -1966,6 +2003,7 @@ public partial class MainWindow : Window
         this.commandSelectionIndex = next;
         this.ApplyCommandSelection();
         this.commandRows[next].View.BringIntoView();
+        this.ShowCommandDetail(this.commandRows[next].Suggestion);
     }
 
     private async void OnWindowKeyDown(object? sender, KeyEventArgs e)
@@ -2131,6 +2169,60 @@ public partial class MainWindow : Window
                 : Avalonia.Media.FontWeight.Normal;
         }
     }
+    private void SelectCommandRow(int index)
+    {
+        if (index < 0 || index >= this.commandRows.Count)
+        {
+            return;
+        }
+
+        this.commandSelectionIndex = index;
+        this.ApplyCommandSelection();
+        this.ShowCommandDetail(this.commandRows[index].Suggestion);
+    }
+
+    private void ShowCommandDetail(CommandSuggestion suggestion)
+    {
+        this.CommandDetailPanel.IsVisible = true;
+        this.CommandDetailTitle.Text = suggestion.CommandText;
+        this.CommandDetailBadgeText.Text = BadgeTextFor(suggestion.Verdict);
+        this.CommandDetailBadge.Background = BadgeBrushFor(suggestion.Verdict);
+        this.CommandDetailDescription.Text = suggestion.Description;
+        this.CommandDetailCause.Text = CauseLabel(suggestion.Cause);
+        this.CommandDetailWitness.Text = suggestion.Witness;
+        this.CommandDetailDelta.Text = suggestion.Detail;
+        this.CommandDetailBoundary.Text = CommandBoundary(suggestion.Definition);
+    }
+
+    private void OnCloseCommandDetail(object? sender, RoutedEventArgs e) =>
+        this.CommandDetailPanel.IsVisible = false;
+
+    private static string CauseLabel(string cause) => cause switch
+    {
+        "WorktreeContentLost" => "工作区内容丢失",
+        "IndexContentLost" => "索引内容丢失",
+        "StashContentLost" => "stash 内容丢失",
+        "HoldingsLost" => "持有集缩小",
+        "RefGuaranteeChanged" => "引用保证变化",
+        "IndexGuaranteeLost" => "索引保证丢失",
+        "GuaranteeLost" => "保证集缩小",
+        "WorldExtended" => "世界线扩展",
+        "NoWorldChange" => "世界线无变化",
+        _ => cause,
+    };
+
+    private static string CommandBoundary(CommandDefinition definition) => definition.Kind switch
+    {
+        CommandKind.Fetch => "fetch 只补远端引用/对象 tip，真实远端对象图未建模。",
+        CommandKind.PullMerge => "pull 以本地远端跟踪引用推演合并，不联网。",
+        CommandKind.StashDrop or CommandKind.StashPop or CommandKind.StashApply =>
+            "stash 内容来自 tree delta，树细节仍是近似。",
+        CommandKind.MovePath => "mv 按路径 token 迁移判定，内容仍可恢复。",
+        CommandKind.PushForce => "远端真实状态未建模，只看本地远端跟踪引用。",
+        CommandKind.RemovePath or CommandKind.RestorePath => "路径级内容按 path@hash token 推演。",
+        CommandKind.AddPath or CommandKind.UnstagePath => "索引内容按 path@hash token 推演，blob 细节不展开。",
+        _ => "最小世界线模型：G=引用可达+工作区+索引，Rec=对象库+工作区+索引。",
+    };
     private void OnCommandCatalogSearchChanged(object? sender, TextChangedEventArgs e) =>
         this.BuildCatalogRows(this.CommandCatalogSearch.Text ?? string.Empty);
 
@@ -2367,5 +2459,7 @@ public partial class MainWindow : Window
         public required Func<Task> TerminalAsync { get; init; }
 
         public bool IsFocusHighlighted { get; init; }
+
+        public required CommandSuggestion Suggestion { get; init; }
     }
 }

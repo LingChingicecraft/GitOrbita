@@ -742,9 +742,86 @@
                       FontSize="12" />
             </Grid>
 
-            <ScrollViewer Grid.Row="1" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto">
-              <StackPanel x:Name="CommandRows" Spacing="6" Margin="0,0,28,0" />
-            </ScrollViewer>
+            <Grid Grid.Row="1" Margin="0,12,0,0" RowDefinitions="*,Auto">
+              <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="CommandRows" Spacing="6" Margin="0,0,28,0" />
+              </ScrollViewer>
+
+              <Border Grid.Row="1"
+                      x:Name="CommandDetailPanel"
+                      IsVisible="False"
+                      MaxHeight="240"
+                      Margin="0,10,0,0"
+                      Background="#0A1020"
+                      BorderBrush="#1B2A44"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="14">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock x:Name="CommandDetailTitle"
+                                 Foreground="#CFE3FF"
+                                 FontSize="14"
+                                 FontFamily="Consolas, Cascadia Mono"
+                                 TextWrapping="Wrap" />
+                      <Button Grid.Column="1"
+                              Content="关闭"
+                              Click="OnCloseCommandDetail"
+                              Background="Transparent"
+                              Foreground="#8AA4C8"
+                              BorderBrush="#1B2A44"
+                              Padding="8,2"
+                              FontSize="10" />
+                    </Grid>
+                    <Border x:Name="CommandDetailBadge"
+                            Background="#8AA4C8"
+                            CornerRadius="4"
+                            Padding="8,2"
+                            HorizontalAlignment="Left">
+                      <TextBlock x:Name="CommandDetailBadgeText"
+                                 Foreground="#05070C"
+                                 FontSize="11"
+                                 FontWeight="SemiBold" />
+                    </Border>
+                    <TextBlock x:Name="CommandDetailDescription"
+                               Foreground="#8AA4C8"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+
+                    <TextBlock Text="判定原因" Foreground="#8FD0FF" FontSize="11" Margin="0,6,0,0" />
+                    <TextBlock x:Name="CommandDetailCause"
+                               Foreground="#CFE3FF"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+
+                    <TextBlock Text="证据" Foreground="#8FD0FF" FontSize="11" Margin="0,6,0,0" />
+                    <TextBlock x:Name="CommandDetailWitness"
+                               Foreground="#8AA4C8"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+
+                    <TextBlock Text="推演变化" Foreground="#8FD0FF" FontSize="11" Margin="0,6,0,0" />
+                    <TextBlock x:Name="CommandDetailDelta"
+                               Foreground="#8AA4C8"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+
+                    <TextBlock Text="模型边界" Foreground="#8FD0FF" FontSize="11" Margin="0,6,0,0" />
+                    <TextBlock x:Name="CommandDetailBoundary"
+                               Foreground="#5E7899"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+
+                    <TextBlock Text="只读推演，不会改动仓库；复制后在终端自行执行。"
+                               Foreground="#5E7899"
+                               FontSize="10"
+                               TextWrapping="Wrap"
+                               Margin="0,8,0,0" />
+                  </StackPanel>
+                </ScrollViewer>
+              </Border>
+            </Grid>
             <StackPanel Grid.Row="2"
                         Orientation="Horizontal"
                         Spacing="10"
