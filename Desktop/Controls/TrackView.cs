@@ -145,10 +145,9 @@ public sealed class TrackView : Control
 
             if (!turnout.Solid)
             {
-                // Hint: pin the horizontal link just under the headers so it stays visible
-                // even when this column's commits are below the viewport.
-                var hintY = scrollY + 34;
-                context.DrawLine(pen, new Point(xOld, hintY), new Point(xNew, hintY));
+                // Hint: horizontal dashed link at the branch's oldest owned station, i.e. the
+                // row where this line ends and returns to the line it came from.
+                context.DrawLine(pen, new Point(xOld, newer.Y), new Point(xNew, newer.Y));
                 continue;
             }
 

@@ -78,6 +78,34 @@ public static class TrackBuilder
     {
         using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
 
+        // Everything reachable from HEAD: a branch whose tip is in here is already merged and
+        // its line only "returns" to the trunk (dashed), it is not a real fork.
+        var headReachable = new HashSet<ContentAddress>();
+        if (repository.Head is { } headBranch0)
+        {
+            var reachQueue = new Queue<ContentAddress>();
+            reachQueue.Enqueue(headBranch0.Head);
+            while (reachQueue.Count > 0 && headReachable.Count < 5000)
+            {
+                var reachSha = reachQueue.Dequeue();
+                if (!headReachable.Add(reachSha))
+                {
+                    continue;
+                }
+
+                var reachCommit = await repository.GetCommitAsync(reachSha);
+                if (reachCommit is null)
+                {
+                    continue;
+                }
+
+                foreach (var reachParent in reachCommit.Parents)
+                {
+                    reachQueue.Enqueue(reachParent);
+                }
+            }
+        }
+
         var headName = repository.Head?.Name;
         var locals = repository.BranchesAll.Values
             .SelectMany(b => b)
@@ -93,7 +121,7 @@ public static class TrackBuilder
         var tracks = new List<TrackInfo>(branches.Count);
         var owner = new Dictionary<ContentAddress, int>();
         var stations = new List<TrackStation>();
-        var pending = new List<(string OlderSha, int FromTrack, int ToTrack, string NewerSha)>();
+        var pending = new List<(string OlderSha, int FromTrack, int ToTrack, string NewerSha, bool Merged)>();
 
         for (var track = 0; track < branches.Count && stations.Count < MaxStations; track++)
         {
@@ -121,7 +149,7 @@ public static class TrackBuilder
                         Track = track,
                         Parents = sharedCommit.Parents.Select(p => p.ToString()).ToArray(),
                     });
-                    pending.Add((branch.Head.ToString(), sharedTrack, track, branch.Head.ToString()));
+                    pending.Add((branch.Head.ToString(), sharedTrack, track, branch.Head.ToString(), true));
                 }
 
                 continue;
@@ -135,7 +163,7 @@ public static class TrackBuilder
             {
                 if (owner.TryGetValue(sha, out var otherTrack))
                 {
-                    pending.Add((sha.ToString(), otherTrack, track, lastSha));
+                    pending.Add((sha.ToString(), otherTrack, track, lastSha, headReachable.Contains(branch.Head)));
                     break;
                 }
 
@@ -157,7 +185,7 @@ public static class TrackBuilder
                     Parents = commit.Parents.Select(p => p.ToString()).ToArray(),
                 };
                 stations.Add(station);
-                lastSha = station.ShortSha;
+                lastSha = station.Sha;
                 steps++;
 
                 if (commit.Parents.Count == 0)
@@ -218,12 +246,12 @@ public static class TrackBuilder
         }
 
         // Forks: branch stopped at a commit owned by an earlier track.
-        foreach (var (olderSha, fromTrack, toTrack, newerSha) in pending)
+        foreach (var (olderSha, fromTrack, toTrack, newerSha, merged) in pending)
         {
-            // A branch with its own stations really forked here; a branch whose only station is
-            // the shared tip just "ends" and goes back to the other line.
+            // Real fork only when the branch has its own stations AND its tip is not part of
+            // HEAD history; an already-merged branch just "ends" and returns to the trunk.
             var hasOwnStations = stations.Any(s => s.Track == toTrack && s.Sha != olderSha);
-            AddTurnout(olderSha, newerSha, fromTrack, toTrack, hasOwnStations);
+            AddTurnout(olderSha, newerSha, fromTrack, toTrack, hasOwnStations && !merged);
         }
 
         // Merges: a station whose extra parent lives on another track.
