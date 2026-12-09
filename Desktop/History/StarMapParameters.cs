@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -19,6 +19,9 @@ public sealed class StarMapLayoutParameters
     public double VerticalScale { get; set; } = 0.45;
 
     public int MaxNodes { get; set; } = 3000;
+
+    /// <summary>"angle" = r = a·e^(b·θ)（985dd3d 的等角螺线）；"index" = r = a·e^(b·n)。</summary>
+    public string RadiusMode { get; set; } = "angle";
 }
 
 public sealed class StarMapRenderParameters
@@ -129,6 +132,11 @@ public sealed class StarMapParameters
         this.Layout.HorizontalScale = Clamp(this.Layout.HorizontalScale, 0.0, 2.0);
         this.Layout.VerticalScale = Clamp(this.Layout.VerticalScale, 0.0, 2.0);
         this.Layout.MaxNodes = Math.Clamp(this.Layout.MaxNodes, 1, 20000);
+        if (!string.Equals(this.Layout.RadiusMode, "index", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(this.Layout.RadiusMode, "angle", StringComparison.OrdinalIgnoreCase))
+        {
+            this.Layout.RadiusMode = "angle";
+        }
 
         this.Render.PointSize = Clamp(this.Render.PointSize, 0.0001, 0.5);
         this.Render.LineOpacity = Clamp(this.Render.LineOpacity, 0.0, 1.0);

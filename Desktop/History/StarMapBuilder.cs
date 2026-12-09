@@ -89,18 +89,23 @@ public static class StarMapBuilder
         mainChain.Reverse();
 
         var count = Math.Max(1, mainChain.Count);
-        // 半径只随提交序号 n 指数增长；137° 只是纯旋转角，不参与半径。
-        var b = count > 1
-            ? Math.Log(radiusMax / radiusMin) / (count - 1)
-            : 0.05;
-        b = Math.Clamp(b, 0.0005, 0.20);
+        // 985dd3d 的等角螺线：半径指数吃角度；index 模式则只吃提交序号。
+        var angleRadius = !string.Equals(layout.RadiusMode, "index", StringComparison.OrdinalIgnoreCase);
+        var b = angleRadius
+            ? (count > 1
+                ? Math.Log(radiusMax / radiusMin) / ((count - 1) * step)
+                : 0.02)
+            : (count > 1
+                ? Math.Log(radiusMax / radiusMin) / (count - 1)
+                : 0.05);
+        b = angleRadius ? Math.Clamp(b, 0.01, 0.60) : Math.Clamp(b, 0.0005, 0.20);
 
         for (var n = 0; n < mainChain.Count; n++)
         {
             var theta = n * step;
             points[mainChain[n]] = new SpiralPoint(
                 theta,
-                radiusMin * Math.Exp(b * n),
+                angleRadius ? radiusMin * Math.Exp(b * theta) : radiusMin * Math.Exp(b * n),
                 n * Math.Sin(theta),
                 n);
         }
@@ -140,7 +145,9 @@ public static class StarMapBuilder
                 var local = k + 1;
                 var theta = (fork?.Theta ?? 0) + (local * step);
                 var n = (fork?.N ?? 0) + local;
-                var radius = radiusMin * Math.Exp(b * n);
+                var radius = angleRadius
+                    ? (fork?.Radius ?? radiusMin) * Math.Exp(b * local * step)
+                    : radiusMin * Math.Exp(b * n);
                 var z = n * Math.Sin(theta);
 
                 points[chain[k]] = new SpiralPoint(theta, radius, z, n);

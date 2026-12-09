@@ -1,9 +1,10 @@
 {
   "version": 1,
   "layout": {
-    "stepDegrees": 7.0,
+    "stepDegrees": 30.0,
     "radiusMin": 0.08,
     "radiusMax": 0.90,
+    "radiusMode": "angle",
     "horizontalScale": 0.45,
     "verticalScale": 0.45,
     "maxNodes": 3000
