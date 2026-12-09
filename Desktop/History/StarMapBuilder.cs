@@ -14,13 +14,13 @@ public sealed record StarGraph(string RepoId, StarNode[] Nodes, StarEdge[] Edges
 
 /// <summary>
 /// 从真实提交历史构建星图数据。
-/// 形状：半径 r = a·e^(b·n)（只随提交序号增长），角度 θ = n·137°（纯旋转），z = n·sin θ；
+/// 形状：半径 r = a·e^(b·n)（只随提交序号增长），角度 θ = n·7°（纯旋转），z = n·sin θ；
 /// 分支从主分支的分叉点继续同一条螺线向外展开，原点包在最里侧。
 /// </summary>
 public static class StarMapBuilder
 {
     // 每个提交固定 +137°（质数），打破 30° 的规则蜘蛛网形状；仍是等角螺线。
-    private const double Step = 137.0 * Math.PI / 180.0;
+    private const double Step = 7.0 * Math.PI / 180.0;
     private const double RadiusMin = 0.08;
     private const double RadiusMax = 0.90;
     private const double HorizontalScale = 0.45;
