@@ -93,6 +93,23 @@ public sealed class TrackView : Control
 
             if (stations.Length > 0)
             {
+                // Dashed guides above/below the owned stations so the column is traceable
+                // even when its commits are outside the current viewport.
+                var guidePen = new Pen(
+                    new SolidColorBrush(color, 0.45), 1.2, new DashStyle([3, 4], 0));
+                var guideTop = scrollY + 34;
+                var guideBottom = this.diagram.Height - 24;
+
+                if (stations[0].Y > guideTop)
+                {
+                    context.DrawLine(guidePen, new Point(x, guideTop), new Point(x, stations[0].Y - 26));
+                }
+
+                if (stations[^1].Y < guideBottom)
+                {
+                    context.DrawLine(guidePen, new Point(x, stations[^1].Y + 26), new Point(x, guideBottom));
+                }
+
                 context.DrawLine(
                     new Pen(new SolidColorBrush(color, 0.55), 2.0),
                     new Point(x, stations[0].Y - 26),
