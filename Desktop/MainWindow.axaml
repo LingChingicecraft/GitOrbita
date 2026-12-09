@@ -646,13 +646,25 @@
       <TabItem Header="命令">
         <Border Padding="24">
           <Grid RowDefinitions="Auto,*,Auto">
-            <StackPanel Spacing="6">
-              <TextBlock Text="命令辅助" Foreground="#CFE3FF" FontSize="18" />
-              <TextBlock Text="按当前仓库状态生成命令，并用世界线语义标注等级；应用不会执行命令。"
-                         Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-              <TextBlock x:Name="CommandRepoText" Foreground="#5E7899" FontSize="11" TextWrapping="Wrap" />
-              <TextBlock x:Name="CommandDepthText" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="6">
+                <TextBlock Text="命令辅助" Foreground="#CFE3FF" FontSize="18" />
+                <TextBlock Text="按当前仓库状态生成命令，并用世界线语义标注等级；应用不会执行命令。"
+                           Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock x:Name="CommandRepoText" Foreground="#5E7899" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock x:Name="CommandDepthText" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
+              </StackPanel>
+              <Button Grid.Column="1"
+                      x:Name="CommandCatalogButton"
+                      Content="命令列表"
+                      Click="OnCommandCatalogClick"
+                      VerticalAlignment="Top"
+                      Background="#11305A"
+                      Foreground="#CFE3FF"
+                      BorderBrush="#2A5D8F"
+                      Padding="14,5"
+                      FontSize="12" />
+            </Grid>
 
             <ListBox x:Name="CommandList"
                      Grid.Row="1"
@@ -714,7 +726,83 @@
                        FontSize="11"
                        TextWrapping="Wrap"
                        Margin="0,8,0,0" />
-          </Grid>
+            <Border x:Name="CommandDrawer"
+                    Grid.RowSpan="3"
+                    IsVisible="False"
+                    Background="#05070C"
+                    BorderBrush="#1B2A44"
+                    BorderThickness="1"
+                    Padding="18">
+              <Grid RowDefinitions="Auto,*,Auto">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="命令大全" Foreground="#CFE3FF" FontSize="18" />
+                    <TextBlock x:Name="CommandDrawerHint"
+                               Foreground="#5E7899"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Button Grid.Column="1"
+                          x:Name="CommandDrawerClose"
+                          Content="关闭"
+                          Click="OnCommandDrawerClose"
+                          Background="Transparent"
+                          Foreground="#8AA4C8"
+                          BorderBrush="#1B2A44"
+                          Padding="12,3"
+                          FontSize="11" />
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" Margin="0,12,0,0">
+                  <ItemsControl x:Name="CommandCatalogList">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="wl:CommandReferenceEntry">
+                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,6">
+                          <Border Background="{Binding BadgeBrush}"
+                                  CornerRadius="4"
+                                  Padding="8,2"
+                                  VerticalAlignment="Top"
+                                  Margin="0,0,10,0">
+                            <TextBlock Text="{Binding Badge}"
+                                       Foreground="#05070C"
+                                       FontSize="11"
+                                       FontWeight="SemiBold" />
+                          </Border>
+                          <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{Binding Command}"
+                                       Foreground="#CFE3FF"
+                                       FontFamily="Consolas, 'Cascadia Mono'"
+                                       FontSize="12"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Description}"
+                                       Foreground="#8AA4C8"
+                                       FontSize="11"
+                                       TextWrapping="Wrap" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="2"
+                                     Text="{Binding Category}"
+                                     Foreground="#5E7899"
+                                     FontSize="10"
+                                     Margin="12,0,0,0" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <Button Grid.Row="2"
+                        x:Name="CommandDepthLink"
+                        Content="调整执行深度"
+                        Click="OnOpenCommandDepthOptions"
+                        HorizontalAlignment="Left"
+                        Margin="0,12,0,0"
+                        Background="#11305A"
+                        Foreground="#CFE3FF"
+                        BorderBrush="#2A5D8F"
+                        Padding="12,4"
+                        FontSize="11" />
+              </Grid>
+            </Border>          </Grid>
         </Border>
       </TabItem>
 

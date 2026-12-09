@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         this.UpdateSuppressedHostsText();
         this.RefreshObservationsUi();
         this.CommandDepthBox.SelectedIndex = Math.Clamp(this.settings.CommandDepth, 1, 4) - 1;
+        this.CommandCatalogList.ItemsSource = CommandReferenceCatalog.All;
 
         var bridge = App.Bridge;
         if (bridge is null)
@@ -1219,6 +1220,13 @@ public partial class MainWindow : Window
         this.commandsLoaded = true;
         this.commandsRepoPath = path;
         this.CommandRepoText.Text = "仓库：" + path;
+
+        if (Math.Clamp(this.settings.CommandDepth, 1, 4) == 4)
+        {
+            this.RebuildCommandEntries();
+            return;
+        }
+
         this.CommandStatus.Text = "正在分类…";
 
         try
@@ -1256,7 +1264,22 @@ public partial class MainWindow : Window
             _ => "执行深度：4 级 · 不显示命令",
         };
 
+        this.CommandDrawerHint.Text = depth == 4
+            ? "4 级：命令辅助已关闭，仅保留只读命令大全。"
+            : "";
         this.CommandList.IsVisible = depth != 4;
+        this.CommandCatalogButton.IsVisible = depth != 4;
+
+        if (depth == 4)
+        {
+            this.CommandDrawer.IsVisible = true;
+            this.CommandDrawerClose.IsVisible = false;
+        }
+        else
+        {
+            this.CommandDrawerClose.IsVisible = true;
+        }
+
         this.CommandList.ItemsSource = depth == 4
             ? null
             : this.commandSuggestions
@@ -1270,6 +1293,34 @@ public partial class MainWindow : Window
                 : $"共 {this.commandSuggestions.Count} 条建议；点击右侧按钮执行对应深度动作。";
     }
 
+    private void OnCommandCatalogClick(object? sender, RoutedEventArgs e)
+    {
+        if (Math.Clamp(this.settings.CommandDepth, 1, 4) == 4)
+        {
+            return;
+        }
+
+        this.CommandDrawer.IsVisible = !this.CommandDrawer.IsVisible;
+        if (this.CommandDrawer.IsVisible)
+        {
+            this.CommandDrawerClose.IsVisible = true;
+        }
+    }
+
+    private void OnCommandDrawerClose(object? sender, RoutedEventArgs e)
+    {
+        if (Math.Clamp(this.settings.CommandDepth, 1, 4) == 4)
+        {
+            return;
+        }
+
+        this.CommandDrawer.IsVisible = false;
+    }
+
+    private void OnOpenCommandDepthOptions(object? sender, RoutedEventArgs e)
+    {
+        this.MainTabs.SelectedIndex = 8;
+    }
     private async void OnCommandActionClick(object? sender, RoutedEventArgs e)
     {
         if ((sender as Button)?.Tag is not CommandEntry entry)
