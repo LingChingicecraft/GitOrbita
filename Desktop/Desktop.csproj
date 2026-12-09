@@ -16,6 +16,7 @@
     <PackageReference Include="Avalonia.Controls.WebView" />
     <ProjectReference Include="..\Protocol\Protocol.csproj" />
     <ProjectReference Include="..\Repository\Repository.csproj" />
+    <ProjectReference Include="..\Worldline\Worldline.fsproj" />
   </ItemGroup>
 
   <ItemGroup>

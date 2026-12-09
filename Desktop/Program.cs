@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using GitOrbita.Desktop.History;
+using GitOrbita.Desktop.Worldline;
 using GitOrbita.Desktop.Remote;
 using GitOrbita.Repository.Session;
 
@@ -29,7 +30,12 @@ internal static class Program
             return RunSessionTestAsync(args).GetAwaiter().GetResult();
         }
 
-        if (args.Contains("--evo-test"))
+        if (args.Contains("--worldline-test"))
+    {
+        return RunWorldlineTestAsync(args).GetAwaiter().GetResult();
+    }
+
+    if (args.Contains("--evo-test"))
         {
             return RunEvolutionTestAsync(args).GetAwaiter().GetResult();
         }
@@ -177,6 +183,55 @@ internal static class Program
         return 0;
     }
 
+    private static async Task<int> RunWorldlineTestAsync(string[] args)
+    {
+        var index = Array.IndexOf(args, "--worldline-test");
+        if (index < 0 || index + 2 >= args.Length)
+        {
+            Console.Error.WriteLine(
+                "usage: --worldline-test <repositoryPath> <commit|branch-delete|reset-soft|reset-hard|clean|checkout> [branch]");
+            return 2;
+        }
+
+        var repositoryPath = args[index + 1];
+        var command = args[index + 2].ToLowerInvariant();
+        var branch = index + 3 < args.Length ? args[index + 3] : null;
+
+        CommandKind kind;
+        switch (command)
+        {
+            case "commit":
+                kind = CommandKind.Commit;
+                break;
+            case "branch-delete":
+                kind = CommandKind.DeleteBranch;
+                break;
+            case "reset-soft":
+                kind = CommandKind.ResetSoft;
+                break;
+            case "reset-hard":
+                kind = CommandKind.ResetHard;
+                break;
+            case "clean":
+                kind = CommandKind.CleanUntracked;
+                break;
+            case "checkout":
+                kind = CommandKind.Checkout;
+                break;
+            default:
+                Console.Error.WriteLine($"unknown command: {command}");
+                return 2;
+        }
+
+        var result = await CommandClassifier.ClassifyAsync(
+            repositoryPath, new CommandRequest(kind, branch));
+
+        Console.WriteLine(
+            $"command={command} verdict={result.Verdict} " +
+            $"gmon={result.GuaranteesMonotonic} recmon={result.HoldingsMonotonic}");
+        Console.WriteLine($"detail={result.Detail}");
+        return 0;
+    }
     private static async Task<int> RunBridgeOnlyAsync(string[] args)
     {
         var repoIndex = Array.IndexOf(args, "--repo");
