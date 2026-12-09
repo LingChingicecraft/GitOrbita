@@ -21,16 +21,11 @@ public partial class MainWindow : Window
     private bool starMapAttached;
     private bool trackLoaded;
     private bool screenshotScheduled;
-    private DiffResult? diffResult;
-    private CancellationTokenSource? diffCts;
     private GraphRow? selectedRow;
     private bool draggingSplitter;
     private double dragStartX;
     private double dragStartWidth;
     private double detailWidth = 420;
-    private bool draggingDiffTop;
-    private double diffPointerStartY;
-    private double diffTopStart;
 
     public MainWindow()
     {
@@ -57,11 +52,28 @@ public partial class MainWindow : Window
         }
 
         this.Swimlane.RowSelected += (_, row) => this.ShowDetail(row);
-        this.TrackCanvas.StationSelected += (_, station) => this.TrackSelection.Text =
-            $"{station.ShortSha} · {station.Subject} · {station.Author} · {station.Time.ToLocalTime():yyyy-MM-dd HH:mm}";
-        this.Opened += (_, _) => this.ClampDiffLayer();
-        this.DetailContent.SizeChanged += (_, _) => this.ClampDiffLayer();
-        this.DetailBody.Text = "选择左侧一条提交查看详情。";
+        this.TrackCanvas.StationSelected += async (_, station) =>
+        {
+            this.TrackSelection.Text =
+                $"{station.ShortSha} · {station.Subject} · {station.Author} · {station.Time.ToLocalTime():yyyy-MM-dd HH:mm}";
+
+            var trackColumn = this.TrackContent.ColumnDefinitions[2];
+            if (this.TrackDetail.IsVisible && this.TrackDetail.CurrentSha == station.Sha)
+            {
+                this.TrackDetail.IsVisible = false;
+                trackColumn.Width = new GridLength(0);
+                return;
+            }
+
+            this.TrackDetail.IsVisible = true;
+            trackColumn.Width = new GridLength(420);
+            var path = this.TrackRepoPath.Text?.Trim();
+            if (!string.IsNullOrEmpty(path))
+            {
+                await this.TrackDetail.ShowRowAsync(path, station.Sha);
+            }
+        };
+        this.SwimlaneDetail.Clear();
 
         var detected = App.InitialRepository ?? FindRepositoryRoot(AppContext.BaseDirectory);
         if (detected is not null)
@@ -156,7 +168,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                this.DetailBody.Text = "该仓库没有可显示的提交。";
+                this.SwimlaneDetail.Clear();
             }
         }
         catch (Exception ex)
@@ -169,19 +181,6 @@ public partial class MainWindow : Window
 
     private void ShowDetail(GraphRow row)
     {
-        this.DetailSubject.Text = row.Subject;
-        this.DetailSha.Text = row.Sha;
-        this.DetailAuthor.Text =
-            $"作者：{row.Author} <{row.AuthorEmail}> · {row.Time.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
-        this.DetailCommitter.Text =
-            $"提交者：{row.Committer} · {row.CommitterTime.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
-        this.DetailParents.Text = row.Parents.Length == 0
-            ? "父提交：无（根提交）"
-            : "父提交：" + string.Join("  ", row.Parents.Select(p => p[..7]));
-        this.DetailRefs.Text = row.Refs.Length == 0
-            ? "引用：无"
-            : "引用：" + string.Join("  ", row.Refs);
-        this.DetailBody.Text = string.IsNullOrWhiteSpace(row.Body) ? "（无正文）" : row.Body;
         this.selectedRow = row;
 
         if (this.ContentGrid.ColumnDefinitions[2].Width.Value < 1)
@@ -190,56 +189,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _ = this.LoadDiffAsync(row);
-    }
-
-    private async Task LoadDiffAsync(GraphRow row)
-    {
-        this.diffCts?.Cancel();
-        this.diffCts?.Dispose();
-        var cts = new CancellationTokenSource();
-        this.diffCts = cts;
-
-        this.diffResult?.Dispose();
-        this.diffResult = null;
-        this.DiffFiles.ItemsSource = null;
-        this.DiffViewer.SetDocument(DiffDocument.Message("计算 diff…"), string.Empty);
-
-        try
-        {
-            var path = this.RepoPathBox.Text?.Trim();
-            if (string.IsNullOrEmpty(path))
-            {
-                this.DiffViewer.SetDocument(null, string.Empty);
-                return;
-            }
-
-            var result = await DiffResult.BuildAsync(path, row.Sha, cts.Token);
-            if (cts.IsCancellationRequested)
-            {
-                result.Dispose();
-                return;
-            }
-
-            this.diffResult = result;
-            this.DiffFiles.ItemsSource = result.Entries.Select(e => e.Display).ToList();
-            if (result.Entries.Count > 0)
-            {
-                this.DiffFiles.SelectedIndex = 0;
-
-            }
-            else
-            {
-                this.DiffViewer.SetDocument(DiffDocument.Message("（无文件变更）"), string.Empty);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception ex)
-        {
-            this.DiffViewer.SetDocument(DiffDocument.Message($"diff 失败：{ex.GetType().Name}: {ex.Message}"), string.Empty);
-        }
+        this.SwimlaneDetail.ShowRow(row, this.RepoPathBox.Text?.Trim() ?? string.Empty);
     }
 
     private async void OnOpenTrackRepoClick(object? sender, RoutedEventArgs e)
@@ -326,62 +276,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnDiffTopPressed(object? sender, PointerPressedEventArgs e)
-    {
-        this.draggingDiffTop = true;
-        this.diffPointerStartY = e.GetPosition(this.DetailContent).Y;
-        this.diffTopStart = this.DiffLayer.Margin.Top;
-        e.Pointer.Capture(sender as IInputElement);
-        e.Handled = true;
-    }
-
-    private void OnDiffTopMoved(object? sender, PointerEventArgs e)
-    {
-        if (!this.draggingDiffTop)
-        {
-            return;
-        }
-
-        var y = e.GetPosition(this.DetailContent).Y;
-        var top = Math.Clamp(
-            this.diffTopStart + (y - this.diffPointerStartY),
-            this.MinDiffTop(),
-            this.MaxDiffTop());
-        this.DiffLayer.Margin = new Thickness(0, top, 0, 0);
-    }
-
-    private void OnDiffTopReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (!this.draggingDiffTop)
-        {
-            return;
-        }
-
-        this.draggingDiffTop = false;
-        e.Pointer.Capture(null);
-    }
-
-    // The diff layer may slide up over the metadata but never above the "提交详情" title.
-    private double MinDiffTop()
-    {
-        var titleBottom = this.DetailTitle
-            .TranslatePoint(new Point(0, this.DetailTitle.Bounds.Height), this.DetailContent)?.Y;
-        return Math.Max(28, (titleBottom ?? 32) + 4);
-    }
-
-    // Keep at least the handle, toolbar and two code lines visible.
-    private double MaxDiffTop()
-    {
-        var height = this.DetailContent.Bounds.Height;
-        return Math.Max(this.MinDiffTop(), height - 95);
-    }
-
-    private void ClampDiffLayer()
-    {
-        var top = Math.Clamp(this.DiffLayer.Margin.Top, this.MinDiffTop(), this.MaxDiffTop());
-        this.DiffLayer.Margin = new Thickness(0, top, 0, 0);
-    }
-
     private void OnSplitterPressed(object? sender, PointerPressedEventArgs e)
     {
         this.draggingSplitter = true;
@@ -426,55 +320,17 @@ public partial class MainWindow : Window
             this.detailWidth = column.Width.Value;
             column.Width = new GridLength(0);
             this.Splitter.IsVisible = false;
-            this.DetailPanel.IsVisible = false;
+            this.SwimlaneDetail.IsVisible = false;
             return;
         }
 
-        this.DetailPanel.IsVisible = true;
+        this.SwimlaneDetail.IsVisible = true;
         column.Width = new GridLength(this.detailWidth <= 0 ? 420 : this.detailWidth);
         this.Splitter.IsVisible = true;
-        this.ClampDiffLayer();
 
         if (this.selectedRow is { } row)
         {
-            _ = this.LoadDiffAsync(row);
-        }
-    }
-
-    private async void OnDiffFileSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        var index = this.DiffFiles.SelectedIndex;
-        if (this.diffResult is null || index < 0 || index >= this.diffResult.Entries.Count)
-        {
-            return;
-        }
-
-        var entry = this.diffResult.Entries[index];
-        this.DiffViewer.SetDocument(DiffDocument.Message("计算中…"), entry.Path);
-        try
-        {
-            var document = await DiffBuilder.BuildDocumentAsync(entry, CancellationToken.None);
-            this.DiffViewer.SetDocument(document, entry.Path);
-        }
-        catch (Exception ex)
-        {
-            this.DiffViewer.SetDocument(
-                DiffDocument.Message($"diff 失败：{ex.GetType().Name}: {ex.Message}"), entry.Path);
-        }
-    }
-
-    private async void OnCopyDiffClick(object? sender, RoutedEventArgs e)
-    {
-        var text = this.DiffViewer.GetPlainText();
-        if (string.IsNullOrEmpty(text))
-        {
-            return;
-        }
-
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard is not null)
-        {
-            await clipboard.SetTextAsync(text);
+            this.SwimlaneDetail.ShowRow(row, this.RepoPathBox.Text?.Trim() ?? string.Empty);
         }
     }
 

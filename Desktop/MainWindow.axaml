@@ -120,92 +120,7 @@
               <Border Width="1" Background="#1B2A44" HorizontalAlignment="Center" />
             </Border>
 
-            <Border Grid.Column="2"
-                    x:Name="DetailPanel"
-                    Background="#080E1A"
-                    BorderBrush="#1B2A44"
-                    BorderThickness="1,0,0,0"
-                    Padding="12">
-              <Grid x:Name="DetailContent">
-                <Grid RowDefinitions="Auto,Auto,*">
-                  <StackPanel Grid.Row="0" Spacing="6">
-                    <TextBlock x:Name="DetailTitle" Text="提交详情" Foreground="#CFE3FF" FontSize="14" />
-                    <TextBlock x:Name="DetailSubject" Foreground="#CFE3FF" FontSize="13" TextWrapping="Wrap" />
-                    <TextBlock x:Name="DetailSha" Foreground="#79C0FF" FontSize="11" TextWrapping="Wrap" />
-                    <TextBlock x:Name="DetailAuthor" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-                    <TextBlock x:Name="DetailCommitter" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-                    <TextBlock x:Name="DetailParents" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-                    <TextBlock x:Name="DetailRefs" Foreground="#F0C674" FontSize="11" TextWrapping="Wrap" />
-                    <TextBlock x:Name="DetailBody" Foreground="#CFE3FF" FontSize="11" TextWrapping="Wrap" MaxHeight="80" />
-                  </StackPanel>
-
-                  <ListBox Grid.Row="1"
-                           x:Name="DiffFiles"
-                           Margin="0,8,0,0"
-                           Height="276"
-                           Background="Transparent"
-                           BorderThickness="0"
-                           FontFamily="Cascadia Mono, Consolas"
-                           FontSize="11"
-                           SelectionChanged="OnDiffFileSelected">
-                    <ListBox.Styles>
-                      <Style Selector="ListBoxItem">
-                        <Setter Property="MinHeight" Value="0" />
-                        <Setter Property="Height" Value="46" />
-                      </Style>
-                    </ListBox.Styles>
-                  </ListBox>
-                </Grid>
-
-                <Grid x:Name="DiffLayer"
-                      Margin="0,540,0,0"
-                      Background="#05070C">
-                  <Grid.RowDefinitions>
-                    <RowDefinition Height="21" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                  </Grid.RowDefinitions>
-
-                  <Border Grid.Row="0" Background="#0B1730">
-                    <Border x:Name="DiffTopHandle"
-                            Width="84"
-                            Height="21"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Background="Transparent"
-                            Cursor="SizeNorthSouth"
-                            PointerPressed="OnDiffTopPressed"
-                            PointerMoved="OnDiffTopMoved"
-                            PointerReleased="OnDiffTopReleased">
-                      <Border Width="84"
-                              Height="3"
-                              Background="#2A5D8F"
-                              VerticalAlignment="Center" />
-                    </Border>
-                  </Border>
-
-                  <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,6,0,6">
-                    <TextBlock Text="diff" Foreground="#5E7899" FontSize="11" VerticalAlignment="Center" />
-                    <Button Grid.Column="1"
-                            x:Name="CopyDiffButton"
-                            Content="复制"
-                            Click="OnCopyDiffClick"
-                            Background="#11305A"
-                            Foreground="#CFE3FF"
-                            BorderBrush="#2A5D8F"
-                            Padding="10,2"
-                            FontSize="11" />
-                  </Grid>
-
-                  <ScrollViewer Grid.Row="2"
-                                HorizontalScrollBarVisibility="Auto"
-                                VerticalScrollBarVisibility="Auto"
-                                Background="#05070C">
-                    <controls:DiffView x:Name="DiffViewer" />
-                  </ScrollViewer>
-                </Grid>
-              </Grid>
-            </Border>
+            <controls:CommitDetailPanel x:Name="SwimlaneDetail" Grid.Column="2" />
           </Grid>
         </Grid>
       </TabItem>
@@ -253,12 +168,18 @@
             </Grid>
           </Border>
 
-          <ScrollViewer Grid.Row="2"
-                        x:Name="TrackScroll"
-                        HorizontalScrollBarVisibility="Auto"
-                        VerticalScrollBarVisibility="Auto">
-            <controls:TrackView x:Name="TrackCanvas" />
-          </ScrollViewer>
+          <Grid Grid.Row="2" x:Name="TrackContent" ColumnDefinitions="*,Auto,0">
+            <ScrollViewer Grid.Column="0"
+                          x:Name="TrackScroll"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto">
+              <controls:TrackView x:Name="TrackCanvas" />
+            </ScrollViewer>
+
+            <controls:CommitDetailPanel x:Name="TrackDetail"
+                                        Grid.Column="2"
+                                        IsVisible="False" />
+          </Grid>
         </Grid>
       </TabItem>
 

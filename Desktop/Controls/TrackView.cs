@@ -38,7 +38,10 @@ public sealed class TrackView : Control
 
     private TrackDiagram? diagram;
     private TrackStation? selected;
+    private TrackStation? hovered;
+    private Point hoverPoint;
     private ScrollViewer? scrollViewer;
+    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
     public event EventHandler<TrackStation>? StationSelected;
 
@@ -187,16 +190,45 @@ public sealed class TrackView : Control
                     5.0);
 
                 context.DrawText(
-                    this.Text(station.ShortSha, 9.5, StationTextBrush),
-                    new Point(x + 10, station.Y - 16));
+                    this.Text(station.ShortSha, 11.5, StationTextBrush),
+                    new Point(x + 12, station.Y - 19));
 
-                var subject = station.Subject.Length > 16
-                    ? station.Subject[..16] + "…"
+                var subject = station.Subject.Length > 20
+                    ? station.Subject[..20] + "…"
                     : station.Subject;
                 context.DrawText(
-                    this.Text(subject, 9, StationSubTextBrush),
-                    new Point(x + 10, station.Y + 1));
+                    this.Text(subject, 10.5, StationSubTextBrush),
+                    new Point(x + 12, station.Y + 2));
             }
+        }
+
+        // Hover card with the commit summary.
+        if (this.hovered is { } hover)
+        {
+            var cardX = Math.Min(this.hoverPoint.X + 18, Math.Max(0, this.diagram.Width - 360));
+            var cardY = Math.Min(this.hoverPoint.Y + 14, Math.Max(0, this.diagram.Height - 108));
+            var cardRect = new Rect(cardX, cardY, 340, 96);
+            context.FillRectangle(new SolidColorBrush(Color.Parse("#0B1730")), cardRect);
+            context.DrawRectangle(
+                new Pen(new SolidColorBrush(Color.Parse("#2A5D8F")), 1), cardRect);
+
+            context.DrawText(
+                this.Text(hover.ShortSha, 12.5, StationTextBrush),
+                new Point(cardX + 12, cardY + 8));
+
+            var subject = hover.Subject.Length > 40
+                ? hover.Subject[..40] + "…"
+                : hover.Subject;
+            context.DrawText(
+                this.Text(subject, 13, StationTextBrush),
+                new Point(cardX + 12, cardY + 30));
+
+            context.DrawText(
+                this.Text(
+                    $"{hover.Author} · {hover.Time.ToLocalTime():yyyy-MM-dd HH:mm}",
+                    11,
+                    StationSubTextBrush),
+                new Point(cardX + 12, cardY + 56));
         }
     }
 
@@ -205,9 +237,9 @@ public sealed class TrackView : Control
     private FormattedText Text(string value, double size, IBrush brush) =>
         new(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, size, brush);
 
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    protected override void OnPointerMoved(PointerEventArgs e)
     {
-        base.OnPointerPressed(e);
+        base.OnPointerMoved(e);
 
         if (this.diagram is null)
         {
@@ -215,8 +247,34 @@ public sealed class TrackView : Control
         }
 
         var point = e.GetPosition(this);
+        var station = this.FindStation(point, 20.0);
+        if (!ReferenceEquals(station, this.hovered))
+        {
+            this.hovered = station;
+            this.InvalidateVisual();
+        }
+
+        this.hoverPoint = point;
+        this.Cursor = station is null ? Cursor.Default : HandCursor;
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        this.hovered = null;
+        this.Cursor = Cursor.Default;
+        this.InvalidateVisual();
+    }
+
+    private TrackStation? FindStation(Point point, double radius)
+    {
+        if (this.diagram is null)
+        {
+            return null;
+        }
+
         TrackStation? best = null;
-        var bestDistance = 16.0;
+        var bestDistance = radius;
 
         foreach (var station in this.diagram.Stations)
         {
@@ -231,13 +289,21 @@ public sealed class TrackView : Control
             }
         }
 
-        if (best is null)
+        return best;
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+
+        var station = this.FindStation(e.GetPosition(this), 20.0);
+        if (station is null)
         {
             return;
         }
 
-        this.selected = best;
+        this.selected = station;
         this.InvalidateVisual();
-        this.StationSelected?.Invoke(this, best);
+        this.StationSelected?.Invoke(this, station);
     }
 }

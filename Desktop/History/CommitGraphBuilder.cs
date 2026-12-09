@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using GitOrbita.Repository;
 using GitOrbita.Repository.Structures;
@@ -72,50 +73,7 @@ public static class CommitGraphBuilder
             tips.Add(branch.Head);
         }
 
-        var refs = new Dictionary<ContentAddress, List<string>>();
-        void AddRef(ContentAddress address, string label)
-        {
-            if (!refs.TryGetValue(address, out var list))
-            {
-                list = new List<string>();
-                refs[address] = list;
-            }
-
-            if (!list.Contains(label))
-            {
-                list.Add(label);
-            }
-        }
-
-        var headBranch = repository.Head;
-        if (headBranch is not null)
-        {
-            AddRef(headBranch.Head, $"HEAD → {headBranch.Name}");
-        }
-
-        foreach (var branch in repository.BranchesAll.Values.SelectMany(b => b))
-        {
-            // HEAD already names the current branch; remote HEAD is a symbolic ref.
-            if (headBranch is not null && !branch.IsRemote && branch.Name == headBranch.Name)
-            {
-                continue;
-            }
-
-            if (branch.IsRemote && branch.Name.EndsWith("/HEAD", StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            AddRef(branch.Head, branch.IsRemote ? "remotes/" + branch.Name : branch.Name);
-        }
-
-        foreach (var tag in repository.Tags.Values)
-        {
-            if (tag.Type == ContentKind.Commit)
-            {
-                AddRef(tag.TargetAddress, "tag: " + tag.Name);
-            }
-        }
+        var refs = await BuildRefsAsync(repository);
 
         var nodes = new Dictionary<ContentAddress, NodeInfo>();
         var seen = new HashSet<ContentAddress>();
@@ -347,4 +305,85 @@ public static class CommitGraphBuilder
         string Committer,
         DateTimeOffset CommitterTime,
         DateTimeOffset AuthorTime);
+    private static async Task<Dictionary<ContentAddress, List<string>>> BuildRefsAsync(
+        StructuredRepository repository)
+    {
+        await Task.CompletedTask;
+        var refs = new Dictionary<ContentAddress, List<string>>();
+        void AddRef(ContentAddress address, string label)
+        {
+            if (!refs.TryGetValue(address, out var list))
+            {
+                list = new List<string>();
+                refs[address] = list;
+            }
+
+            if (!list.Contains(label))
+            {
+                list.Add(label);
+            }
+        }
+
+        var headBranch = repository.Head;
+        if (headBranch is not null)
+        {
+            AddRef(headBranch.Head, $"HEAD → {headBranch.Name}");
+        }
+
+        foreach (var branch in repository.BranchesAll.Values.SelectMany(b => b))
+        {
+            if (headBranch is not null && !branch.IsRemote && branch.Name == headBranch.Name)
+            {
+                continue;
+            }
+
+            if (branch.IsRemote && branch.Name.EndsWith("/HEAD", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            AddRef(branch.Head, branch.IsRemote ? "remotes/" + branch.Name : branch.Name);
+        }
+
+        foreach (var tag in repository.Tags.Values)
+        {
+            if (tag.Type == ContentKind.Commit)
+            {
+                AddRef(tag.TargetAddress, "tag: " + tag.Name);
+            }
+        }
+
+        return refs;
+    }
+
+    public static async Task<GraphRow?> LoadRowAsync(string repositoryPath, string commitSha, CancellationToken ct)
+    {
+        using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
+        var commit = await repository.GetCommitAsync(ContentAddress.Parse(commitSha));
+        if (commit is null)
+        {
+            return null;
+        }
+
+        var refs = await BuildRefsAsync(repository);
+        return new GraphRow
+        {
+            Sha = commitSha,
+            ShortSha = commitSha[..7],
+            Subject = commit.Subject,
+            Body = commit.Body,
+            Author = commit.Author.Name,
+            AuthorEmail = commit.Author.MailAddress ?? string.Empty,
+            Committer = commit.Committer.Name,
+            CommitterTime = commit.Committer.Date,
+            Time = commit.Author.Date,
+            Lane = 0,
+            LanesBefore = Array.Empty<string?>(),
+            LanesAfter = Array.Empty<string?>(),
+            Parents = commit.Parents.Select(p => p.ToString()).ToArray(),
+            Refs = refs.TryGetValue(commit.ContentAddress, out var list)
+                ? list.ToArray()
+                : Array.Empty<string>(),
+        };
+    }
 }
