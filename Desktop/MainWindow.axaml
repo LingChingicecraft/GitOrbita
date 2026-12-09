@@ -127,7 +127,7 @@
                     BorderThickness="1,0,0,0"
                     Padding="12">
               <Grid x:Name="DetailContent">
-                <Grid RowDefinitions="Auto,170,*">
+                <Grid RowDefinitions="Auto,Auto,*">
                   <StackPanel Grid.Row="0" Spacing="6">
                     <TextBlock x:Name="DetailTitle" Text="提交详情" Foreground="#CFE3FF" FontSize="14" />
                     <TextBlock x:Name="DetailSubject" Foreground="#CFE3FF" FontSize="13" TextWrapping="Wrap" />
@@ -142,7 +142,7 @@
                   <ListBox Grid.Row="1"
                            x:Name="DiffFiles"
                            Margin="0,8,0,0"
-                           Height="168"
+                           Height="276"
                            Background="Transparent"
                            BorderThickness="0"
                            FontFamily="Cascadia Mono, Consolas"
@@ -151,20 +151,14 @@
                     <ListBox.Styles>
                       <Style Selector="ListBoxItem">
                         <Setter Property="MinHeight" Value="0" />
-                        <Setter Property="Height" Value="28" />
-                        <Setter Property="Padding" Value="4,0" />
+                        <Setter Property="Height" Value="46" />
                       </Style>
                     </ListBox.Styles>
-                    <ListBox.ItemTemplate>
-                      <DataTemplate>
-                        <TextBlock Text="{Binding}" Height="28" VerticalAlignment="Center" />
-                      </DataTemplate>
-                    </ListBox.ItemTemplate>
                   </ListBox>
                 </Grid>
 
                 <Grid x:Name="DiffLayer"
-                      Margin="0,500,0,0"
+                      Margin="0,540,0,0"
                       Background="#05070C">
                   <Grid.RowDefinitions>
                     <RowDefinition Height="21" />

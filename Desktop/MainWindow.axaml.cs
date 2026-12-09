@@ -226,6 +226,7 @@ public partial class MainWindow : Window
             if (result.Entries.Count > 0)
             {
                 this.DiffFiles.SelectedIndex = 0;
+
             }
             else
             {
