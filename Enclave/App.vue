@@ -172,7 +172,34 @@ function applyPreset(name: string): void {
   }
 }
 
+async function loadLayout(): Promise<void> {
+  try {
+    const response = await fetch(`/${tokenFromPath()}/layout`);
+    if (!response.ok) {
+      return;
+    }
+
+    const data = (await response.json()) as Record<string, unknown>;
+    layout.value = {
+      stepDegrees: Number(data.stepDegrees ?? data.StepDegrees ?? layout.value.stepDegrees),
+      radiusMin: Number(data.radiusMin ?? data.RadiusMin ?? layout.value.radiusMin),
+      radiusMax: Number(data.radiusMax ?? data.RadiusMax ?? layout.value.radiusMax),
+      horizontalScale: Number(
+        data.horizontalScale ?? data.HorizontalScale ?? layout.value.horizontalScale,
+      ),
+      verticalScale: Number(
+        data.verticalScale ?? data.VerticalScale ?? layout.value.verticalScale,
+      ),
+      maxNodes: Number(data.maxNodes ?? data.MaxNodes ?? layout.value.maxNodes),
+    };
+  } catch {
+    // 读取失败时保留预设值。
+  }
+}
+
 async function saveLayout(): Promise<void> {
+  const step = Number(layout.value.stepDegrees);
+  layout.value.stepDegrees = Number.isFinite(step) ? Math.min(3600, Math.max(0, step)) : 0;
   saving.value = true;
   try {
     await fetch(`/${tokenFromPath()}/layout`, {
@@ -192,6 +219,7 @@ onMounted(() => {
   }
 
   map = new Starmap(canvas.value);
+  void loadLayout();
   timer = window.setInterval(() => {
     fps.value = map?.fps ?? 0;
   }, 500);
@@ -313,7 +341,7 @@ onBeforeUnmount(() => {
       </label>
       <label class="field">
         <span>步长角</span>
-        <input v-model.number="layout.stepDegrees" type="number" step="1" min="0.1" max="90" />
+        <input v-model.number="layout.stepDegrees" type="number" step="1" min="0" max="3600" />
       </label>
       <label class="field">
         <span>最小半径</span>

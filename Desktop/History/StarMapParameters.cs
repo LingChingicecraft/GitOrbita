@@ -143,7 +143,7 @@ public sealed class StarMapParameters
         this.Layout ??= new StarMapLayoutParameters();
         this.Render ??= new StarMapRenderParameters();
 
-        this.Layout.StepDegrees = Clamp(this.Layout.StepDegrees, 0.1, 90.0);
+        this.Layout.StepDegrees = Clamp(this.Layout.StepDegrees, 0.0, 3600.0);
         this.Layout.RadiusMin = Clamp(this.Layout.RadiusMin, 0.001, 10.0);
         this.Layout.RadiusMax = Clamp(this.Layout.RadiusMax, this.Layout.RadiusMin + 0.001, 20.0);
         this.Layout.HorizontalScale = Clamp(this.Layout.HorizontalScale, 0.0, 2.0);

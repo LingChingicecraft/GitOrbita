@@ -93,7 +93,7 @@ public static class StarMapBuilder
         // 985dd3d 的等角螺线：半径指数吃角度；index 模式则只吃提交序号。
         var angleRadius = !string.Equals(layout.RadiusMode, "index", StringComparison.OrdinalIgnoreCase);
         var b = angleRadius
-            ? (count > 1
+            ? (count > 1 && step > 1e-9
                 ? Math.Log(radiusMax / radiusMin) / ((count - 1) * step)
                 : 0.02)
             : (count > 1

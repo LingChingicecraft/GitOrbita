@@ -126,6 +126,14 @@ internal sealed class BridgeHost : IAsyncDisposable
             }
         });
 
+        app.MapGet("/" + token + "/layout", () =>
+        {
+            var json = JsonSerializer.Serialize(
+                this.parameters.Layout,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            return Results.Text(json, "application/json");
+        });
+
         app.MapGet("/", () => Results.Text("GitOrbita bridge. Open the token URL printed by the host."));
 
         await app.StartAsync();
