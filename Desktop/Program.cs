@@ -28,6 +28,11 @@ internal static class Program
             return RunSessionTestAsync(args).GetAwaiter().GetResult();
         }
 
+        if (args.Contains("--evo-test"))
+        {
+            return RunEvolutionTestAsync(args).GetAwaiter().GetResult();
+        }
+
         var lifetimeArgs = args.ToList();
 
         string? TakeArg(string name)
@@ -55,6 +60,33 @@ internal static class Program
         finally
         {
             bridge.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+
+        return 0;
+    }
+
+    private static async Task<int> RunEvolutionTestAsync(string[] args)
+    {
+        var index = Array.IndexOf(args, "--evo-test");
+        if (index < 0 || index + 2 >= args.Length)
+        {
+            Console.Error.WriteLine("usage: --evo-test <repositoryPath> <remoteName>");
+            return 2;
+        }
+
+        var result = await Diagnostics.EvolutionDiagnostic.RunAsync(
+            args[index + 1], args[index + 2], CancellationToken.None);
+
+        Console.WriteLine(
+            $"applicability={result.Applicability} findings={result.Findings.Count} scope={result.ScopeDescription}");
+        if (!string.IsNullOrEmpty(result.ApplicabilityReason))
+        {
+            Console.WriteLine("reason: " + result.ApplicabilityReason);
+        }
+
+        foreach (var finding in result.Findings.Take(20))
+        {
+            Console.WriteLine($"{finding.Title} · {finding.Detail}");
         }
 
         return 0;

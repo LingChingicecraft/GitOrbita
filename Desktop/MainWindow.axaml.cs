@@ -106,6 +106,7 @@ public partial class MainWindow : Window
             this.TimeRepoPath.Text = detected;
             this.WorkRepoPath.Text = detected;
             this.SyncRepoPath.Text = detected;
+            this.EvoRepoPath.Text = detected;
         }
 
         if (!string.IsNullOrEmpty(this.settings.TrackRepo) &&
@@ -207,6 +208,11 @@ public partial class MainWindow : Window
             if (string.IsNullOrEmpty(this.SyncRepoPath.Text))
             {
                 this.SyncRepoPath.Text = path;
+            }
+
+            if (string.IsNullOrEmpty(this.EvoRepoPath.Text))
+            {
+                this.EvoRepoPath.Text = path;
             }
 
             this.TryLoadTracks();
@@ -868,6 +874,82 @@ public partial class MainWindow : Window
         var at = authority.LastIndexOf('@');
         var host = at >= 0 ? authority[(at + 1)..] : authority;
         return string.IsNullOrEmpty(host) ? null : host.ToLowerInvariant();
+    }
+
+    private async void OnOpenEvoRepoClick(object? sender, RoutedEventArgs e)
+    {
+        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "选择 Git 仓库目录",
+            AllowMultiple = false,
+        });
+
+        if (folders.Count == 0)
+        {
+            return;
+        }
+
+        var path = folders[0].TryGetLocalPath();
+        if (!string.IsNullOrEmpty(path))
+        {
+            this.EvoRepoPath.Text = path;
+        }
+    }
+
+    private async void OnRunEvolutionDiagnosticClick(object? sender, RoutedEventArgs e) =>
+        await this.RunEvolutionDiagnosticAsync();
+
+    private async Task RunEvolutionDiagnosticAsync()
+    {
+        var path = this.EvoRepoPath.Text?.Trim();
+        var remote = this.EvoRemoteBox.Text?.Trim();
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.EvoDiagStatus.Text = "路径不存在：" + path;
+            return;
+        }
+
+        if (string.IsNullOrEmpty(remote))
+        {
+            this.EvoDiagStatus.Text = "请填写远端名（例如 origin）";
+            return;
+        }
+
+        this.RunEvoDiagButton.IsEnabled = false;
+        this.EvoDiagStatus.Text = "探测并比较历史…";
+        this.EvoDiagFindings.ItemsSource = null;
+
+        try
+        {
+            var result = await EvolutionDiagnostic.RunAsync(
+                path, remote, CancellationToken.None);
+            this.ShowEvolutionDiagnostic(result);
+        }
+        catch (Exception ex)
+        {
+            this.EvoDiagStatus.Text = $"诊断失败：{ex.GetType().Name}: {ex.Message}";
+        }
+        finally
+        {
+            this.RunEvoDiagButton.IsEnabled = true;
+        }
+    }
+
+    private void ShowEvolutionDiagnostic(DiagnosticResult result)
+    {
+        var summary = $"适用性：{result.ApplicabilityText}";
+        if (!string.IsNullOrEmpty(result.ApplicabilityReason))
+        {
+            summary += $"（{result.ApplicabilityReason}）";
+        }
+
+        summary +=
+            $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
+        this.EvoDiagStatus.Text = summary;
+
+        this.EvoDiagFindings.ItemsSource = result.Findings
+            .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
+            .ToList();
     }
 
     private async Task MaybeScreenshotAsync()
