@@ -15,7 +15,9 @@
         "cameraZ": 2.8,
         "zoomMin": 0.15,
         "zoomMax": 12,
-        "coordinateScale": 2.2
+        "coordinateScale": 2.2,
+        "glowRadius": 0,
+        "trailLength": 0
       }
     },
     {
@@ -33,7 +35,9 @@
         "cameraZ": 2.4,
         "zoomMin": 0.1,
         "zoomMax": 10,
-        "coordinateScale": 1.8
+        "coordinateScale": 1.8,
+        "glowRadius": 0,
+        "trailLength": 0
       }
     },
     {
@@ -51,7 +55,9 @@
         "cameraZ": 3.6,
         "zoomMin": 0.2,
         "zoomMax": 16,
-        "coordinateScale": 2.6
+        "coordinateScale": 2.6,
+        "glowRadius": 0,
+        "trailLength": 0
       }
     },
     {
@@ -69,7 +75,9 @@
         "cameraZ": 2.2,
         "zoomMin": 0.2,
         "zoomMax": 8,
-        "coordinateScale": 2.0
+        "coordinateScale": 2.0,
+        "glowRadius": 6,
+        "trailLength": 1.5
       }
     }  ]
 }

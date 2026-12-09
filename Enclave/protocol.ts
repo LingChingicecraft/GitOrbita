@@ -48,6 +48,8 @@ export interface ParamsMessage {
   zoomMax: number;
   rotateSensitivity: number;
   coordinateScale: number;
+  glowRadius: number;
+  trailLength: number;
 }
 
 export interface SnapshotMessage {

@@ -34,6 +34,8 @@
                    "zoomMin":  0.15,
                    "zoomMax":  12.0,
                    "rotateSensitivity":  0.005,
-                   "coordinateScale":  2.2
+                   "coordinateScale":  2.2,
+        "glowRadius":  0.0,
+        "trailLength":  0.0
                }
 }

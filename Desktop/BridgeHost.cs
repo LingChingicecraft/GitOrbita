@@ -215,7 +215,9 @@ internal sealed class BridgeHost : IAsyncDisposable
                 render.ZoomMin,
                 render.ZoomMax,
                 render.RotateSensitivity,
-                render.CoordinateScale),
+                render.CoordinateScale,
+                render.GlowRadius,
+                render.TrailLength),
             sent,
             ct);
 

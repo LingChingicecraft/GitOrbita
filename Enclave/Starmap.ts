@@ -10,30 +10,32 @@ const DEFAULT_PALETTE = [
 
 const POINT_VERTEX = `
   uniform float uSize;
-  uniform float uGlow;
+  uniform float uGlowRadius;
   attribute vec3 aColor;
   varying vec3 vColor;
   void main() {
     vColor = aColor;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    float spriteScale = 1.0 + uGlow * 4.0;
+    float spriteScale = max(1.0, uGlowRadius);
     gl_PointSize = uSize * spriteScale * (300.0 / max(0.1, -mv.z));
     gl_Position = projectionMatrix * mv;
   }
 `;
 
 const POINT_FRAGMENT = `
-  uniform float uGlow;
+  uniform float uGlowRadius;
   varying vec3 vColor;
   void main() {
     vec2 d = gl_PointCoord - vec2(0.5);
     float r = length(d) * 2.0;
     if (r > 1.0) discard;
-    float coreLimit = 1.0 / (1.0 + uGlow * 4.0);
+    float gr = uGlowRadius;
+    float coreLimit = gr > 1.0 ? 1.0 / gr : 1.0;
+    float glow = gr > 0.0 ? 1.0 : 0.0;
     float core = 1.0 - smoothstep(coreLimit * 0.75, coreLimit, r);
     float halo = 1.0 - smoothstep(coreLimit, 1.0, r);
-    float alpha = core * 0.95 + halo * uGlow * 0.25;
-    vec3 col = vColor * (0.8 + uGlow * 0.6 * core);
+    float alpha = core * 0.95 + halo * glow * 0.25;
+    vec3 col = vColor * (0.8 + glow * 0.6 * core);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -113,11 +115,10 @@ export class Starmap {
   private mergeLineOpacityValue = 0.25;
   private palette: string[] = [...DEFAULT_PALETTE];
 
-  private glowStrengthValue = 1.0;
-  private trailLengthValue = 1.0;
+  private glowRadiusValue = 0.0;
+  private trailLengthValue = 0.0;
   private trailOpacityValue = 0.65;
-  private glowEnabledValue = false;
-  private trailEnabledValue = false;
+
 
   private zoomMinValue = 0.15;
   private zoomMaxValue = 12;
@@ -270,7 +271,7 @@ export class Starmap {
       }),
     );
     this.trails.frustumCulled = false;
-    this.trails.visible = this.trailEnabledValue;
+    this.trails.visible = this.trailLengthValue > 0;
     this.group.add(this.trails);
 
     this.updateEffectState();
@@ -297,14 +298,14 @@ export class Starmap {
       new THREE.ShaderMaterial({
         uniforms: {
           uSize: { value: size },
-          uGlow: { value: this.glowEnabledValue ? this.glowStrengthValue : 0 },
+          uGlowRadius: { value: this.glowRadiusValue },
           uColor: { value: new THREE.Color(uniformColor ?? '#FFFFFF') },
         },
         vertexShader: POINT_VERTEX,
         fragmentShader: POINT_FRAGMENT,
         transparent: true,
         depthWrite: false,
-        blending: this.glowEnabledValue ? THREE.AdditiveBlending : THREE.NormalBlending,
+        blending: this.glowRadiusValue > 0 ? THREE.AdditiveBlending : THREE.NormalBlending,
       }),
     );
     points.frustumCulled = false;
@@ -444,13 +445,13 @@ export class Starmap {
     this.drawnTrails++;
   }
 
-  public setGlowEnabled(enabled: boolean): void {
-    this.glowEnabledValue = enabled;
+  public setGlowRadius(radius: number): void {
+    this.glowRadiusValue = Math.min(64, Math.max(0, radius));
     this.updateEffectState();
   }
 
-  public setTrailEnabled(enabled: boolean): void {
-    this.trailEnabledValue = enabled;
+  public setTrailLength(length: number): void {
+    this.trailLengthValue = Math.min(10, Math.max(0, length));
     this.updateEffectState();
   }
 
@@ -461,15 +462,15 @@ export class Starmap {
       }
 
       const material = points.material as THREE.ShaderMaterial;
-      material.uniforms.uGlow.value = this.glowEnabledValue ? this.glowStrengthValue : 0;
-      material.blending = this.glowEnabledValue
+      material.uniforms.uGlowRadius.value = this.glowRadiusValue;
+      material.blending = this.glowRadiusValue > 0
         ? THREE.AdditiveBlending
         : THREE.NormalBlending;
       material.needsUpdate = true;
     }
 
     if (this.trails) {
-      this.trails.visible = this.trailEnabledValue;
+      this.trails.visible = this.trailLengthValue > 0;
     }
   }
 
@@ -517,6 +518,8 @@ export class Starmap {
     this.zoomMaxValue = params.zoomMax;
     this.rotateSensitivityValue = params.rotateSensitivity;
     this.coordinateScaleValue = params.coordinateScale;
+    this.glowRadiusValue = params.glowRadius ?? 0;
+    this.trailLengthValue = params.trailLength ?? 0;
 
     if (this.points) {
       const material = this.points.material as THREE.ShaderMaterial;
@@ -545,6 +548,7 @@ export class Starmap {
     }
 
     this.recolor();
+    this.updateEffectState();
 
     this.camera.position.z = Math.min(
       params.zoomMax,

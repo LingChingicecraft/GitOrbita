@@ -63,6 +63,10 @@ public sealed class StarMapRenderParameters
     public double RotateSensitivity { get; set; } = 0.005;
 
     public double CoordinateScale { get; set; } = 2.2;
+
+    public double GlowRadius { get; set; } = 0.0;
+
+    public double TrailLength { get; set; } = 0.0;
 }
 
 /// <summary>
@@ -193,6 +197,8 @@ public sealed class StarMapParameters
         this.Render.ZoomMax = Clamp(this.Render.ZoomMax, this.Render.ZoomMin + 0.0001, 1_000_000.0);
         this.Render.RotateSensitivity = Clamp(this.Render.RotateSensitivity, 0.000001, 10.0);
         this.Render.CoordinateScale = Clamp(this.Render.CoordinateScale, 0.0, 1_000_000.0);
+        this.Render.GlowRadius = Clamp(this.Render.GlowRadius, 0.0, 64.0);
+        this.Render.TrailLength = Clamp(this.Render.TrailLength, 0.0, 10.0);
     }
 
     public static string UserLayoutPath =>

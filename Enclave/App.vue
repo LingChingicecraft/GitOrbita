@@ -19,6 +19,8 @@ interface RenderState {
   zoomMin: number;
   zoomMax: number;
   coordinateScale: number;
+  glowRadius: number;
+  trailLength: number;
   [key: string]: unknown;
 }
 
@@ -37,6 +39,8 @@ const fallbackRender: RenderState = {
   zoomMin: 0.15,
   zoomMax: 12,
   coordinateScale: 2.2,
+  glowRadius: 0,
+  trailLength: 0,
 };
 
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -48,8 +52,6 @@ const lastChunkMs = ref(0);
 const elapsedMs = ref(0);
 const fps = ref(0);
 const activeDirs = ref<PanDirection[]>([]);
-const glowEnabled = ref(false);
-const trailEnabled = ref(false);
 const drawerOpen = ref(false);
 const saving = ref(false);
 const layoutLoaded = ref(false);
@@ -133,16 +135,6 @@ function stopPointerPan(direction?: PanDirection): void {
 
   pointerDir = null;
   syncPan();
-}
-
-function toggleGlow(): void {
-  glowEnabled.value = !glowEnabled.value;
-  map?.setGlowEnabled(glowEnabled.value);
-}
-
-function toggleTrail(): void {
-  trailEnabled.value = !trailEnabled.value;
-  map?.setTrailEnabled(trailEnabled.value);
 }
 
 function centerMap(): void {
@@ -233,6 +225,8 @@ async function loadLayout(): Promise<void> {
       zoomMin: Number(renderData.zoomMin ?? render.value.zoomMin),
       zoomMax: Number(renderData.zoomMax ?? render.value.zoomMax),
       coordinateScale: Number(renderData.coordinateScale ?? render.value.coordinateScale),
+      glowRadius: Number(renderData.glowRadius ?? render.value.glowRadius),
+      trailLength: Number(renderData.trailLength ?? render.value.trailLength),
     };
 
     const match = presets.find((preset) =>
@@ -264,6 +258,14 @@ async function saveLayout(): Promise<void> {
   render.value.coordinateScale = Number.isFinite(coordinateScale)
     ? Math.min(1_000_000, Math.max(0, coordinateScale))
     : 2.2;
+  const glowRadius = Number(render.value.glowRadius);
+  render.value.glowRadius = Number.isFinite(glowRadius)
+    ? Math.min(64, Math.max(0, glowRadius))
+    : 0;
+  const trailLength = Number(render.value.trailLength);
+  render.value.trailLength = Number.isFinite(trailLength)
+    ? Math.min(10, Math.max(0, trailLength))
+    : 0;
 
   saving.value = true;
   try {
@@ -378,21 +380,6 @@ onBeforeUnmount(() => {
     星图排布
   </button>
 
-  <div class="effects">
-    <button
-      type="button"
-      class="effects-toggle"
-      :class="{ active: glowEnabled }"
-      @click="toggleGlow"
-    >辉光</button>
-    <button
-      type="button"
-      class="effects-toggle"
-      :class="{ active: trailEnabled }"
-      @click="toggleTrail"
-    >拖尾</button>
-  </div>
-
   <div class="hud">
     <div class="hud-title">GitOrbita · bridge spike</div>
     <div class="hud-status" :class="{ done: status === '完成', error: status.startsWith('错误') }">
@@ -468,6 +455,16 @@ onBeforeUnmount(() => {
       <label class="field">
         <span>坐标缩放</span>
         <input v-model.number="render.coordinateScale" type="number" step="0.1" min="0" max="1000000" />
+      </label>
+
+      <div class="section-title">渲染</div>
+      <label class="field">
+        <span>辉光半径</span>
+        <input v-model.number="render.glowRadius" type="number" step="0.1" min="0" max="64" />
+      </label>
+      <label class="field">
+        <span>拖尾长度</span>
+        <input v-model.number="render.trailLength" type="number" step="0.1" min="0" max="10" />
       </label>
     </div>
   </aside>
@@ -676,31 +673,6 @@ onBeforeUnmount(() => {
 .save-btn:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-.effects {
-  position: absolute;
-  left: 20px;
-  bottom: 20px;
-  display: flex;
-  gap: 8px;
-  z-index: 4;
-}
-
-.effects-toggle {
-  padding: 7px 14px;
-  border: 1px solid #2a5d8f;
-  border-radius: 8px;
-  background: rgba(17, 48, 90, 0.82);
-  color: #8aa4c8;
-  font: 12px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
-  cursor: pointer;
-}
-
-.effects-toggle.active {
-  border-color: #8fd0ff;
-  color: #ffffff;
-  box-shadow: 0 0 12px rgba(143, 208, 255, 0.45);
 }
 
 .dpad {

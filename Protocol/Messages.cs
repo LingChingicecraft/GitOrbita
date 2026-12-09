@@ -46,7 +46,9 @@ public sealed record ParamsMessage(
     double ZoomMin,
     double ZoomMax,
     double RotateSensitivity,
-    double CoordinateScale);
+    double CoordinateScale,
+    double GlowRadius,
+    double TrailLength);
 
 public sealed record SnapshotMessage(int V, string Type, string RepoId, int TotalNodes, int TotalEdges);
 
@@ -62,7 +64,7 @@ public sealed record ChunkMessage(
 public static class ProtocolJson
 {
     /// <summary>Protocol version. Bumped on breaking changes; peers reject mismatches.</summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
