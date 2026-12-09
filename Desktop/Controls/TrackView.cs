@@ -143,6 +143,15 @@ public sealed class TrackView : Control
                 ? new Pen(new SolidColorBrush(color, 0.9), 1.8)
                 : new Pen(new SolidColorBrush(color, 0.75), 1.6, new DashStyle([4, 3], 0));
 
+            if (!turnout.Solid)
+            {
+                // Hint: pin the horizontal link just under the headers so it stays visible
+                // even when this column's commits are below the viewport.
+                var hintY = scrollY + 34;
+                context.DrawLine(pen, new Point(xOld, hintY), new Point(xNew, hintY));
+                continue;
+            }
+
             if (Math.Abs(xNew - xOld) < 1)
             {
                 context.DrawLine(pen, new Point(xOld, older.Y), new Point(xNew, newer.Y));
