@@ -24,6 +24,9 @@ public partial class MainWindow : Window
     private GraphRow? selectedRow;
     private TrackDiagram? trackDiagram;
     private string trackSort = "name";
+    private bool draggingHScroll;
+    private double hScrollStartX;
+    private double hScrollStartOffset;
     private readonly AppSettings settings;
     private bool draggingSplitter;
     private double dragStartX;
@@ -56,6 +59,10 @@ public partial class MainWindow : Window
         }
 
         this.Swimlane.RowSelected += (_, row) => this.ShowDetail(row);
+        this.TrackScroll.ScrollChanged += (_, _) => this.UpdateHScroll();
+        this.TrackScroll.SizeChanged += (_, _) => this.UpdateHScroll();
+        this.TrackHScroll.SizeChanged += (_, _) => this.UpdateHScroll();
+
         this.TrackCanvas.StationSelected += async (_, station) =>
         {
             this.TrackSelection.Text =
@@ -417,6 +424,83 @@ public partial class MainWindow : Window
         this.TrackCanvas.SetTrackOrder(order);
         this.TrackStatus.Text =
             $"{order.Count} / {this.trackDiagram.Tracks.Count} 条轨道 · {this.trackDiagram.Stations.Count} 个站点 · 横向滚动查看";
+        Avalonia.Threading.Dispatcher.UIThread.Post(this.UpdateHScroll);
+    }
+
+    private void UpdateHScroll()
+    {
+        var barWidth = this.TrackHScroll.Bounds.Width;
+        var extent = this.TrackScroll.Extent.Width;
+        var viewport = this.TrackScroll.Viewport.Width;
+
+        if (barWidth <= 0 || viewport <= 0 || extent <= viewport + 1)
+        {
+            this.TrackHThumb.IsVisible = false;
+            return;
+        }
+
+        this.TrackHThumb.IsVisible = true;
+        var track = Math.Max(0, barWidth - 8);
+        var thumbWidth = Math.Max(28, track * (viewport / extent));
+        this.TrackHThumb.Width = thumbWidth;
+
+        var maxThumbX = Math.Max(0, track - thumbWidth);
+        var maxOffset = extent - viewport;
+        var thumbX = maxOffset <= 0 ? 0 : (this.TrackScroll.Offset.X / maxOffset) * maxThumbX;
+        Canvas.SetLeft(this.TrackHThumb, 4 + thumbX);
+    }
+
+    private void OnHScrollThumbPressed(object? sender, PointerPressedEventArgs e)
+    {
+        this.draggingHScroll = true;
+        this.hScrollStartX = e.GetPosition(this.TrackHScroll).X;
+        this.hScrollStartOffset = this.TrackScroll.Offset.X;
+        e.Pointer.Capture(sender as IInputElement);
+        e.Handled = true;
+    }
+
+    private void OnHScrollThumbMoved(object? sender, PointerEventArgs e)
+    {
+        if (!this.draggingHScroll)
+        {
+            return;
+        }
+
+        var extent = this.TrackScroll.Extent.Width;
+        var viewport = this.TrackScroll.Viewport.Width;
+        var maxOffset = Math.Max(0, extent - viewport);
+        var maxThumbX = Math.Max(0, this.TrackHScroll.Bounds.Width - 8 - this.TrackHThumb.Width);
+        if (maxOffset <= 0 || maxThumbX <= 0)
+        {
+            return;
+        }
+
+        var dx = e.GetPosition(this.TrackHScroll).X - this.hScrollStartX;
+        var offset = this.hScrollStartOffset + (dx / maxThumbX * maxOffset);
+        this.TrackScroll.Offset = new Vector(
+            Math.Clamp(offset, 0, maxOffset), this.TrackScroll.Offset.Y);
+    }
+
+    private void OnHScrollThumbReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        this.draggingHScroll = false;
+        e.Pointer.Capture(null);
+    }
+
+    private void OnHScrollPressed(object? sender, PointerPressedEventArgs e)
+    {
+        var extent = this.TrackScroll.Extent.Width;
+        var viewport = this.TrackScroll.Viewport.Width;
+        var maxOffset = Math.Max(0, extent - viewport);
+        var maxThumbX = Math.Max(0, this.TrackHScroll.Bounds.Width - 8 - this.TrackHThumb.Width);
+        if (maxOffset <= 0 || maxThumbX <= 0)
+        {
+            return;
+        }
+
+        var thumbCenter = e.GetPosition(this.TrackHScroll).X - 4 - (this.TrackHThumb.Width / 2);
+        var ratio = Math.Clamp(thumbCenter / maxThumbX, 0, 1);
+        this.TrackScroll.Offset = new Vector(ratio * maxOffset, this.TrackScroll.Offset.Y);
     }
 
     private async Task MaybeScreenshotAsync()

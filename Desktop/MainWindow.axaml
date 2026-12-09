@@ -230,12 +230,33 @@
           </Border>
 
           <Grid Grid.Row="3" x:Name="TrackContent" ColumnDefinitions="*,Auto,0">
-            <ScrollViewer Grid.Column="0"
-                          x:Name="TrackScroll"
-                          HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollBarVisibility="Auto">
-              <controls:TrackView x:Name="TrackCanvas" />
-            </ScrollViewer>
+            <Grid Grid.Column="0" RowDefinitions="*,Auto">
+              <ScrollViewer Grid.Row="0"
+                            x:Name="TrackScroll"
+                            HorizontalScrollBarVisibility="Hidden"
+                            VerticalScrollBarVisibility="Auto">
+                <controls:TrackView x:Name="TrackCanvas" />
+              </ScrollViewer>
+
+              <Canvas x:Name="TrackHScroll"
+                      Grid.Row="1"
+                      Height="22"
+                      Background="#0B1730"
+                      Cursor="SizeWestEast"
+                      PointerPressed="OnHScrollPressed">
+                <Border x:Name="TrackHThumb"
+                        Height="12"
+                        Width="120"
+                        Canvas.Top="5"
+                        Canvas.Left="4"
+                        Background="#3A6EA5"
+                        CornerRadius="6"
+                        Cursor="SizeWestEast"
+                        PointerPressed="OnHScrollThumbPressed"
+                        PointerMoved="OnHScrollThumbMoved"
+                        PointerReleased="OnHScrollThumbReleased" />
+              </Canvas>
+            </Grid>
 
             <controls:CommitDetailPanel x:Name="TrackDetail"
                                         Grid.Column="2"
