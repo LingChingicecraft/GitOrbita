@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -17,7 +17,7 @@ namespace GitOrbita.Desktop.Controls;
 /// </summary>
 public sealed class TrackView : Control
 {
-    private const double TrackWidth = 300;
+    private const double TrackWidth = 240;
 
     private static readonly Color[] TrackColors =
     [
@@ -122,7 +122,9 @@ public sealed class TrackView : Control
             var xOld = TrackX(turnout.FromTrack);
             var xNew = TrackX(turnout.ToTrack);
             var color = TrackColors[turnout.ToTrack % TrackColors.Length];
-            var pen = new Pen(new SolidColorBrush(color, 0.85), 1.8);
+            var pen = turnout.Solid
+                ? new Pen(new SolidColorBrush(color, 0.9), 1.8)
+                : new Pen(new SolidColorBrush(color, 0.75), 1.6, new DashStyle([4, 3], 0));
 
             if (Math.Abs(xNew - xOld) < 1)
             {
@@ -163,8 +165,8 @@ public sealed class TrackView : Control
                     this.Text(station.ShortSha, 9.5, StationTextBrush),
                     new Point(x + 10, station.Y - 16));
 
-                var subject = station.Subject.Length > 22
-                    ? station.Subject[..22] + "…"
+                var subject = station.Subject.Length > 16
+                    ? station.Subject[..16] + "…"
                     : station.Subject;
                 context.DrawText(
                     this.Text(subject, 9, StationSubTextBrush),

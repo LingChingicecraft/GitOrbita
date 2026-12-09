@@ -37,6 +37,9 @@ public sealed class TrackTurnout
     public required string OlderSha { get; init; }
 
     public required string NewerSha { get; init; }
+
+    /// <summary>True when this is a real fork/merge; false when it is only a "line ended" hint.</summary>
+    public required bool Solid { get; init; }
 }
 
 public sealed class TrackInfo
@@ -67,7 +70,7 @@ public static class TrackBuilder
 {
     private const int MaxStations = 300;
     private const int MaxPerTrack = 80;
-    public const double TrackWidth = 300;
+    public const double TrackWidth = 240;
     private const double StationSpacing = 58;
     private const double TopMargin = 80;
 
@@ -192,7 +195,7 @@ public static class TrackBuilder
         var turnouts = new List<TrackTurnout>();
         var seen = new HashSet<(int, int, string)>();
 
-        void AddTurnout(string older, string newer, int fromTrack, int toTrack)
+        void AddTurnout(string older, string newer, int fromTrack, int toTrack, bool solid)
         {
             if (!bySha.ContainsKey(older) || !bySha.ContainsKey(newer))
             {
@@ -210,13 +213,17 @@ public static class TrackBuilder
                 ToTrack = toTrack,
                 OlderSha = older,
                 NewerSha = newer,
+                Solid = solid,
             });
         }
 
         // Forks: branch stopped at a commit owned by an earlier track.
         foreach (var (olderSha, fromTrack, toTrack, newerSha) in pending)
         {
-            AddTurnout(olderSha, newerSha, fromTrack, toTrack);
+            // A branch with its own stations really forked here; a branch whose only station is
+            // the shared tip just "ends" and goes back to the other line.
+            var hasOwnStations = stations.Any(s => s.Track == toTrack && s.Sha != olderSha);
+            AddTurnout(olderSha, newerSha, fromTrack, toTrack, hasOwnStations);
         }
 
         // Merges: a station whose extra parent lives on another track.
@@ -226,7 +233,7 @@ public static class TrackBuilder
             {
                 if (bySha.TryGetValue(parent, out var parentStation))
                 {
-                    AddTurnout(parent, station.Sha, parentStation.Track, station.Track);
+                    AddTurnout(parent, station.Sha, parentStation.Track, station.Track, true);
                 }
             }
         }
