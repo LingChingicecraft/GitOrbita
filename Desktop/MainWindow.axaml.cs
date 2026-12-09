@@ -43,6 +43,8 @@ public partial class MainWindow : Window
     private string? commandsRepoPath;
     private IReadOnlyList<CommandSuggestion> commandSuggestions = Array.Empty<CommandSuggestion>();
     private IReadOnlyList<string>? pendingCommandFocus;
+    private readonly List<CommandRowBinding> commandRows = new();
+    private int commandSelectionIndex = -1;
     private bool draggingSplitter;
     private double dragStartX;
     private double dragStartWidth;
@@ -1326,11 +1328,22 @@ public partial class MainWindow : Window
         }
 
         this.CommandRows.Children.Clear();
+        this.commandRows.Clear();
+        this.commandSelectionIndex = -1;
+
         if (depth != 4)
         {
             foreach (var suggestion in this.commandSuggestions)
             {
-                this.CommandRows.Children.Add(this.BuildCommandRow(suggestion, depth));
+                var binding = this.BuildCommandRow(suggestion, depth);
+                this.commandRows.Add(binding);
+                this.CommandRows.Children.Add(binding.View);
+            }
+
+            if (this.commandRows.Count > 0)
+            {
+                this.commandSelectionIndex = 0;
+                this.ApplyCommandSelection();
             }
         }
 
@@ -1339,7 +1352,7 @@ public partial class MainWindow : Window
             ? "命令显示已关闭（4 级）。"
             : this.commandSuggestions.Count == 0
                 ? ""
-                : $"共 {this.commandSuggestions.Count} 条建议；按执行深度使用右侧动作。";
+                : $"共 {this.commandSuggestions.Count} 条建议；↑↓ 选择 · Enter 复制 · Ctrl+Enter 打开终端。";
     }
 
     private static string BadgeTextFor(string verdict) => verdict switch
@@ -1357,7 +1370,7 @@ public partial class MainWindow : Window
         "Erase" => new SolidColorBrush(Color.Parse("#FF6B6B")),
         _ => new SolidColorBrush(Color.Parse("#8AA4C8")),
     };
-    private Control BuildCommandRow(CommandSuggestion suggestion, int depth)
+    private CommandRowBinding BuildCommandRow(CommandSuggestion suggestion, int depth)
     {
         var grid = new Grid
         {
@@ -1464,17 +1477,28 @@ public partial class MainWindow : Window
         };
         ToolTip.SetTip(terminal, depth == 1 ? "在仓库目录打开 cmd" : "当前执行深度不打开终端");
 
-        copy.Click += async (_, _) => await this.RunCommandActionAsync(
+        async Task CopyAsync() => await this.RunCommandActionAsync(
             suggestion, () => this.ComposeCommand(suggestion, values), false, copy);
-        terminal.Click += async (_, _) => await this.RunCommandActionAsync(
+        async Task TerminalAsync() => await this.RunCommandActionAsync(
             suggestion, () => this.ComposeCommand(suggestion, values), true, terminal);
+
+        copy.Click += async (_, _) => await CopyAsync();
+        terminal.Click += async (_, _) => await TerminalAsync();
 
         actions.Children.Add(copy);
         actions.Children.Add(terminal);
         grid.Children.Add(actions);
 
         ToolTip.SetTip(grid, $"{suggestion.Description}\n{suggestion.Detail}");
-        return grid;
+        return new CommandRowBinding
+        {
+            View = grid,
+            CopyButton = copy,
+            TerminalButton = terminal,
+            CopyAsync = CopyAsync,
+            TerminalAsync = TerminalAsync,
+            IsFocusHighlighted = this.pendingCommandFocus?.Contains(suggestion.Definition.Id) == true,
+        };
     }
 
     private void AddParameterControl(
@@ -1801,7 +1825,46 @@ public partial class MainWindow : Window
             ? $"已复制并打开终端：{command}"
             : $"已复制：{command}";
     }
-    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    private void ApplyCommandSelection()
+    {
+        for (var i = 0; i < this.commandRows.Count; i++)
+        {
+            if (this.commandRows[i].View is not Panel panel)
+            {
+                continue;
+            }
+
+            if (i == this.commandSelectionIndex)
+            {
+                panel.Background = new SolidColorBrush(Color.Parse("#1A2C4A"));
+            }
+            else if (this.commandRows[i].IsFocusHighlighted)
+            {
+                panel.Background = new SolidColorBrush(Color.Parse("#101C33"));
+            }
+            else
+            {
+                panel.Background = null;
+            }
+        }
+    }
+
+    private void MoveCommandSelection(int delta)
+    {
+        if (this.commandRows.Count == 0)
+        {
+            return;
+        }
+
+        var next = this.commandSelectionIndex < 0
+            ? 0
+            : Math.Clamp(this.commandSelectionIndex + delta, 0, this.commandRows.Count - 1);
+        this.commandSelectionIndex = next;
+        this.ApplyCommandSelection();
+        this.commandRows[next].View.BringIntoView();
+    }
+
+    private async void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
         if (this.MainTabs.SelectedIndex != 7)
         {
@@ -1828,6 +1891,60 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             this.CommandDrawer.IsVisible = false;
+            return;
+        }
+
+        if (this.CommandDrawer.IsVisible ||
+            Math.Clamp(this.settings.CommandDepth, 1, 4) == 4)
+        {
+            return;
+        }
+
+        var focused = this.FocusManager?.GetFocusedElement();
+        if (focused is TextBox or ComboBox)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Up)
+        {
+            e.Handled = true;
+            this.MoveCommandSelection(-1);
+            return;
+        }
+
+        if (e.Key == Key.Down)
+        {
+            e.Handled = true;
+            this.MoveCommandSelection(1);
+            return;
+        }
+
+        if (e.Key == Key.Enter &&
+            this.commandSelectionIndex >= 0 &&
+            this.commandSelectionIndex < this.commandRows.Count)
+        {
+            e.Handled = true;
+            var row = this.commandRows[this.commandSelectionIndex];
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            {
+                if (row.TerminalButton.IsEnabled)
+                {
+                    await row.TerminalAsync();
+                }
+                else
+                {
+                    this.CommandStatus.Text = "当前执行深度不打开终端。";
+                }
+            }
+            else if (row.CopyButton.IsEnabled)
+            {
+                await row.CopyAsync();
+            }
+            else
+            {
+                this.CommandStatus.Text = "当前执行深度不复制命令。";
+            }
         }
     }
 
@@ -2053,5 +2170,19 @@ public partial class MainWindow : Window
         }
 
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+    private sealed class CommandRowBinding
+    {
+        public required Control View { get; init; }
+
+        public required Button CopyButton { get; init; }
+
+        public required Button TerminalButton { get; init; }
+
+        public required Func<Task> CopyAsync { get; init; }
+
+        public required Func<Task> TerminalAsync { get; init; }
+
+        public bool IsFocusHighlighted { get; init; }
     }
 }
