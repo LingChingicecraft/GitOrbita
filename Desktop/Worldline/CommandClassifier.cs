@@ -94,6 +94,12 @@ public static class CommandClassifier
                 continue;
             }
 
+            if (definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Remote) &&
+                state.Remotes.Count == 0)
+            {
+                continue;
+            }
+
             if (definition.Id is "reset-soft" or "reset-mixed" or "rebase" &&
                 string.IsNullOrWhiteSpace(parent))
             {
@@ -114,7 +120,9 @@ public static class CommandClassifier
                 ? branches
                 : definition.SupportsPathParameter
                     ? state.WorktreePaths
-                    : null;
+                    : definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Remote)
+                        ? state.Remotes
+                        : null;
 
             Add(definition, options);
         }
@@ -319,10 +327,13 @@ public static class CommandClassifier
             .Select(file => "wt:unstaged:" + file.Path)
             .ToHashSet(StringComparer.Ordinal);
 
+        var headPaths = await session.ReadHeadTreePathsAsync(ct);
         var worktreePaths = working.UnstagedFiles
             .Select(file => file.Path)
             .Concat(working.UntrackedFiles.Select(file => file.Path))
+            .Concat(headPaths)
             .Distinct(StringComparer.Ordinal)
+            .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
 
         var world = new WorldlineData
@@ -340,7 +351,8 @@ public static class CommandClassifier
             parents,
             untracked,
             snapshot.LocalBranches.Select(branch => branch.Name).ToArray(),
-            worktreePaths);
+            worktreePaths,
+            snapshot.Remotes.Select(remote => remote.Name).ToArray());
     }
 
     private sealed record RepoState(
@@ -350,5 +362,6 @@ public static class CommandClassifier
         IReadOnlyDictionary<string, string[]> Parents,
         IReadOnlySet<string> UntrackedHashes,
         IReadOnlyList<string> LocalBranches,
-        IReadOnlyList<string> WorktreePaths);
+        IReadOnlyList<string> WorktreePaths,
+        IReadOnlyList<string> Remotes);
 }

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Threading;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -41,6 +42,7 @@ public partial class MainWindow : Window
     private bool commandsLoaded;
     private string? commandsRepoPath;
     private IReadOnlyList<CommandSuggestion> commandSuggestions = Array.Empty<CommandSuggestion>();
+    private IReadOnlyList<string>? pendingCommandFocus;
     private bool draggingSplitter;
     private double dragStartX;
     private double dragStartWidth;
@@ -84,6 +86,7 @@ public partial class MainWindow : Window
         this.TrackScroll.ScrollChanged += (_, _) => this.UpdateHScroll();
         this.TrackScroll.SizeChanged += (_, _) => this.UpdateHScroll();
         this.TrackHScroll.SizeChanged += (_, _) => this.UpdateHScroll();
+        this.KeyDown += this.OnWindowKeyDown;
 
         this.TrackCanvas.StationSelected += async (_, station) =>
         {
@@ -1035,6 +1038,24 @@ public partial class MainWindow : Window
             .ToList();
     }
 
+    private void OnFindingCommandClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is not FindingItem item || !item.HasCommands)
+        {
+            return;
+        }
+
+        this.pendingCommandFocus = item.CommandIds;
+        this.MainTabs.SelectedIndex = 7;
+        if (this.commandsLoaded)
+        {
+            this.RebuildCommandEntries();
+        }
+        else
+        {
+            this.TryLoadCommands();
+        }
+    }
     private async void OnJumpCommitClick(object? sender, RoutedEventArgs e)
     {
         if ((sender as Button)?.Tag is not FindingItem item ||
@@ -1207,8 +1228,18 @@ public partial class MainWindow : Window
 
     private async void TryLoadCommands()
     {
-        if (this.commandsLoaded || this.MainTabs.SelectedIndex != 7)
+        if (this.MainTabs.SelectedIndex != 7)
         {
+            return;
+        }
+
+        if (this.commandsLoaded)
+        {
+            if (this.pendingCommandFocus is not null)
+            {
+                this.RebuildCommandEntries();
+            }
+
             return;
         }
 
@@ -1303,6 +1334,7 @@ public partial class MainWindow : Window
             }
         }
 
+        this.pendingCommandFocus = null;
         this.CommandStatus.Text = depth == 4
             ? "命令显示已关闭（4 级）。"
             : this.commandSuggestions.Count == 0
@@ -1350,6 +1382,11 @@ public partial class MainWindow : Window
         };
         grid.Children.Add(badge);
 
+        if (this.pendingCommandFocus?.Contains(suggestion.Definition.Id) == true)
+        {
+            grid.Background = new SolidColorBrush(Color.Parse("#101C33"));
+        }
+
         var commandPanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -1358,148 +1395,26 @@ public partial class MainWindow : Window
         };
         Grid.SetColumn(commandPanel, 1);
 
-        ComboBox? typeBox = null;
-        TextBox? scopeBox = null;
-        TextBox? messageBox = null;
-        TextBox? pathBox = null;
-        ComboBox? branchBox = null;
+        var values = new Dictionary<string, Func<string>>(StringComparer.Ordinal);
+        var template = suggestion.Definition.Template;
+        var cursor = 0;
 
-        if (suggestion.Definition.SupportsCommitParameters)
+        foreach (Match match in Regex.Matches(template, @"\{(\w+)\}"))
         {
-            commandPanel.Children.Add(this.Token("git commit -m \""));
-            typeBox = new ComboBox { Width = 110 };
-            foreach (var (value, description) in CommitTypes)
+            if (match.Index > cursor)
             {
-                var item = new ComboBoxItem { Content = value };
-                ToolTip.SetTip(item, description);
-                typeBox.Items.Add(item);
+                commandPanel.Children.Add(this.Token(template[cursor..match.Index]));
             }
 
-            typeBox.SelectedIndex = 0;
-            commandPanel.Children.Add(typeBox);
-
-            var openParen = this.Token("(");
-            var closeParen = this.Token(")");
-            openParen.IsVisible = false;
-            closeParen.IsVisible = false;
-            scopeBox = new TextBox
-            {
-                Width = 90,
-                PlaceholderText = "范围",
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            ToolTip.SetTip(scopeBox, "可选，例如 ui / parser");
-
-            scopeBox.TextChanged += (_, _) =>
-            {
-                var hasScope = !string.IsNullOrWhiteSpace(scopeBox.Text);
-                openParen.IsVisible = hasScope;
-                closeParen.IsVisible = hasScope;
-            };
-
-            commandPanel.Children.Add(openParen);
-            commandPanel.Children.Add(scopeBox);
-            commandPanel.Children.Add(closeParen);
-            commandPanel.Children.Add(this.Token(": "));
-
-            messageBox = new TextBox
-            {
-                Width = 220,
-                PlaceholderText = "说明",
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            commandPanel.Children.Add(messageBox);
-            commandPanel.Children.Add(this.Token("\""));
+            var parameterId = match.Groups[1].Value;
+            var parameter = suggestion.Definition.Parameters.First(item => item.Id == parameterId);
+            this.AddParameterControl(commandPanel, parameter, suggestion, values);
+            cursor = match.Index + match.Length;
         }
-        else if (suggestion.Definition.SupportsPathParameter)
+
+        if (cursor < template.Length)
         {
-            commandPanel.Children.Add(this.Token(
-                suggestion.CommandText.Replace("<path>", string.Empty).TrimEnd() + " "));
-            pathBox = new TextBox
-            {
-                Width = 170,
-                PlaceholderText = "路径",
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            commandPanel.Children.Add(pathBox);
-
-            var pathOptions = new ComboBox { Width = 150 };
-            foreach (var path in suggestion.Options ?? Array.Empty<string>())
-            {
-                pathOptions.Items.Add(new ComboBoxItem { Content = path });
-            }
-
-            if (pathOptions.ItemCount > 0)
-            {
-                pathOptions.SelectedIndex = 0;
-            }
-
-            pathOptions.SelectionChanged += (_, _) =>
-            {
-                if ((pathOptions.SelectedItem as ComboBoxItem)?.Content is string selected)
-                {
-                    pathBox.Text = selected;
-                }
-            };
-            ToolTip.SetTip(pathOptions, "从当前工作区路径中选择");
-            commandPanel.Children.Add(pathOptions);
-
-            var browse = new Button
-            {
-                Content = "选择…",
-                Background = new SolidColorBrush(Color.Parse("#11305A")),
-                Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
-                BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
-                Padding = new Thickness(8, 2),
-                FontSize = 11,
-            };
-            browse.Click += async (_, _) =>
-            {
-                var files = await this.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-                {
-                    AllowMultiple = false,
-                    Title = "选择要操作的文件",
-                });
-                if (files.Count == 0)
-                {
-                    return;
-                }
-
-                var local = files[0].TryGetLocalPath();
-                if (!string.IsNullOrEmpty(local) && !string.IsNullOrEmpty(this.commandsRepoPath))
-                {
-                    pathBox.Text = Path.GetRelativePath(this.commandsRepoPath, local).Replace('\\', '/');
-                }
-            };
-            commandPanel.Children.Add(browse);
-        }
-        else if (suggestion.Definition.SupportsBranchParameter)
-        {
-            var prefix = suggestion.CommandText.Replace("<name>", string.Empty).Replace("<branch>", string.Empty).TrimEnd();
-            commandPanel.Children.Add(this.Token(prefix + " "));
-            branchBox = new ComboBox { Width = 180 };
-            foreach (var branch in suggestion.Options ?? Array.Empty<string>())
-            {
-                branchBox.Items.Add(new ComboBoxItem { Content = branch });
-            }
-
-            if (branchBox.ItemCount > 0)
-            {
-                branchBox.SelectedIndex = 0;
-            }
-
-            commandPanel.Children.Add(branchBox);
-        }
-        else
-        {
-            commandPanel.Children.Add(new TextBlock
-            {
-                Text = suggestion.CommandText,
-                Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
-                FontFamily = new FontFamily("Consolas, Cascadia Mono"),
-                FontSize = 12,
-                VerticalAlignment = VerticalAlignment.Center,
-            });
+            commandPanel.Children.Add(this.Token(template[cursor..]));
         }
 
         grid.Children.Add(commandPanel);
@@ -1550,15 +1465,9 @@ public partial class MainWindow : Window
         ToolTip.SetTip(terminal, depth == 1 ? "在仓库目录打开 cmd" : "当前执行深度不打开终端");
 
         copy.Click += async (_, _) => await this.RunCommandActionAsync(
-            suggestion,
-            () => this.ComposeCommand(suggestion, typeBox, scopeBox, messageBox, pathBox, branchBox),
-            false,
-            copy);
+            suggestion, () => this.ComposeCommand(suggestion, values), false, copy);
         terminal.Click += async (_, _) => await this.RunCommandActionAsync(
-            suggestion,
-            () => this.ComposeCommand(suggestion, typeBox, scopeBox, messageBox, pathBox, branchBox),
-            true,
-            terminal);
+            suggestion, () => this.ComposeCommand(suggestion, values), true, terminal);
 
         actions.Children.Add(copy);
         actions.Children.Add(terminal);
@@ -1567,6 +1476,211 @@ public partial class MainWindow : Window
         ToolTip.SetTip(grid, $"{suggestion.Description}\n{suggestion.Detail}");
         return grid;
     }
+
+    private void AddParameterControl(
+        StackPanel panel,
+        CommandParameter parameter,
+        CommandSuggestion suggestion,
+        IDictionary<string, Func<string>> values)
+    {
+        Func<string> read;
+
+        switch (parameter.Kind)
+        {
+            case CommandParameterKind.Select:
+            {
+                var combo = new ComboBox { Width = 110 };
+                foreach (var option in parameter.Options)
+                {
+                    var item = new ComboBoxItem { Content = option.Value };
+                    if (!string.IsNullOrEmpty(option.Description))
+                    {
+                        ToolTip.SetTip(item, option.Description);
+                    }
+
+                    combo.Items.Add(item);
+                }
+
+                if (combo.ItemCount > 0)
+                {
+                    combo.SelectedIndex = 0;
+                }
+
+                panel.Children.Add(combo);
+                read = () => (combo.SelectedItem as ComboBoxItem)?.Content as string ?? string.Empty;
+                break;
+            }
+
+            case CommandParameterKind.Branch:
+            case CommandParameterKind.Remote:
+            {
+                var combo = new ComboBox { Width = 170 };
+                foreach (var branch in suggestion.Options ?? Array.Empty<string>())
+                {
+                    combo.Items.Add(new ComboBoxItem { Content = branch });
+                }
+
+                if (combo.ItemCount > 0)
+                {
+                    combo.SelectedIndex = 0;
+                }
+
+                panel.Children.Add(combo);
+                read = () => (combo.SelectedItem as ComboBoxItem)?.Content as string ?? string.Empty;
+                break;
+            }
+
+            case CommandParameterKind.Path:
+            {
+                var pathBox = new TextBox
+                {
+                    Width = 170,
+                    PlaceholderText = parameter.Placeholder,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                panel.Children.Add(pathBox);
+
+                var pathOptions = new ComboBox { Width = 150 };
+                foreach (var path in suggestion.Options ?? Array.Empty<string>())
+                {
+                    pathOptions.Items.Add(new ComboBoxItem { Content = path });
+                }
+
+                if (pathOptions.ItemCount > 0)
+                {
+                    pathOptions.SelectedIndex = 0;
+                }
+
+                pathOptions.SelectionChanged += (_, _) =>
+                {
+                    if ((pathOptions.SelectedItem as ComboBoxItem)?.Content is string selected)
+                    {
+                        pathBox.Text = selected;
+                    }
+                };
+                ToolTip.SetTip(pathOptions, "从当前工作区路径中选择");
+                panel.Children.Add(pathOptions);
+
+                var browse = new Button
+                {
+                    Content = "选择…",
+                    Background = new SolidColorBrush(Color.Parse("#11305A")),
+                    Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+                    BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+                    Padding = new Thickness(8, 2),
+                    FontSize = 11,
+                };
+                browse.Click += async (_, _) =>
+                {
+                    var files = await this.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                    {
+                        AllowMultiple = false,
+                        Title = "选择要操作的文件",
+                    });
+                    if (files.Count == 0)
+                    {
+                        return;
+                    }
+
+                    var local = files[0].TryGetLocalPath();
+                    if (!string.IsNullOrEmpty(local) && !string.IsNullOrEmpty(this.commandsRepoPath))
+                    {
+                        pathBox.Text = Path.GetRelativePath(this.commandsRepoPath, local).Replace('\\', '/');
+                    }
+                };
+                panel.Children.Add(browse);
+
+                var browseDirectory = new Button
+                {
+                    Content = "目录…",
+                    Background = new SolidColorBrush(Color.Parse("#11305A")),
+                    Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+                    BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+                    Padding = new Thickness(8, 2),
+                    FontSize = 11,
+                };
+                browseDirectory.Click += async (_, _) =>
+                {
+                    var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+                    {
+                        AllowMultiple = false,
+                        Title = "选择要操作的目录",
+                    });
+                    if (folders.Count == 0)
+                    {
+                        return;
+                    }
+
+                    var local = folders[0].TryGetLocalPath();
+                    if (!string.IsNullOrEmpty(local) && !string.IsNullOrEmpty(this.commandsRepoPath))
+                    {
+                        pathBox.Text = Path.GetRelativePath(this.commandsRepoPath, local).Replace('\\', '/');
+                    }
+                };
+                panel.Children.Add(browseDirectory);
+                read = () => pathBox.Text ?? string.Empty;
+                break;
+            }
+
+            default:
+            {
+                var textBox = new TextBox
+                {
+                    Width = 150,
+                    PlaceholderText = parameter.Placeholder,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                panel.Children.Add(textBox);
+                read = () => textBox.Text ?? string.Empty;
+                break;
+            }
+        }
+
+        values[parameter.Id] = read;
+
+        if (parameter.Prefix.Length == 0 && parameter.Suffix.Length == 0)
+        {
+            return;
+        }
+
+        // Optional wrappers: reinsert prefix/suffix and hide them when empty.
+        var prefix = parameter.Prefix.Length == 0 ? null : this.Token(parameter.Prefix);
+        var suffix = parameter.Suffix.Length == 0 ? null : this.Token(parameter.Suffix);
+        if (prefix is not null)
+        {
+            prefix.IsVisible = false;
+            panel.Children.Insert(panel.Children.Count - 1, prefix);
+        }
+
+        if (suffix is not null)
+        {
+            suffix.IsVisible = false;
+            panel.Children.Add(suffix);
+        }
+
+        void Sync()
+        {
+            var hasValue = read().Trim().Length > 0;
+            if (prefix is not null)
+            {
+                prefix.IsVisible = hasValue;
+            }
+
+            if (suffix is not null)
+            {
+                suffix.IsVisible = hasValue;
+            }
+        }
+
+        var editable = panel.Children.OfType<TextBox>().LastOrDefault();
+        if (editable is not null)
+        {
+            editable.TextChanged += (_, _) => Sync();
+        }
+
+        Sync();
+    }
+
     private TextBlock Token(string text) =>
         new()
         {
@@ -1579,66 +1693,56 @@ public partial class MainWindow : Window
 
     private string? ComposeCommand(
         CommandSuggestion suggestion,
-        ComboBox? typeBox,
-        TextBox? scopeBox,
-        TextBox? messageBox,
-        TextBox? pathBox,
-        ComboBox? branchBox)
+        IReadOnlyDictionary<string, Func<string>> values)
     {
-        if (suggestion.Definition.SupportsCommitParameters)
-        {
-            var type = (typeBox?.SelectedItem as ComboBoxItem)?.Content as string ?? "feat";
-            var scope = scopeBox?.Text?.Trim() ?? string.Empty;
-            var message = (messageBox?.Text?.Trim() ?? string.Empty).Replace("\"", "\\\"");
+        var command = suggestion.Definition.Template;
 
-            if (message.Length == 0)
+        foreach (var parameter in suggestion.Definition.Parameters)
+        {
+            var value = values[parameter.Id]().Trim();
+
+            if (parameter.Required && value.Length == 0)
             {
-                this.CommandStatus.Text = "提交说明不能为空。";
+                this.CommandStatus.Text = $"{parameter.Label}不能为空。";
                 return null;
             }
 
-            if (message.Contains('\n') || message.Contains('\r'))
+            if (value.Length > 0 &&
+                parameter.Pattern.Length > 0 &&
+                !Regex.IsMatch(value, parameter.Pattern))
             {
-                this.CommandStatus.Text = "提交说明不能包含换行。";
+                this.CommandStatus.Text = parameter.PatternError;
                 return null;
             }
 
-            if (scope.Length > 32 ||
-                scope.Any(ch => !(char.IsLetterOrDigit(ch) || ch is '.' or '_' or '-' or '/')))
+            if (value.Length == 0)
             {
-                this.CommandStatus.Text = "范围只能包含字母、数字、'.'、'_'、'-'、'/'，且不超过 32 字符。";
-                return null;
+                if (parameter.Kind == CommandParameterKind.Path)
+                {
+                    value = ".";
+                }
+                else
+                {
+                    command = command.Replace("{" + parameter.Id + "}", string.Empty);
+                    continue;
+                }
             }
 
-            var scopePart = scope.Length == 0 ? string.Empty : $"({scope})";
-            return $"git commit -m \"{type}{scopePart}: {message}\"";
-        }
-
-        if (suggestion.Definition.SupportsPathParameter)
-        {
-            var path = pathBox?.Text?.Trim();
-            if (string.IsNullOrEmpty(path))
+            if (parameter.EscapeQuotes)
             {
-                path = ".";
+                value = value.Replace("\"", "\\\"");
             }
 
-            if (path.Any(char.IsWhiteSpace))
+            if (parameter.Kind == CommandParameterKind.Path && value.Any(char.IsWhiteSpace))
             {
-                path = "\"" + path.Replace("\"", "\\\"") + "\"";
+                value = "\"" + value.Replace("\"", "\\\"") + "\"";
             }
 
-            return suggestion.CommandText.Replace("<path>", path);
+            var replacement = parameter.Prefix + value + parameter.Suffix;
+            command = command.Replace("{" + parameter.Id + "}", replacement);
         }
 
-        if (suggestion.Definition.SupportsBranchParameter)
-        {
-            var branch = (branchBox?.SelectedItem as ComboBoxItem)?.Content as string ?? "<name>";
-            return suggestion.CommandText
-                .Replace("<name>", branch)
-                .Replace("<branch>", branch);
-        }
-
-        return suggestion.CommandText;
+        return command;
     }
     private async Task RunCommandActionAsync(
         CommandSuggestion suggestion,
@@ -1697,6 +1801,54 @@ public partial class MainWindow : Window
             ? $"已复制并打开终端：{command}"
             : $"已复制：{command}";
     }
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (this.MainTabs.SelectedIndex != 7)
+        {
+            return;
+        }
+
+        if (e.Key == Key.F &&
+            e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            e.Handled = true;
+            if (Math.Clamp(this.settings.CommandDepth, 1, 4) < 4)
+            {
+                this.CommandDrawer.IsVisible = true;
+                this.CommandDrawerClose.IsVisible = true;
+            }
+
+            this.CommandCatalogSearch.Focus();
+            return;
+        }
+
+        if (e.Key == Key.Escape &&
+            this.CommandDrawer.IsVisible &&
+            Math.Clamp(this.settings.CommandDepth, 1, 4) < 4)
+        {
+            e.Handled = true;
+            this.CommandDrawer.IsVisible = false;
+        }
+    }
+
+    private static bool FuzzyMatch(string text, string query)
+    {
+        var lowerText = text.ToLowerInvariant();
+        var lowerQuery = query.ToLowerInvariant();
+        var index = 0;
+        foreach (var ch in lowerQuery)
+        {
+            index = lowerText.IndexOf(ch, index);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            index++;
+        }
+
+        return true;
+    }
     private void OnCommandCatalogSearchChanged(object? sender, TextChangedEventArgs e) =>
         this.BuildCatalogRows(this.CommandCatalogSearch.Text ?? string.Empty);
 
@@ -1708,9 +1860,9 @@ public partial class MainWindow : Window
         var entries = CommandCatalog.All
             .Where(definition =>
                 query.Length == 0 ||
-                definition.Command.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                definition.Description.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                definition.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
+                FuzzyMatch(definition.Command, query) ||
+                FuzzyMatch(definition.Description, query) ||
+                FuzzyMatch(definition.Category, query))
             .GroupBy(definition => definition.Category)
             .OrderBy(group => group.Min(definition => definition.UsageRank))
             .ToArray();

@@ -7,14 +7,17 @@ namespace GitOrbita.Desktop.Worldline;
 
 /// <summary>
 /// One command definition shared by the builder and the read-only catalog.
-/// Buildable definitions carry a <see cref="CommandKind"/>; reference-only
-/// entries are still shown in the catalog.
+/// The builder renders <see cref="Template"/> using <see cref="Parameters"/>.
 /// </summary>
 public sealed class CommandDefinition
 {
     public required string Id { get; init; }
 
+    /// <summary>Human-readable command shown in the catalog.</summary>
     public required string CommandText { get; init; }
+
+    /// <summary>Shell template with <c>{parameter}</c> placeholders.</summary>
+    public string Template { get; init; } = string.Empty;
 
     public required string Description { get; init; }
 
@@ -29,12 +32,13 @@ public sealed class CommandDefinition
 
     public CommandKind? Kind { get; init; }
 
-    /// <summary>Commit builder: type dropdown + optional scope + message input.</summary>
-    public bool SupportsCommitParameters { get; init; }
+    public IReadOnlyList<CommandParameter> Parameters { get; init; } = [];
 
-    public bool SupportsPathParameter { get; init; }
+    public bool SupportsPathParameter =>
+        this.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Path);
 
-    public bool SupportsBranchParameter { get; init; }
+    public bool SupportsBranchParameter =>
+        this.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Branch);
 
     public string Command => this.CommandText;
 
@@ -57,10 +61,104 @@ public sealed class CommandDefinition
 
 public static class CommandCatalog
 {
+    private static readonly CommandOption[] CommitTypeOptions =
+    [
+        new("feat", "新功能"),
+        new("fix", "修复缺陷"),
+        new("style", "格式/空白，不改逻辑"),
+        new("docs", "文档"),
+        new("refactor", "重构，不改行为"),
+        new("test", "测试"),
+        new("chore", "杂务/构建"),
+        new("perf", "性能"),
+    ];
+
+    private static readonly CommandParameter[] CommitParameters =
+    [
+        new()
+        {
+            Id = "type",
+            Label = "类型",
+            Kind = CommandParameterKind.Select,
+            Options = CommitTypeOptions,
+            Required = true,
+        },
+        new()
+        {
+            Id = "scope",
+            Label = "范围",
+            Kind = CommandParameterKind.Text,
+            Placeholder = "范围",
+            Optional = true,
+            Prefix = "(",
+            Suffix = ")",
+            Pattern = "^[A-Za-z0-9._/-]{0,32}$",
+            PatternError = "范围只能包含字母、数字、'.'、'_'、'-'、'/'，且不超过 32 字符。",
+        },
+        new()
+        {
+            Id = "message",
+            Label = "说明",
+            Kind = CommandParameterKind.Text,
+            Placeholder = "说明",
+            Required = true,
+            Pattern = "^[^\\r\\n]+$",
+            PatternError = "提交说明不能为空，且不能包含换行。",
+            EscapeQuotes = true,
+        },
+    ];
+
+    private static readonly CommandParameter[] PathParameter =
+    [
+        new()
+        {
+            Id = "path",
+            Label = "路径",
+            Kind = CommandParameterKind.Path,
+            Placeholder = "路径",
+        },
+    ];
+
+    private static readonly CommandParameter[] BranchParameter =
+    [
+        new()
+        {
+            Id = "branch",
+            Label = "分支",
+            Kind = CommandParameterKind.Branch,
+            Required = true,
+        },
+    ];
+
+    private static readonly CommandParameter[] NameParameter =
+    [
+        new()
+        {
+            Id = "name",
+            Label = "名称",
+            Kind = CommandParameterKind.Text,
+            Placeholder = "名称",
+            Required = true,
+            Pattern = "^[^\\s]+$",
+            PatternError = "名称不能包含空白字符。",
+        },
+    ];
+
+    private static readonly CommandParameter[] RemoteParameter =
+    [
+        new()
+        {
+            Id = "remote",
+            Label = "远端",
+            Kind = CommandParameterKind.Remote,
+            Required = true,
+        },
+    ];
+
     public static IReadOnlyList<CommandDefinition> All { get; } = new[]
     {
         Entry("status", "git status", "查看工作区与暂存区状态", "基础", "Advance", 1, buildable: true, kind: CommandKind.Inspect),
-        Entry("add", "git add <path>", "把文件改动加入暂存区", "提交", "Advance", 2, buildable: true, kind: CommandKind.AddPath, pathParameter: true),
+        Entry("add", "git add <path>", "把文件改动加入暂存区", "提交", "Advance", 2, buildable: true, kind: CommandKind.AddPath, template: "git add {path}", parameters: PathParameter),
         Entry(
             "commit",
             "git commit -m \"type(scope): message\"",
@@ -70,36 +168,28 @@ public static class CommandCatalog
             3,
             buildable: true,
             kind: CommandKind.Commit,
-            commitParameters: true),
+            template: "git commit -m \"{type}{scope}: {message}\"",
+            parameters: CommitParameters),
         Entry("log", "git log --oneline", "查看提交历史", "历史", "Advance", 4, buildable: true, kind: CommandKind.Inspect),
         Entry("diff", "git diff", "查看未暂存的改动", "历史", "Advance", 5, buildable: true, kind: CommandKind.Inspect),
-        Entry("pull", "git pull", "拉取并合并远端分支", "远端", "Advance", 6, buildable: true, kind: CommandKind.Inspect),
-        Entry("push", "git push", "推送本地提交到远端", "远端", "Advance", 7, buildable: true, kind: CommandKind.Inspect),
-        Entry("fetch", "git fetch", "拉取远端引用，不合并", "远端", "Advance", 8, buildable: true, kind: CommandKind.Inspect),
-        Entry("switch", "git switch <branch>", "切换到另一个分支", "分支", "Advance", 9, buildable: true, kind: CommandKind.SwitchBranch, branchParameter: true),
+        Entry("pull", "git pull <remote>", "拉取并合并远端分支", "远端", "Advance", 6, buildable: true, kind: CommandKind.Inspect, template: "git pull {remote}", parameters: RemoteParameter),
+        Entry("push", "git push <remote>", "推送本地提交到远端", "远端", "Advance", 7, buildable: true, kind: CommandKind.Inspect, template: "git push {remote}", parameters: RemoteParameter),
+        Entry("fetch", "git fetch <remote>", "拉取远端引用，不合并", "远端", "Advance", 8, buildable: true, kind: CommandKind.Inspect, template: "git fetch {remote}", parameters: RemoteParameter),
+        Entry("switch", "git switch <branch>", "切换到另一个分支", "分支", "Advance", 9, buildable: true, kind: CommandKind.SwitchBranch, template: "git switch {branch}", parameters: BranchParameter),
         Entry("branch-list", "git branch", "列出本地分支", "分支", "Advance", 10, buildable: true, kind: CommandKind.Inspect),
         Entry("stash", "git stash", "暂存当前修改", "清理", "Advance", 11, buildable: true, kind: CommandKind.Inspect),
         Entry("stash-pop", "git stash pop", "恢复暂存的修改", "清理", "Advance", 12, buildable: true, kind: CommandKind.Inspect),
-        Entry("merge", "git merge <branch>", "把另一个分支合并进来", "分支", "Advance", 13, buildable: true, kind: CommandKind.Inspect, branchParameter: true),
+        Entry("merge", "git merge <branch>", "把另一个分支合并进来", "分支", "Advance", 13, buildable: true, kind: CommandKind.Inspect, template: "git merge {branch}", parameters: BranchParameter),
         Entry("reset-soft", "git reset --soft HEAD~1", "回退提交，保留工作区", "回退", "Rewrite", 14, buildable: true, kind: CommandKind.ResetSoft),
         Entry("clean", "git clean -fd", "删除未跟踪文件", "清理", "Erase", 15, buildable: true, kind: CommandKind.CleanUntracked),
-        Entry("restore", "git restore <path>", "丢弃单个文件的修改", "回退", "Erase", 16, buildable: true, kind: CommandKind.RestorePath, pathParameter: true),
+        Entry("restore", "git restore <path>", "丢弃单个文件的修改", "回退", "Erase", 16, buildable: true, kind: CommandKind.RestorePath, template: "git restore {path}", parameters: PathParameter),
         Entry("reset-hard", "git reset --hard HEAD", "回退并丢弃工作区内容", "回退", "Erase", 17, buildable: true, kind: CommandKind.ResetHard),
-        Entry(
-            "branch-delete",
-            "git branch -D <name>",
-            "删除本地分支，旧提交变悬空",
-            "分支",
-            "Rewrite",
-            18,
-            buildable: true,
-            kind: CommandKind.DeleteBranch,
-            branchParameter: true),
-        Entry("rebase", "git rebase <branch>", "变基，旧提交失去引用", "分支", "Rewrite", 19, buildable: true, kind: CommandKind.ResetSoft, branchParameter: true),
+        Entry("branch-delete", "git branch -D <name>", "删除本地分支，旧提交变悬空", "分支", "Rewrite", 18, buildable: true, kind: CommandKind.DeleteBranch, template: "git branch -D {branch}", parameters: BranchParameter),
+        Entry("rebase", "git rebase <branch>", "变基，旧提交失去引用", "分支", "Rewrite", 19, buildable: true, kind: CommandKind.ResetSoft, template: "git rebase {branch}", parameters: BranchParameter),
         Entry("reset-mixed", "git reset --mixed HEAD~1", "回退提交与暂存区", "回退", "Rewrite", 20, buildable: true, kind: CommandKind.ResetSoft),
-        Entry("branch-create", "git branch <name>", "创建分支", "分支", "Advance", 21),
+        Entry("branch-create", "git branch <name>", "创建分支", "分支", "Advance", 21, buildable: true, kind: CommandKind.Inspect, template: "git branch {name}", parameters: NameParameter),
         Entry("stash-drop", "git stash drop", "丢弃 stash，对象变悬空", "清理", "Rewrite", 22),
-        Entry("tag", "git tag <name>", "在当前提交上创建标签", "标签", "Advance", 23),
+        Entry("tag", "git tag <name>", "在当前提交上创建标签", "标签", "Advance", 23, buildable: true, kind: CommandKind.Inspect, template: "git tag {name}", parameters: NameParameter),
         Entry("push-force", "git push --force", "强制推送，远端旧提交变悬空", "远端", "Rewrite", 24),
         Entry("reflog", "git reflog", "查看引用移动记录", "历史", "Advance", 25, buildable: true, kind: CommandKind.Inspect),
         Entry("show", "git show --stat HEAD", "查看最近一次提交的改动摘要", "历史", "Advance", 26, buildable: true, kind: CommandKind.Inspect),
@@ -130,21 +220,19 @@ public static class CommandCatalog
         int usageRank,
         bool buildable = false,
         CommandKind? kind = null,
-        bool commitParameters = false,
-        bool pathParameter = false,
-        bool branchParameter = false) =>
+        string? template = null,
+        CommandParameter[]? parameters = null) =>
         new()
         {
             Id = id,
             CommandText = command,
+            Template = template ?? command,
             Description = description,
             Category = category,
             Verdict = verdict,
             UsageRank = usageRank,
             Buildable = buildable,
             Kind = kind,
-            SupportsCommitParameters = commitParameters,
-            SupportsPathParameter = pathParameter,
-            SupportsBranchParameter = branchParameter,
+            Parameters = parameters ?? [],
         };
 }

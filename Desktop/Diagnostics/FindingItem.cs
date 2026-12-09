@@ -1,3 +1,5 @@
+﻿using System.Collections.Generic;
+
 namespace GitOrbita.Desktop.Diagnostics;
 
 /// <summary>
@@ -18,6 +20,10 @@ public sealed class FindingItem
     public bool HasCommit => !string.IsNullOrEmpty(this.Finding.CommitSha);
 
     public bool HasPath => !string.IsNullOrEmpty(this.Finding.Path);
+
+    public IReadOnlyList<string> CommandIds => DiagnosticCommandMap.ForRule(this.Finding.Rule);
+
+    public bool HasCommands => this.CommandIds.Count > 0;
 
     public string Display =>
         $"{(this.Finding.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} " +

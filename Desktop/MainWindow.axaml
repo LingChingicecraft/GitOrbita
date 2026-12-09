@@ -37,7 +37,7 @@
   </Window.Styles>
   <Window.Resources>
     <DataTemplate x:Key="FindingItemTemplate" x:DataType="diag:FindingItem">
-      <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,2">
         <TextBlock Text="{Binding Display}"
                    Foreground="#CFE3FF"
                    FontSize="11"
@@ -58,6 +58,17 @@
                 Content="跳转文件"
                 IsVisible="{Binding HasPath}"
                 Click="OnJumpFileClick"
+                Tag="{Binding}"
+                Margin="8,0,0,0"
+                Background="#11305A"
+                Foreground="#CFE3FF"
+                BorderBrush="#2A5D8F"
+                Padding="10,2"
+                FontSize="11" />
+        <Button Grid.Column="3"
+                Content="命令"
+                IsVisible="{Binding HasCommands}"
+                Click="OnFindingCommandClick"
                 Tag="{Binding}"
                 Margin="8,0,0,0"
                 Background="#11305A"
