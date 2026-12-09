@@ -662,7 +662,29 @@
                 <TextBlock Text="常用命令" Foreground="#CFE3FF" FontSize="18" />
                 <TextBlock Text="按使用频次排列的常用命令；三色徽标表示世界线等级，应用不会执行命令。"
                            Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-                <TextBlock x:Name="CommandRepoText" Foreground="#5E7899" FontSize="11" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
+                  <TextBlock Text="仓库"
+                             Foreground="#5E7899"
+                             FontSize="11"
+                             VerticalAlignment="Center"
+                             Margin="0,0,6,0" />
+                  <TextBox Grid.Column="1"
+                           x:Name="CommandRepoPathBox"
+                           MinWidth="280"
+                           PlaceholderText="命令面板使用的仓库路径"
+                           KeyDown="OnCommandRepoPathKeyDown"
+                           LostFocus="OnCommandRepoPathLostFocus"
+                           VerticalAlignment="Center" />
+                  <Button Grid.Column="2"
+                          Content="打开"
+                          Click="OnOpenCommandRepoClick"
+                          Margin="6,0,0,0"
+                          Background="#11305A"
+                          Foreground="#CFE3FF"
+                          BorderBrush="#2A5D8F"
+                          Padding="10,3"
+                          FontSize="11" />
+                </Grid>
                 <TextBlock x:Name="CommandDepthText" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel Grid.Column="1"

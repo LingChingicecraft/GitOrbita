@@ -1246,16 +1246,21 @@ public partial class MainWindow : Window
             return;
         }
 
-        var path = this.RepoPathBox.Text?.Trim();
+        var path = this.CommandRepoPathBox.Text?.Trim();
+        if (string.IsNullOrEmpty(path))
+        {
+            path = this.RepoPathBox.Text?.Trim();
+        }
+
         if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
         {
             this.CommandStatus.Text = "请先打开仓库";
             return;
         }
 
+        this.CommandRepoPathBox.Text = path;
         this.commandsLoaded = true;
         this.commandsRepoPath = path;
-        this.CommandRepoText.Text = "仓库：" + path;
 
         if (Math.Clamp(this.settings.CommandDepth, 1, 4) == 4)
         {
@@ -1272,8 +1277,67 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            this.commandsLoaded = false;
+            this.commandSuggestions = Array.Empty<CommandSuggestion>();
             this.CommandStatus.Text = "分类失败：" + ex.Message;
+            this.RebuildCommandEntries();
         }
+    }
+
+    private void OnCommandRepoPathKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        this.CommitCommandRepoPath();
+    }
+
+    private void OnCommandRepoPathLostFocus(object? sender, RoutedEventArgs e) =>
+        this.CommitCommandRepoPath();
+
+    private void CommitCommandRepoPath()
+    {
+        var path = this.CommandRepoPathBox.Text?.Trim();
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.CommandStatus.Text = "仓库路径不存在，仍使用原仓库。";
+            return;
+        }
+
+        if (string.Equals(path, this.commandsRepoPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        this.commandsRepoPath = path;
+        this.commandsLoaded = false;
+        this.commandSuggestions = Array.Empty<CommandSuggestion>();
+        this.pendingCommandFocus = null;
+        this.CommandRows.Children.Clear();
+        this.commandRows.Clear();
+        this.commandSelectionIndex = -1;
+        this.CommandStatus.Text = "正在切换命令仓库…";
+        this.TryLoadCommands();
+    }
+
+    private void OnOpenCommandRepoClick(object? sender, RoutedEventArgs e)
+    {
+        var path = this.CommandRepoPathBox.Text?.Trim();
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.CommandStatus.Text = "仓库路径不存在，无法打开。";
+            return;
+        }
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "explorer.exe",
+            Arguments = $"\"{path}\"",
+            UseShellExecute = true,
+        });
     }
 
     private void OnCommandDepthChanged(object? sender, SelectionChangedEventArgs e)
