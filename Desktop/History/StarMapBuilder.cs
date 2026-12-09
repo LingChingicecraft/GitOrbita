@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -68,6 +68,7 @@ public static class StarMapBuilder
 
         // 主分支：HEAD 的第一父链（找不到 HEAD 时退化为最新提交）。
         var mainChain = new List<string>();
+        var mainSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var cursor = !string.IsNullOrEmpty(snapshot.HeadAddress)
             ? snapshot.HeadAddress
             : records.FirstOrDefault()?.Sha;
@@ -77,7 +78,7 @@ public static class StarMapBuilder
                indexBySha.TryGetValue(cursor, out var cursorIndex) &&
                guard++ < maxNodes)
         {
-            if (!mainChain.Contains(cursor, StringComparer.OrdinalIgnoreCase))
+            if (mainSeen.Add(cursor))
             {
                 mainChain.Add(cursor);
             }

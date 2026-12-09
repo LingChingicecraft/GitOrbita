@@ -31,7 +31,8 @@ namespace GitOrbita.Desktop;
 internal sealed class BridgeHost : IAsyncDisposable
 {
     private const int MaxNodes = 3000;
-    private const int ChunkSize = 500;
+    private const int PreviewNodes = 1000;
+    private const int ChunkSize = 1000;
 
     private WebApplication? application;
 
@@ -186,15 +187,6 @@ internal sealed class BridgeHost : IAsyncDisposable
         Console.WriteLine($"HELLO {hello}");
         Console.Out.Flush();
 
-        var graph = await StarMapBuilder.BuildAsync(
-            this.RepositoryPath,
-            this.parameters.Layout.MaxNodes,
-            ct,
-            this.parameters.Layout);
-        Console.WriteLine(
-            $"STARMAP path={this.RepositoryPath} nodes={graph.Nodes.Length} edges={graph.Edges.Length}");
-        Console.Out.Flush();
-
         var sent = new ByteCounter();
         await SendAsync(socket, new SchemaMessage(ProtocolJson.Version, "schema", 1, ProtocolJson.NodeFields), sent, ct);
 
@@ -227,50 +219,32 @@ internal sealed class BridgeHost : IAsyncDisposable
             sent,
             ct);
 
-        await SendAsync(
-            socket,
-            new SnapshotMessage(
-                ProtocolJson.Version, "snapshot", graph.RepoId, graph.Nodes.Length, graph.Edges.Length),
-            sent,
-            ct);
+        var maxNodes = Math.Max(1, this.parameters.Layout.MaxNodes);
+        StarGraph? preview = null;
 
-        var sw = Stopwatch.StartNew();
-        var chunkCount = 0;
-
-        if (graph.Nodes.Length == 0)
+        if (maxNodes > PreviewNodes)
         {
-            // 空图也要发一个 last 块，客户端才能进入“完成”。
-            await SendAsync(
-                socket,
-                new ChunkMessage(
-                    ProtocolJson.Version, "chunk", graph.RepoId, 0, true,
-                    Array.Empty<StarNode>(), Array.Empty<StarEdge>()),
-                sent,
-                ct);
-            chunkCount = 1;
-        }
-        else
-        {
-            for (var start = 0; start < graph.Nodes.Length; start += ChunkSize)
-            {
-                var count = Math.Min(ChunkSize, graph.Nodes.Length - start);
-                var nodes = graph.Nodes.Skip(start).Take(count).ToArray();
-                var edges = graph.Edges
-                    .Where(e => e.A >= start && e.A < start + count)
-                    .ToArray();
-
-                await SendAsync(
-                    socket,
-                    new ChunkMessage(
-                        ProtocolJson.Version, "chunk", graph.RepoId, chunkCount,
-                        start + count >= graph.Nodes.Length, nodes, edges),
-                    sent,
-                    ct);
-                chunkCount++;
-            }
+            // 先发一个 1000 节点的预览图，避免 100k 仓库在“握手”阶段长时间空白。
+            preview = await StarMapBuilder.BuildAsync(
+                this.RepositoryPath, PreviewNodes, ct, this.parameters.Layout);
+            Console.WriteLine(
+                $"STARPREVIEW path={this.RepositoryPath} nodes={preview.Nodes.Length} edges={preview.Edges.Length}");
+            Console.Out.Flush();
+            await SendGraphAsync(socket, preview, sent, ct, false);
         }
 
-        Console.WriteLine($"CHUNKS_DONE count={chunkCount} ms={sw.ElapsedMilliseconds} bytes={sent.Value}");
+        var graph = await StarMapBuilder.BuildAsync(
+            this.RepositoryPath, maxNodes, ct, this.parameters.Layout);
+        Console.WriteLine(
+            $"STARMAP path={this.RepositoryPath} nodes={graph.Nodes.Length} edges={graph.Edges.Length}");
+        Console.Out.Flush();
+
+        if (preview is null || preview.Nodes.Length != graph.Nodes.Length)
+        {
+            await SendGraphAsync(socket, graph, sent, ct, true);
+        }
+
+        Console.WriteLine($"CHUNKS_DONE bytes={sent.Value}");
         Console.Out.Flush();
 
         try
@@ -290,6 +264,59 @@ internal sealed class BridgeHost : IAsyncDisposable
         {
             // Client disconnected; the using scope releases the socket.
         }
+    }
+
+    private static async Task SendGraphAsync(
+        WebSocket socket,
+        StarGraph graph,
+        ByteCounter sent,
+        CancellationToken ct,
+        bool isFinal)
+    {
+        await SendAsync(
+            socket,
+            new SnapshotMessage(
+                ProtocolJson.Version, "snapshot", graph.RepoId, graph.Nodes.Length, graph.Edges.Length),
+            sent,
+            ct);
+
+        var sw = Stopwatch.StartNew();
+        var chunkCount = 0;
+
+        if (graph.Nodes.Length == 0)
+        {
+            await SendAsync(
+                socket,
+                new ChunkMessage(
+                    ProtocolJson.Version, "chunk", graph.RepoId, 0, isFinal,
+                    Array.Empty<StarNode>(), Array.Empty<StarEdge>()),
+                sent,
+                ct);
+            chunkCount = 1;
+        }
+        else
+        {
+            for (var start = 0; start < graph.Nodes.Length; start += ChunkSize)
+            {
+                var count = Math.Min(ChunkSize, graph.Nodes.Length - start);
+                var nodes = graph.Nodes.Skip(start).Take(count).ToArray();
+                var edges = graph.Edges
+                    .Where(e => e.A >= start && e.A < start + count)
+                    .ToArray();
+
+                await SendAsync(
+                    socket,
+                    new ChunkMessage(
+                        ProtocolJson.Version, "chunk", graph.RepoId, chunkCount,
+                        isFinal && start + count >= graph.Nodes.Length, nodes, edges),
+                    sent,
+                    ct);
+                chunkCount++;
+            }
+        }
+
+        Console.WriteLine($"GRAPH_DONE nodes={graph.Nodes.Length} chunks={chunkCount} ms={sw.ElapsedMilliseconds}");
+        Console.Out.Flush();
     }
 
     private static async Task SendAsync<T>(WebSocket socket, T message, ByteCounter counter, CancellationToken ct)
