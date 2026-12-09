@@ -1,4 +1,4 @@
-{
+﻿{
   "presets": [
     {
       "name": "标准",
@@ -9,6 +9,12 @@
         "horizontalScale": 0.45,
         "verticalScale": 0.35,
         "maxNodes": 3000
+      },
+      "render": {
+        "cameraZ": 2.8,
+        "zoomMin": 0.15,
+        "zoomMax": 12,
+        "coordinateScale": 2.2
       }
     },
     {
@@ -20,6 +26,12 @@
         "horizontalScale": 0.5,
         "verticalScale": 0.2,
         "maxNodes": 3000
+      },
+      "render": {
+        "cameraZ": 2.4,
+        "zoomMin": 0.1,
+        "zoomMax": 10,
+        "coordinateScale": 1.8
       }
     },
     {
@@ -31,6 +43,12 @@
         "horizontalScale": 0.4,
         "verticalScale": 0.5,
         "maxNodes": 2000
+      },
+      "render": {
+        "cameraZ": 3.6,
+        "zoomMin": 0.2,
+        "zoomMax": 16,
+        "coordinateScale": 2.6
       }
     }
   ]

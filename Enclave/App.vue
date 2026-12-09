@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Starmap, type PanDirection } from './Starmap';
 import type { ServerMessage } from './protocol';
@@ -21,7 +21,7 @@ interface RenderState {
   [key: string]: unknown;
 }
 
-const presets = (presetsJson as { presets: { name: string; layout: LayoutParameters }[] }).presets;
+const presets = (presetsJson as { presets: { name: string; layout: LayoutParameters; render?: RenderState }[] }).presets;
 const fallbackLayout: LayoutParameters = {
   stepDegrees: 47,
   radiusMin: 0.08,
@@ -185,6 +185,9 @@ function applyPreset(name: string): void {
   const preset = presets.find((item) => item.name === name);
   if (preset) {
     layout.value = { ...preset.layout };
+    if (preset.render) {
+      render.value = { ...render.value, ...preset.render };
+    }
   }
 }
 
@@ -375,6 +378,9 @@ onBeforeUnmount(() => {
   <aside class="drawer" :class="{ open: drawerOpen }" aria-label="星图排布">
     <header class="drawer-head">
       <span>星图排布</span>
+      <button type="button" class="save-btn" :disabled="saving || !layoutLoaded" @click="saveLayout">
+        {{ saving ? '保存中…' : '保存' }}
+      </button>
     </header>
 
     <div class="drawer-body">
@@ -430,12 +436,6 @@ onBeforeUnmount(() => {
         <input v-model.number="render.coordinateScale" type="number" step="0.1" min="0.1" max="20" />
       </label>
     </div>
-
-    <footer class="drawer-foot">
-      <button type="button" class="save-btn" :disabled="saving || !layoutLoaded" @click="saveLayout">
-        {{ saving ? '保存中…' : '保存' }}
-      </button>
-    </footer>
   </aside>
 
   <div class="dpad" aria-label="移动星图">
@@ -623,13 +623,6 @@ onBeforeUnmount(() => {
 .field select:focus {
   outline: none;
   border-color: #2a5d8f;
-}
-
-.drawer-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding: 12px 16px;
-  border-top: 1px solid rgba(42, 93, 143, 0.6);
 }
 
 .save-btn {
