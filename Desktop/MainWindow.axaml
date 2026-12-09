@@ -378,7 +378,7 @@
       </TabItem>
 
       <TabItem Header="共时 · 外部">
-        <Grid RowDefinitions="Auto,Auto,*">
+        <Grid RowDefinitions="Auto,Auto,Auto,*">
           <Border Grid.Row="0"
                   Padding="16,8"
                   Background="#0A1020"
@@ -431,7 +431,50 @@
                        FontSize="11" />
           </Border>
 
-          <ListBox Grid.Row="2"
+          <Border Grid.Row="2"
+                  x:Name="SyncConsentBanner"
+                  IsVisible="False"
+                  Background="#1A2438"
+                  BorderBrush="#2A5D8F"
+                  BorderThickness="0,0,0,1"
+                  Padding="16,8">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+              <TextBlock x:Name="SyncConsentText"
+                         Foreground="#CFE3FF"
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         VerticalAlignment="Center" />
+              <Button Grid.Column="1"
+                      Content="使用系统凭据重试"
+                      Click="OnSyncConsentRetry"
+                      Margin="8,0,0,0"
+                      Background="#11305A"
+                      Foreground="#CFE3FF"
+                      BorderBrush="#2A5D8F"
+                      Padding="10,3"
+                      FontSize="11" />
+              <Button Grid.Column="2"
+                      Content="仅用本地数据"
+                      Click="OnSyncConsentLocalOnly"
+                      Margin="8,0,0,0"
+                      Background="Transparent"
+                      Foreground="#CFE3FF"
+                      BorderBrush="#2A5D8F"
+                      Padding="10,3"
+                      FontSize="11" />
+              <Button Grid.Column="3"
+                      Content="不再询问此主机"
+                      Click="OnSyncConsentSuppress"
+                      Margin="8,0,0,0"
+                      Background="Transparent"
+                      Foreground="#8AA4C8"
+                      BorderBrush="#1B2A44"
+                      Padding="10,3"
+                      FontSize="11" />
+            </Grid>
+          </Border>
+
+          <ListBox Grid.Row="3"
                    x:Name="SyncDiagFindings"
                    Margin="16,6"
                    Background="Transparent"
@@ -498,7 +541,23 @@
           <StackPanel Spacing="10">
             <TextBlock Text="设置" Foreground="#CFE3FF" FontSize="18" />
             <TextBlock Text="只写应用目录、联网克制、诊断缓存位置等。" Foreground="#8AA4C8" TextWrapping="Wrap" />
-            <TextBlock Text="状态：占位" Foreground="#5E7899" />
+
+            <TextBlock Text="远端凭据提示" Foreground="#CFE3FF" FontSize="14" Margin="0,8,0,0" />
+            <TextBlock Text="以下主机已被设为“不再询问”。撤销后将重新出现匿名读取失败提示。"
+                       Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
+            <TextBlock x:Name="SuppressedHostsText"
+                       Text="（无）"
+                       Foreground="#5E7899"
+                       FontSize="12"
+                       TextWrapping="Wrap" />
+            <Button Content="清除“不再询问”记录"
+                    Click="OnClearSuppressedHosts"
+                    HorizontalAlignment="Left"
+                    Background="#11305A"
+                    Foreground="#CFE3FF"
+                    BorderBrush="#2A5D8F"
+                    Padding="12,4"
+                    FontSize="12" />
           </StackPanel>
         </Border>
       </TabItem>

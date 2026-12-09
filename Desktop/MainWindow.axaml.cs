@@ -14,6 +14,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using GitOrbita.Desktop.Diagnostics;
 using GitOrbita.Desktop.History;
+using GitOrbita.Desktop.Remote;
 
 namespace GitOrbita.Desktop;
 
@@ -29,6 +30,8 @@ public partial class MainWindow : Window
     private double hScrollStartX;
     private double hScrollStartOffset;
     private readonly AppSettings settings;
+    private readonly HashSet<string> probeHostsAsked = new(StringComparer.OrdinalIgnoreCase);
+    private (string Path, string Remote, string Host)? pendingConsent;
     private bool draggingSplitter;
     private double dragStartX;
     private double dragStartWidth;
@@ -38,6 +41,7 @@ public partial class MainWindow : Window
     {
         this.InitializeComponent();
         this.settings = SettingsStore.Load();
+        this.UpdateSuppressedHostsText();
 
         var bridge = App.Bridge;
         if (bridge is null)
@@ -701,10 +705,13 @@ public partial class MainWindow : Window
     private async void OnRunSyncDiagnosticClick(object? sender, RoutedEventArgs e) =>
         await this.RunSyncDiagnosticAsync();
 
-    private async Task RunSyncDiagnosticAsync()
+    private async Task RunSyncDiagnosticAsync(
+        string? pathOverride = null,
+        string? remoteOverride = null,
+        bool allowCredential = false)
     {
-        var path = this.SyncRepoPath.Text?.Trim();
-        var remote = this.SyncRemoteBox.Text?.Trim();
+        var path = pathOverride ?? this.SyncRepoPath.Text?.Trim();
+        var remote = remoteOverride ?? this.SyncRemoteBox.Text?.Trim();
         if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
         {
             this.SyncDiagStatus.Text = "路径不存在：" + path;
@@ -724,8 +731,8 @@ public partial class MainWindow : Window
         try
         {
             var outcome = await SyncDiagnostic.RunAsync(
-                path, remote, allowCredential: false, CancellationToken.None);
-            this.ShowSyncDiagnostic(outcome.Result);
+                path, remote, allowCredential, CancellationToken.None);
+            this.ShowSyncDiagnostic(outcome.Result, path, remote, outcome.Probe, allowCredential);
         }
         catch (Exception ex)
         {
@@ -737,9 +744,15 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowSyncDiagnostic(DiagnosticResult result)
+    private void ShowSyncDiagnostic(
+        DiagnosticResult result,
+        string path,
+        string remote,
+        RemoteProbeResult probe,
+        bool usedCredential)
     {
-        var summary = $"适用性：{result.ApplicabilityText}";
+        var summary = usedCredential ? "已使用系统凭据重试 · " : string.Empty;
+        summary += $"适用性：{result.ApplicabilityText}";
         if (!string.IsNullOrEmpty(result.ApplicabilityReason))
         {
             summary += $"（{result.ApplicabilityReason}）";
@@ -752,6 +765,109 @@ public partial class MainWindow : Window
         this.SyncDiagFindings.ItemsSource = result.Findings
             .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
             .ToList();
+
+        this.SyncConsentBanner.IsVisible = false;
+
+        if (probe.Succeeded ||
+            probe.Failure is not (RemoteProbeFailure.Unauthenticated or RemoteProbeFailure.NotFoundOrPrivate))
+        {
+            return;
+        }
+
+        var host = TryGetRemoteHost(probe.RemoteUrl) ?? remote;
+        if (this.settings.SuppressedProbeHosts.Contains(host, StringComparer.OrdinalIgnoreCase))
+        {
+            this.SyncDiagStatus.Text += $"（已按设置不再询问 {host}）";
+            return;
+        }
+
+        if (!this.probeHostsAsked.Add(host))
+        {
+            this.SyncDiagStatus.Text += "（本次会话已询问过该主机）";
+            return;
+        }
+
+        this.pendingConsent = (path, remote, host);
+        this.SyncConsentText.Text = probe.Failure == RemoteProbeFailure.Unauthenticated
+            ? $"无法匿名读取 {host}。该远端需要认证，可改用系统凭据重试。"
+            : $"无法匿名读取 {host}：可能不存在，也可能是私有仓库（服务器不区分存在性）。";
+        this.SyncConsentBanner.IsVisible = true;
+    }
+
+    private async void OnSyncConsentRetry(object? sender, RoutedEventArgs e)
+    {
+        if (this.pendingConsent is not { } pending)
+        {
+            return;
+        }
+
+        this.SyncConsentBanner.IsVisible = false;
+        this.SyncDiagStatus.Text = "已按你的选择使用系统凭据重试…";
+        await this.RunSyncDiagnosticAsync(pending.Path, pending.Remote, allowCredential: true);
+    }
+
+    private void OnSyncConsentLocalOnly(object? sender, RoutedEventArgs e)
+    {
+        this.SyncConsentBanner.IsVisible = false;
+        this.SyncDiagStatus.Text = "仅使用本地数据；远端状态未确认。";
+    }
+
+    private void OnSyncConsentSuppress(object? sender, RoutedEventArgs e)
+    {
+        if (this.pendingConsent is not { } pending)
+        {
+            return;
+        }
+
+        if (!this.settings.SuppressedProbeHosts.Contains(pending.Host, StringComparer.OrdinalIgnoreCase))
+        {
+            this.settings.SuppressedProbeHosts.Add(pending.Host);
+            SettingsStore.Save(this.settings);
+        }
+
+        this.UpdateSuppressedHostsText();
+        this.SyncConsentBanner.IsVisible = false;
+        this.SyncDiagStatus.Text = $"已记住：不再询问 {pending.Host}。可在“设置”撤销。";
+        this.pendingConsent = null;
+    }
+
+    private void OnClearSuppressedHosts(object? sender, RoutedEventArgs e)
+    {
+        this.settings.SuppressedProbeHosts.Clear();
+        SettingsStore.Save(this.settings);
+        this.UpdateSuppressedHostsText();
+    }
+
+    private void UpdateSuppressedHostsText()
+    {
+        this.SuppressedHostsText.Text = this.settings.SuppressedProbeHosts.Count == 0
+            ? "（无）"
+            : string.Join("、", this.settings.SuppressedProbeHosts);
+    }
+
+    private static string? TryGetRemoteHost(string? remoteUrl)
+    {
+        if (string.IsNullOrWhiteSpace(remoteUrl))
+        {
+            return null;
+        }
+
+        if (Uri.TryCreate(remoteUrl, UriKind.Absolute, out var uri) &&
+            !string.IsNullOrEmpty(uri.Host))
+        {
+            return uri.Host.ToLowerInvariant();
+        }
+
+        var colon = remoteUrl.IndexOf(':');
+        if (colon <= 0)
+        {
+            return null;
+        }
+
+        var authority = remoteUrl[..colon];
+        var at = authority.LastIndexOf('@');
+        var host = at >= 0 ? authority[(at + 1)..] : authority;
+        return string.IsNullOrEmpty(host) ? null : host.ToLowerInvariant();
     }
 
     private async Task MaybeScreenshotAsync()

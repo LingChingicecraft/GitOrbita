@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 
@@ -9,6 +10,9 @@ public sealed class AppSettings
     public string? SwimlaneRepo { get; set; }
 
     public string? TrackRepo { get; set; }
+
+    /// <summary>远端主机：用户选择过“不再询问”。</summary>
+    public List<string> SuppressedProbeHosts { get; set; } = new();
 }
 
 /// <summary>

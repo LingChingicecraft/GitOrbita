@@ -46,6 +46,8 @@ public sealed class RemoteProbeResult
 
     public string? Message { get; init; }
 
+    public string? RemoteUrl { get; set; }
+
     public bool Succeeded => this.Failure == RemoteProbeFailure.None;
 }
 
@@ -234,6 +236,7 @@ public sealed class GitLsRemoteProbe : IRemoteProbe
                 Duration = started.Elapsed,
                 ExitCode = process.ExitCode,
                 Message = $"读取 {refs.Count} 个 ref。",
+                RemoteUrl = remoteUrl,
             };
         }
     }
@@ -362,8 +365,10 @@ public sealed class GitLsRemoteProbe : IRemoteProbe
         RemoteProbeFailure failure,
         Stopwatch started,
         int? exitCode,
-        string message) => new()
+        string message,
+        string? remoteUrl = null) => new()
     {
+        RemoteUrl = remoteUrl,
         Applicability = applicability,
         Failure = failure,
         Refs = Array.Empty<RemoteProbeRef>(),

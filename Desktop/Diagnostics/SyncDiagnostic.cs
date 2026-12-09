@@ -50,8 +50,10 @@ public static class SyncDiagnostic
                     });
             }
 
+            var remoteUrl = repository.RemoteUrls[remoteName];
             probe = await new GitLsRemoteProbe().ProbeAsync(
                 repositoryPath, remoteName, allowCredential, ct);
+            probe.RemoteUrl = remoteUrl;
 
             if (!probe.Succeeded)
             {
