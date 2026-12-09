@@ -78,34 +78,6 @@ public static class TrackBuilder
     {
         using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
 
-        // Everything reachable from HEAD: a branch whose tip is in here is already merged and
-        // its line only "returns" to the trunk (dashed), it is not a real fork.
-        var headReachable = new HashSet<ContentAddress>();
-        if (repository.Head is { } headBranch0)
-        {
-            var reachQueue = new Queue<ContentAddress>();
-            reachQueue.Enqueue(headBranch0.Head);
-            while (reachQueue.Count > 0 && headReachable.Count < 5000)
-            {
-                var reachSha = reachQueue.Dequeue();
-                if (!headReachable.Add(reachSha))
-                {
-                    continue;
-                }
-
-                var reachCommit = await repository.GetCommitAsync(reachSha);
-                if (reachCommit is null)
-                {
-                    continue;
-                }
-
-                foreach (var reachParent in reachCommit.Parents)
-                {
-                    reachQueue.Enqueue(reachParent);
-                }
-            }
-        }
-
         var headName = repository.Head?.Name;
         var locals = repository.BranchesAll.Values
             .SelectMany(b => b)
@@ -121,7 +93,7 @@ public static class TrackBuilder
         var tracks = new List<TrackInfo>(branches.Count);
         var owner = new Dictionary<ContentAddress, int>();
         var stations = new List<TrackStation>();
-        var pending = new List<(string OlderSha, int FromTrack, int ToTrack, string NewerSha, bool Merged)>();
+        var pending = new List<(string OlderSha, int FromTrack, int ToTrack, string NewerSha)>();
 
         for (var track = 0; track < branches.Count && stations.Count < MaxStations; track++)
         {
@@ -149,7 +121,7 @@ public static class TrackBuilder
                         Track = track,
                         Parents = sharedCommit.Parents.Select(p => p.ToString()).ToArray(),
                     });
-                    pending.Add((branch.Head.ToString(), sharedTrack, track, branch.Head.ToString(), true));
+                    pending.Add((branch.Head.ToString(), sharedTrack, track, branch.Head.ToString()));
                 }
 
                 continue;
@@ -163,7 +135,7 @@ public static class TrackBuilder
             {
                 if (owner.TryGetValue(sha, out var otherTrack))
                 {
-                    pending.Add((sha.ToString(), otherTrack, track, lastSha, headReachable.Contains(branch.Head)));
+                    pending.Add((sha.ToString(), otherTrack, track, lastSha));
                     break;
                 }
 
@@ -246,11 +218,51 @@ public static class TrackBuilder
         }
 
         // Forks: branch stopped at a commit owned by an earlier track.
-        foreach (var (olderSha, fromTrack, toTrack, newerSha, merged) in pending)
+        // Reachability from a track's tip, cached per track. Used to decide whether the branch
+        // is still diverging (real fork) or already merged into the line it returns to (hint).
+        var reachCache = new Dictionary<int, HashSet<ContentAddress>>();
+
+        async Task<HashSet<ContentAddress>> ReachableFromTrackAsync(int track)
         {
-            // Real fork only when the branch has its own stations AND its tip is not part of
-            // HEAD history; an already-merged branch just "ends" and returns to the trunk.
+            if (reachCache.TryGetValue(track, out var cached))
+            {
+                return cached;
+            }
+
+            var set = new HashSet<ContentAddress>();
+            var queue = new Queue<ContentAddress>();
+            queue.Enqueue(branches[track].Head);
+            while (queue.Count > 0 && set.Count < 5000)
+            {
+                var sha = queue.Dequeue();
+                if (!set.Add(sha))
+                {
+                    continue;
+                }
+
+                var commit = await repository.GetCommitAsync(sha);
+                if (commit is null)
+                {
+                    continue;
+                }
+
+                foreach (var parent in commit.Parents)
+                {
+                    queue.Enqueue(parent);
+                }
+            }
+
+            reachCache[track] = set;
+            return set;
+        }
+
+        foreach (var (olderSha, fromTrack, toTrack, newerSha) in pending)
+        {
+            // Solid = real fork: this branch still diverges from the line it came from.
+            // Dashed = hint: the branch is already merged, its line just returns to the parent.
             var hasOwnStations = stations.Any(s => s.Track == toTrack && s.Sha != olderSha);
+            var reachable = await ReachableFromTrackAsync(fromTrack);
+            var merged = reachable.Contains(branches[toTrack].Head);
             AddTurnout(olderSha, newerSha, fromTrack, toTrack, hasOwnStations && !merged);
         }
 
