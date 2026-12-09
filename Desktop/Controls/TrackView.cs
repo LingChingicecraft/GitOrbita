@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -14,6 +14,7 @@ namespace GitOrbita.Desktop.Controls;
 /// <summary>
 /// Metro-style track renderer: one vertical column per branch, time running top (newest)
 /// to bottom (oldest), turnouts where branches fork or merge.
+/// Columns can be filtered/reordered without changing the branch numbers.
 /// </summary>
 public sealed class TrackView : Control
 {
@@ -34,14 +35,21 @@ public sealed class TrackView : Control
     private static readonly IBrush StationTextBrush = new SolidColorBrush(Color.Parse("#CFE3FF"));
     private static readonly IBrush StationSubTextBrush = new SolidColorBrush(Color.Parse("#5E7899"));
     private static readonly IBrush LabelBackBrush = new SolidColorBrush(Color.Parse("#05070C"));
+    private static readonly IBrush HoverBackBrush = new SolidColorBrush(Color.Parse("#0F1B30"));
+    private static readonly IBrush CardBackBrush = new SolidColorBrush(Color.Parse("#0B1730"));
+    private static readonly IBrush CardBorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F"));
     private static readonly Typeface Mono = new(new FontFamily("Cascadia Mono, Consolas"));
+    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
     private TrackDiagram? diagram;
     private TrackStation? selected;
     private TrackStation? hovered;
     private Point hoverPoint;
     private ScrollViewer? scrollViewer;
-    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+
+    // Identity numbers stay with the branch; these arrays only control the visual order.
+    private int[] visualByModel = Array.Empty<int>();
+    private int[] modelByVisual = Array.Empty<int>();
 
     public event EventHandler<TrackStation>? StationSelected;
 
@@ -49,6 +57,46 @@ public sealed class TrackView : Control
     {
         this.diagram = newDiagram;
         this.selected = null;
+        this.hovered = null;
+
+        if (newDiagram is null)
+        {
+            this.visualByModel = Array.Empty<int>();
+            this.modelByVisual = Array.Empty<int>();
+        }
+        else
+        {
+            this.visualByModel = Enumerable.Range(0, newDiagram.Tracks.Count).ToArray();
+            this.modelByVisual = Enumerable.Range(0, newDiagram.Tracks.Count).ToArray();
+        }
+
+        this.InvalidateMeasure();
+        this.InvalidateVisual();
+    }
+
+    /// <summary>
+    /// Sets which tracks are visible and in what visual order. Values are model track indices.
+    /// </summary>
+    public void SetTrackOrder(IReadOnlyList<int> modelIndicesInVisualOrder)
+    {
+        if (this.diagram is null)
+        {
+            return;
+        }
+
+        this.visualByModel = Enumerable.Repeat(-1, this.diagram.Tracks.Count).ToArray();
+        this.modelByVisual = modelIndicesInVisualOrder.ToArray();
+        for (var visual = 0; visual < this.modelByVisual.Length; visual++)
+        {
+            var model = this.modelByVisual[visual];
+            if (model >= 0 && model < this.visualByModel.Length)
+            {
+                this.visualByModel[model] = visual;
+            }
+        }
+
+        this.selected = null;
+        this.hovered = null;
         this.InvalidateMeasure();
         this.InvalidateVisual();
     }
@@ -70,7 +118,8 @@ public sealed class TrackView : Control
             return new Size(availableSize.Width is double.PositiveInfinity ? 900 : availableSize.Width, 0);
         }
 
-        return new Size(this.diagram.Width, this.diagram.Height);
+        var width = 40 + (this.modelByVisual.Length * TrackWidth) + 40;
+        return new Size(width, this.diagram.Height);
     }
 
     public override void Render(DrawingContext context)
@@ -83,21 +132,20 @@ public sealed class TrackView : Control
         var scrollY = this.scrollViewer?.Offset.Y ?? 0;
 
         // Columns (branches) with their stations.
-        for (var i = 0; i < this.diagram.Tracks.Count; i++)
+        for (var visual = 0; visual < this.modelByVisual.Length; visual++)
         {
-            var track = this.diagram.Tracks[i];
-            var x = TrackX(i);
-            var color = TrackColors[i % TrackColors.Length];
+            var model = this.modelByVisual[visual];
+            var track = this.diagram.Tracks[model];
+            var x = TrackX(visual);
+            var color = TrackColors[model % TrackColors.Length];
 
             var stations = this.diagram.Stations
-                .Where(s => s.Track == i)
+                .Where(s => s.Track == model)
                 .OrderBy(s => s.Y)
                 .ToArray();
 
             if (stations.Length > 0)
             {
-                // Dashed guides above/below the owned stations so the column is traceable
-                // even when its commits are outside the current viewport.
                 var guidePen = new Pen(
                     new SolidColorBrush(color, 0.45), 1.2, new DashStyle([3, 4], 0));
                 var guideTop = scrollY + 34;
@@ -119,10 +167,10 @@ public sealed class TrackView : Control
                     new Point(x, stations[^1].Y + 26));
             }
 
-            // Sticky column header.
-            context.FillRectangle(LabelBackBrush, new Rect(x - 8, scrollY + 4, 230, 26));
+            // Sticky column header: identity number is the model index + 1.
+            context.FillRectangle(LabelBackBrush, new Rect(x - 8, scrollY + 4, 200, 26));
             context.DrawText(
-                this.Text($"{i + 1}. {track.Name}", 12, new SolidColorBrush(color)),
+                this.Text($"{model + 1}. {track.Name}", 12, new SolidColorBrush(color)),
                 new Point(x, scrollY + 8));
         }
 
@@ -133,14 +181,27 @@ public sealed class TrackView : Control
 
         foreach (var turnout in this.diagram.Turnouts)
         {
+            if (turnout.FromTrack >= this.visualByModel.Length ||
+                turnout.ToTrack >= this.visualByModel.Length)
+            {
+                continue;
+            }
+
+            var vOld = this.visualByModel[turnout.FromTrack];
+            var vNew = this.visualByModel[turnout.ToTrack];
+            if (vOld < 0 || vNew < 0)
+            {
+                continue;
+            }
+
             if (!bySha.TryGetValue(turnout.OlderSha, out var older) ||
                 !bySha.TryGetValue(turnout.NewerSha, out var newer))
             {
                 continue;
             }
 
-            var xOld = TrackX(turnout.FromTrack);
-            var xNew = TrackX(turnout.ToTrack);
+            var xOld = TrackX(vOld);
+            var xNew = TrackX(vNew);
             var color = TrackColors[turnout.ToTrack % TrackColors.Length];
             var pen = turnout.Solid
                 ? new Pen(new SolidColorBrush(color, 0.9), 1.8)
@@ -148,8 +209,7 @@ public sealed class TrackView : Control
 
             if (!turnout.Solid)
             {
-                // Hint: horizontal dashed link at the branch's oldest owned station, i.e. the
-                // row where this line ends and returns to the line it came from.
+                // Hint: horizontal dashed link at the branch's oldest owned station.
                 context.DrawLine(pen, new Point(xOld, newer.Y), new Point(xNew, newer.Y));
                 continue;
             }
@@ -160,7 +220,6 @@ public sealed class TrackView : Control
                 continue;
             }
 
-            // Elbow: horizontal at the older commit's row, then vertical up to the newer station.
             var geometry = new StreamGeometry();
             using (var gc = geometry.Open())
             {
@@ -174,19 +233,18 @@ public sealed class TrackView : Control
         }
 
         // Stations.
-        for (var i = 0; i < this.diagram.Tracks.Count; i++)
+        for (var visual = 0; visual < this.modelByVisual.Length; visual++)
         {
-            var x = TrackX(i);
-            var color = TrackColors[i % TrackColors.Length];
+            var model = this.modelByVisual[visual];
+            var x = TrackX(visual);
+            var color = TrackColors[model % TrackColors.Length];
 
-            foreach (var station in this.diagram.Stations.Where(s => s.Track == i))
+            foreach (var station in this.diagram.Stations.Where(s => s.Track == model))
             {
                 var isSelected = ReferenceEquals(station, this.selected);
                 if (ReferenceEquals(station, this.hovered))
                 {
-                    context.FillRectangle(
-                        new SolidColorBrush(Color.Parse("#0F1B30")),
-                        new Rect(x - 12, station.Y - 26, 232, 52));
+                    context.FillRectangle(HoverBackBrush, new Rect(x - 12, station.Y - 26, 232, 52));
                 }
 
                 context.DrawEllipse(
@@ -212,12 +270,11 @@ public sealed class TrackView : Control
         // Hover card with the commit summary.
         if (this.hovered is { } hover)
         {
-            var cardX = Math.Min(this.hoverPoint.X + 18, Math.Max(0, this.diagram.Width - 360));
-            var cardY = Math.Min(this.hoverPoint.Y + 14, Math.Max(0, this.diagram.Height - 108));
+            var cardX = Math.Min(this.hoverPoint.X + 18, Math.Max(0, this.Bounds.Width - 360));
+            var cardY = Math.Min(this.hoverPoint.Y + 14, Math.Max(0, this.Bounds.Height - 108));
             var cardRect = new Rect(cardX, cardY, 340, 96);
-            context.FillRectangle(new SolidColorBrush(Color.Parse("#0B1730")), cardRect);
-            context.DrawRectangle(
-                new Pen(new SolidColorBrush(Color.Parse("#2A5D8F")), 1), cardRect);
+            context.FillRectangle(CardBackBrush, cardRect);
+            context.DrawRectangle(new Pen(CardBorderBrush, 1), cardRect);
 
             context.DrawText(
                 this.Text(hover.ShortSha, 12.5, StationTextBrush),
@@ -239,7 +296,7 @@ public sealed class TrackView : Control
         }
     }
 
-    private static double TrackX(int track) => 30 + (track * TrackWidth);
+    private static double TrackX(int visual) => 30 + (visual * TrackWidth);
 
     private FormattedText Text(string value, double size, IBrush brush) =>
         new(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, size, brush);
@@ -282,10 +339,17 @@ public sealed class TrackView : Control
 
         foreach (var station in this.diagram.Stations)
         {
-            var x = TrackX(station.Track);
+            var visual = station.Track < this.visualByModel.Length
+                ? this.visualByModel[station.Track]
+                : -1;
+            if (visual < 0)
+            {
+                continue;
+            }
 
-            // Whole label row is clickable, but leave gaps between stations (58px apart)
-            // and between tracks (240px apart) so empty space is not hoverable.
+            var x = TrackX(visual);
+
+            // Whole label row is clickable, with gaps between stations and tracks.
             var left = x - 12;
             var right = x + 220;
             var top = station.Y - 26;

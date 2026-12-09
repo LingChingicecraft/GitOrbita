@@ -126,7 +126,7 @@
       </TabItem>
 
       <TabItem Header="轨道图">
-        <Grid RowDefinitions="Auto,Auto,*">
+        <Grid RowDefinitions="Auto,Auto,Auto,*">
           <Border Grid.Row="0"
                   Padding="16,8"
                   Background="#0A1020"
@@ -154,6 +154,45 @@
           </Border>
 
           <Border Grid.Row="1" Padding="16,4" Background="#05070C">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ToggleButton x:Name="FilterLocal"
+                            Content="只看本地"
+                            Click="OnTrackFilterChanged"
+                            Padding="10,2"
+                            FontSize="11" />
+              <ToggleButton x:Name="FilterRemote"
+                            Content="只看远端"
+                            Click="OnTrackFilterChanged"
+                            Padding="10,2"
+                            FontSize="11" />
+              <ToggleButton x:Name="FilterMerged"
+                            Content="隐藏已合并"
+                            Click="OnTrackFilterChanged"
+                            Padding="10,2"
+                            FontSize="11" />
+              <TextBox x:Name="TrackFilterBox"
+                       Width="220"
+                       PlaceholderText="输入名字以过滤"
+                       TextChanged="OnTrackFilterTextChanged"
+                       FontSize="11"
+                       Background="#0A1020"
+                       Foreground="#CFE3FF"
+                       BorderBrush="#1B2A44" />
+              <TextBlock Text="排序" Foreground="#5E7899" FontSize="11" VerticalAlignment="Center" />
+              <ToggleButton x:Name="SortByName"
+                            Content="名称"
+                            Click="OnTrackSortChanged"
+                            Padding="10,2"
+                            FontSize="11" />
+              <ToggleButton x:Name="SortByTime"
+                            Content="最近提交时间"
+                            Click="OnTrackSortChanged"
+                            Padding="10,2"
+                            FontSize="11" />
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Row="2" Padding="16,4" Background="#05070C">
             <Grid ColumnDefinitions="Auto,*">
               <TextBlock x:Name="TrackStatus"
                          Text="未加载"
@@ -168,7 +207,7 @@
             </Grid>
           </Border>
 
-          <Grid Grid.Row="2" x:Name="TrackContent" ColumnDefinitions="*,Auto,0">
+          <Grid Grid.Row="3" x:Name="TrackContent" ColumnDefinitions="*,Auto,0">
             <ScrollViewer Grid.Column="0"
                           x:Name="TrackScroll"
                           HorizontalScrollBarVisibility="Auto"

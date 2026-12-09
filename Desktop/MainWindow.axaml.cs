@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     private bool trackLoaded;
     private bool screenshotScheduled;
     private GraphRow? selectedRow;
+    private TrackDiagram? trackDiagram;
+    private string trackSort = "name";
     private bool draggingSplitter;
     private double dragStartX;
     private double dragStartWidth;
@@ -264,8 +266,14 @@ public partial class MainWindow : Window
         {
             this.TrackStatus.Text = "加载中…";
             var diagram = await TrackBuilder.BuildAsync(path, CancellationToken.None);
+            this.trackDiagram = diagram;
             this.TrackCanvas.SetDiagram(diagram);
-            this.TrackStatus.Text = $"{diagram.Tracks.Count} 条轨道 · {diagram.Stations.Count} 个站点 · 横向滚动查看";
+            if (this.SortByName.IsChecked != true && this.SortByTime.IsChecked != true)
+            {
+                this.SortByName.IsChecked = true;
+            }
+
+            this.ApplyTrackView();
 
             this.trackLoaded = true;
         }
@@ -332,6 +340,56 @@ public partial class MainWindow : Window
         {
             this.SwimlaneDetail.ShowRow(row, this.RepoPathBox.Text?.Trim() ?? string.Empty);
         }
+    }
+
+    private void OnTrackFilterChanged(object? sender, RoutedEventArgs e) => this.ApplyTrackView();
+
+    private void OnTrackFilterTextChanged(object? sender, TextChangedEventArgs e) => this.ApplyTrackView();
+
+    private void OnTrackSortChanged(object? sender, RoutedEventArgs e)
+    {
+        this.trackSort = ReferenceEquals(sender, this.SortByTime) ? "time" : "name";
+        this.SortByName.IsChecked = this.trackSort == "name";
+        this.SortByTime.IsChecked = this.trackSort == "time";
+        this.ApplyTrackView();
+    }
+
+    private void ApplyTrackView()
+    {
+        if (this.trackDiagram is null)
+        {
+            return;
+        }
+
+        IEnumerable<TrackInfo> query = this.trackDiagram.Tracks;
+
+        var showLocal = this.FilterLocal.IsChecked == true;
+        var showRemote = this.FilterRemote.IsChecked == true;
+        if (showLocal != showRemote)
+        {
+            query = query.Where(t => showLocal ? !t.IsRemote : t.IsRemote);
+        }
+
+        if (this.FilterMerged.IsChecked == true)
+        {
+            query = query.Where(t => !t.IsMerged);
+        }
+
+        var search = this.TrackFilterBox.Text?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(t => t.Name.Contains(search, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var ordered = this.trackSort == "time"
+            ? query.OrderByDescending(t => t.TipTime ?? DateTimeOffset.MinValue)
+                .ThenBy(t => t.Name, StringComparer.Ordinal)
+            : query.OrderBy(t => t.Name, StringComparer.Ordinal);
+
+        var order = ordered.Select(t => t.Index).ToList();
+        this.TrackCanvas.SetTrackOrder(order);
+        this.TrackStatus.Text =
+            $"{order.Count} / {this.trackDiagram.Tracks.Count} 条轨道 · {this.trackDiagram.Stations.Count} 个站点 · 横向滚动查看";
     }
 
     private async Task MaybeScreenshotAsync()

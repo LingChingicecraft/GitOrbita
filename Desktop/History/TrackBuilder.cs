@@ -47,6 +47,12 @@ public sealed class TrackInfo
     public required string Name { get; init; }
 
     public required int Index { get; init; }
+
+    public required bool IsRemote { get; init; }
+
+    public required bool IsMerged { get; init; }
+
+    public DateTimeOffset? TipTime { get; init; }
 }
 
 public sealed class TrackDiagram
@@ -79,6 +85,35 @@ public static class TrackBuilder
         using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
 
         var headName = repository.Head?.Name;
+
+        // Reachable from HEAD: used for the "hide merged" filter.
+        var headReachable = new HashSet<ContentAddress>();
+        if (repository.Head is { } headTip)
+        {
+            var headQueue = new Queue<ContentAddress>();
+            headQueue.Enqueue(headTip.Head);
+            while (headQueue.Count > 0 && headReachable.Count < 5000)
+            {
+                var reachSha = headQueue.Dequeue();
+                if (!headReachable.Add(reachSha))
+                {
+                    continue;
+                }
+
+                var reachCommit = await repository.GetCommitAsync(reachSha);
+                if (reachCommit is null)
+                {
+                    continue;
+                }
+
+                foreach (var reachParent in reachCommit.Parents)
+                {
+                    headQueue.Enqueue(reachParent);
+                }
+            }
+        }
+
+        var headCommitSha = repository.Head?.Head;
         var locals = repository.BranchesAll.Values
             .SelectMany(b => b)
             .Where(b => !b.IsRemote)
@@ -98,10 +133,16 @@ public static class TrackBuilder
         for (var track = 0; track < branches.Count && stations.Count < MaxStations; track++)
         {
             var branch = branches[track];
+            var tipCommit = await repository.GetCommitAsync(branch.Head);
             tracks.Add(new TrackInfo
             {
                 Name = branch.Name,
                 Index = track,
+                IsRemote = branch.IsRemote,
+                IsMerged = headCommitSha is { } headSha &&
+                           !branch.Head.Equals(headSha) &&
+                           headReachable.Contains(branch.Head),
+                TipTime = tipCommit?.Committer.Date,
             });
 
             // A branch whose tip is already part of an earlier track still gets its own
