@@ -173,23 +173,51 @@ public sealed class SwimlaneView : Control
                 11,
                 MutedBrush);
 
-            // Author/time is always right-aligned; the subject takes whatever space is left.
-            var metaX = Math.Max(lanesWidth + 8, this.Bounds.Width - meta.Width - 16);
-            var subjectMax = metaX - subjectX - 20;
-            if (subjectMax >= 24)
+            // Priority: subject first, then author/time, then only the hash when very narrow.
+            // The author column is dropped before the subject is squeezed into it.
+            var charWidth12 = CharWidth(12);
+            var metaX = this.Bounds.Width - meta.Width - 16;
+            var fullSubjectWidth = row.Subject.Length * charWidth12;
+            var showMeta = subjectX + fullSubjectWidth + 12 <= metaX;
+
+            var subjectMax = showMeta
+                ? metaX - subjectX - 12
+                : this.Bounds.Width - subjectX - 12;
+
+            var maxChars = (int)(subjectMax / charWidth12);
+            if (maxChars >= 4)
             {
-                var maxChars = Math.Max(4, (int)(subjectMax / (12 * 0.62)));
                 var subject = row.Subject.Length > maxChars ? row.Subject[..maxChars] + "…" : row.Subject;
                 var subjectText = this.Text(subject, 12, SubjectBrush);
                 context.DrawText(subjectText, new Point(subjectX, top + 3));
             }
 
-            context.DrawText(meta, new Point(metaX, top + 4));
+            if (showMeta)
+            {
+                context.DrawText(meta, new Point(metaX, top + 4));
+            }
         }
     }
 
     private FormattedText Text(string value, double size, IBrush brush) =>
         new(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, size, brush);
+
+    private static double CharWidth(double size)
+    {
+        var key = (int)(size * 10);
+        if (CharWidths.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        var sample = new FormattedText(
+            "0123456789", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, size, SubjectBrush);
+        var width = sample.Width / 10.0;
+        CharWidths[key] = width;
+        return width;
+    }
+
+    private static readonly Dictionary<int, double> CharWidths = new();
 
     private IPen Pen(int lane) => LanePens[Math.Abs(lane) % LanePens.Length];
 
