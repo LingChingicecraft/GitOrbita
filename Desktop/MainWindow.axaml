@@ -318,7 +318,7 @@
                    Background="Transparent"
                    BorderThickness="0"
                    FontFamily="Cascadia Mono, Consolas"
-                   FontSize="11" />
+                   FontSize="11" SelectionChanged="OnDiagnosticFindingSelected" />
         </Grid>
       </TabItem>
 
@@ -373,7 +373,7 @@
                    Background="Transparent"
                    BorderThickness="0"
                    FontFamily="Cascadia Mono, Consolas"
-                   FontSize="11" />
+                   FontSize="11" SelectionChanged="OnDiagnosticFindingSelected" />
         </Grid>
       </TabItem>
 
@@ -480,7 +480,7 @@
                    Background="Transparent"
                    BorderThickness="0"
                    FontFamily="Cascadia Mono, Consolas"
-                   FontSize="11" />
+                   FontSize="11" SelectionChanged="OnDiagnosticFindingSelected" />
         </Grid>
       </TabItem>
 
@@ -544,7 +544,7 @@
                    Background="Transparent"
                    BorderThickness="0"
                    FontFamily="Cascadia Mono, Consolas"
-                   FontSize="11" />
+                   FontSize="11" SelectionChanged="OnDiagnosticFindingSelected" />
         </Grid>
       </TabItem>
 

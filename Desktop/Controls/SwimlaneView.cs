@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using GitOrbita.Desktop.History;
 
 namespace GitOrbita.Desktop.Controls;
@@ -58,6 +59,31 @@ public sealed class SwimlaneView : Control
     {
         this.selectedIndex = index;
         this.InvalidateVisual();
+    }
+
+    public void ScrollToIndex(int index)
+    {
+        if (index < 0 || index >= this.rows.Count)
+        {
+            return;
+        }
+
+        var scrollViewer = this.FindAncestorOfType<ScrollViewer>();
+        if (scrollViewer is null)
+        {
+            return;
+        }
+
+        var top = index * this.RowHeight;
+        var viewport = scrollViewer.Viewport.Height;
+        if (top >= scrollViewer.Offset.Y &&
+            top + this.RowHeight <= scrollViewer.Offset.Y + viewport)
+        {
+            return;
+        }
+
+        var target = Math.Max(0, top - (viewport / 2) + (this.RowHeight / 2));
+        scrollViewer.Offset = new Vector(scrollViewer.Offset.X, target);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)

@@ -32,6 +32,8 @@ public partial class MainWindow : Window
     private readonly AppSettings settings;
     private readonly HashSet<string> probeHostsAsked = new(StringComparer.OrdinalIgnoreCase);
     private (string Path, string Remote, string Host)? pendingConsent;
+    private IReadOnlyList<GraphRow> swimlaneRows = Array.Empty<GraphRow>();
+    private string? swimlaneRepoPath;
     private bool draggingSplitter;
     private double dragStartX;
     private double dragStartWidth;
@@ -191,6 +193,8 @@ public partial class MainWindow : Window
             this.SwimlaneStatus.Text = "加载中…";
             var graph = await CommitGraphBuilder.BuildAsync(path);
             this.Swimlane.SetRows(graph.Rows, graph.MaxLanes);
+            this.swimlaneRows = graph.Rows;
+            this.swimlaneRepoPath = path;
             this.SwimlaneStatus.Text =
                 $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道";
             this.settings.SwimlaneRepo = path;
@@ -608,7 +612,7 @@ public partial class MainWindow : Window
         this.TimeDiagStatus.Text = summary;
 
         this.TimeDiagFindings.ItemsSource = result.Findings
-            .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
+            .Select(f => new FindingItem(f))
             .ToList();
     }
 
@@ -684,7 +688,7 @@ public partial class MainWindow : Window
         this.WorktreeDiagStatus.Text = summary;
 
         this.WorktreeDiagFindings.ItemsSource = result.Findings
-            .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
+            .Select(f => new FindingItem(f))
             .ToList();
     }
 
@@ -769,7 +773,7 @@ public partial class MainWindow : Window
         this.SyncDiagStatus.Text = summary;
 
         this.SyncDiagFindings.ItemsSource = result.Findings
-            .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
+            .Select(f => new FindingItem(f))
             .ToList();
 
         this.SyncConsentBanner.IsVisible = false;
@@ -948,8 +952,121 @@ public partial class MainWindow : Window
         this.EvoDiagStatus.Text = summary;
 
         this.EvoDiagFindings.ItemsSource = result.Findings
-            .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
+            .Select(f => new FindingItem(f))
             .ToList();
+    }
+
+    private sealed class FindingItem
+    {
+        public FindingItem(DiagnosticFinding finding)
+        {
+            this.Finding = finding;
+        }
+
+        public DiagnosticFinding Finding { get; }
+
+        public override string ToString() =>
+            $"{(this.Finding.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} " +
+            $"{this.Finding.Title} · {this.Finding.Detail}";
+    }
+
+    private async void OnDiagnosticFindingSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        if (sender is not ListBox list || list.SelectedItem is not FindingItem item)
+        {
+            return;
+        }
+
+        var finding = item.Finding;
+        if (string.IsNullOrEmpty(finding.CommitSha))
+        {
+            if (!string.IsNullOrEmpty(finding.Path))
+            {
+                this.SetDiagnosticStatus(list, "路径：" + finding.Path);
+            }
+
+            return;
+        }
+
+        var repositoryPath = list == this.TimeDiagFindings ? this.TimeRepoPath.Text?.Trim()
+            : list == this.WorktreeDiagFindings ? this.WorkRepoPath.Text?.Trim()
+            : list == this.SyncDiagFindings ? this.SyncRepoPath.Text?.Trim()
+            : this.EvoRepoPath.Text?.Trim();
+
+        if (!string.IsNullOrEmpty(repositoryPath))
+        {
+            await this.NavigateToCommitAsync(repositoryPath, finding.CommitSha);
+        }
+    }
+
+    private void SetDiagnosticStatus(ListBox source, string text)
+    {
+        if (source == this.TimeDiagFindings)
+        {
+            this.TimeDiagStatus.Text = text;
+        }
+        else if (source == this.WorktreeDiagFindings)
+        {
+            this.WorktreeDiagStatus.Text = text;
+        }
+        else if (source == this.SyncDiagFindings)
+        {
+            this.SyncDiagStatus.Text = text;
+        }
+        else
+        {
+            this.EvoDiagStatus.Text = text;
+        }
+    }
+
+    private async Task NavigateToCommitAsync(string repositoryPath, string sha)
+    {
+        this.MainTabs.SelectedIndex = 0;
+
+        if (!string.Equals(this.swimlaneRepoPath, repositoryPath, StringComparison.OrdinalIgnoreCase))
+        {
+            this.RepoPathBox.Text = repositoryPath;
+            await this.LoadRepositoryAsync(repositoryPath);
+        }
+
+        var index = -1;
+        for (var i = 0; i < this.swimlaneRows.Count; i++)
+        {
+            if (string.Equals(this.swimlaneRows[i].Sha, sha, StringComparison.OrdinalIgnoreCase))
+            {
+                index = i;
+                break;
+            }
+        }
+
+        this.EnsureSwimlaneDetail();
+
+        if (index >= 0)
+        {
+            this.Swimlane.SelectIndex(index);
+            this.ShowDetail(this.swimlaneRows[index]);
+            Avalonia.Threading.Dispatcher.UIThread.Post(
+                () => this.Swimlane.ScrollToIndex(index),
+                Avalonia.Threading.DispatcherPriority.Background);
+            return;
+        }
+
+        await this.SwimlaneDetail.ShowRowAsync(repositoryPath, sha);
+        this.SwimlaneStatus.Text =
+            $"提交 {sha[..Math.Min(7, sha.Length)]} 不在当前 {this.swimlaneRows.Count} 条范围内，已直接打开详情。";
+    }
+
+    private void EnsureSwimlaneDetail()
+    {
+        var column = this.ContentGrid.ColumnDefinitions[2];
+        if (column.Width.Value >= 1)
+        {
+            return;
+        }
+
+        this.SwimlaneDetail.IsVisible = true;
+        column.Width = new GridLength(this.detailWidth <= 0 ? 420 : this.detailWidth);
+        this.Splitter.IsVisible = true;
     }
 
     private async Task MaybeScreenshotAsync()
