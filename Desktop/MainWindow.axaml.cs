@@ -60,6 +60,7 @@ public partial class MainWindow : Window
         this.TrackCanvas.StationSelected += (_, station) => this.TrackSelection.Text =
             $"{station.ShortSha} · {station.Subject} · {station.Author} · {station.Time.ToLocalTime():yyyy-MM-dd HH:mm}";
         this.Opened += (_, _) => this.ClampDiffLayer();
+        this.DetailContent.SizeChanged += (_, _) => this.ClampDiffLayer();
         this.DetailBody.Text = "选择左侧一条提交查看详情。";
 
         var detected = App.InitialRepository ?? FindRepositoryRoot(AppContext.BaseDirectory);

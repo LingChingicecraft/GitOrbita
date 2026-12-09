@@ -50,7 +50,7 @@
         </Style>
       </TabControl.Styles>
 
-      <TabItem Header="泳道图">
+      <TabItem Header="流式图">
         <Grid RowDefinitions="Auto,Auto,*">
           <Border Grid.Row="0"
                   Padding="16,8"
@@ -142,11 +142,18 @@
                   <ListBox Grid.Row="1"
                            x:Name="DiffFiles"
                            Margin="0,8,0,0"
+                           Height="168"
                            Background="Transparent"
                            BorderThickness="0"
                            FontFamily="Cascadia Mono, Consolas"
                            FontSize="11"
-                           SelectionChanged="OnDiffFileSelected" />
+                           SelectionChanged="OnDiffFileSelected">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding}" Height="28" VerticalAlignment="Center" />
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
                 </Grid>
 
                 <Grid x:Name="DiffLayer"
