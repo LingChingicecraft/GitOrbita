@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Starmap, type PanDirection } from './Starmap';
 import type { ServerMessage } from './protocol';
@@ -11,13 +11,16 @@ const chunks = ref(0);
 const lastChunkMs = ref(0);
 const elapsedMs = ref(0);
 const fps = ref(0);
-const activePan = ref<PanDirection | null>(null);
+const activeDirs = ref<PanDirection[]>([]);
 
 let map: Starmap | undefined;
 let socket: WebSocket | undefined;
 let timer: number | undefined;
 let startedAt = 0;
 let finished = false;
+
+const heldKeys = new Set<PanDirection>();
+let pointerDir: PanDirection | null = null;
 
 function tokenFromPath(): string {
   return location.pathname.split('/').filter(Boolean)[0] ?? '';
@@ -43,19 +46,56 @@ function directionFromKey(key: string): PanDirection | null {
   }
 }
 
-function startPan(direction: PanDirection): void {
-  activePan.value = direction;
-  map?.nudgePan(direction);
-  map?.setPanDirection(direction);
+function vectorFor(dirs: readonly PanDirection[]): { x: number; y: number } {
+  let x = 0;
+  let y = 0;
+  if (dirs.includes('up')) {
+    y += 1;
+  }
+  if (dirs.includes('down')) {
+    y -= 1;
+  }
+  if (dirs.includes('left')) {
+    x -= 1;
+  }
+  if (dirs.includes('right')) {
+    x += 1;
+  }
+  return { x, y };
 }
 
-function stopPan(direction?: PanDirection): void {
-  if (direction && activePan.value !== direction) {
+function syncPan(): void {
+  const dirs = new Set<PanDirection>(heldKeys);
+  if (pointerDir) {
+    dirs.add(pointerDir);
+  }
+
+  activeDirs.value = [...dirs];
+  const vector = vectorFor(activeDirs.value);
+  map?.setPanVector(vector.x, vector.y);
+}
+
+function startPointerPan(direction: PanDirection): void {
+  pointerDir = direction;
+  syncPan();
+  const vector = vectorFor(activeDirs.value);
+  map?.nudgeVector(vector.x, vector.y);
+}
+
+function stopPointerPan(direction?: PanDirection): void {
+  if (direction && pointerDir !== direction) {
     return;
   }
 
-  activePan.value = null;
-  map?.setPanDirection(null);
+  pointerDir = null;
+  syncPan();
+}
+
+function centerMap(): void {
+  heldKeys.clear();
+  pointerDir = null;
+  syncPan();
+  map?.resetPan();
 }
 
 function onKeyDown(event: KeyboardEvent): void {
@@ -65,33 +105,35 @@ function onKeyDown(event: KeyboardEvent): void {
   }
 
   event.preventDefault();
-  if (activePan.value === direction) {
+  if (heldKeys.has(direction)) {
     return;
   }
 
-  startPan(direction);
+  heldKeys.add(direction);
+  syncPan();
 }
 
 function onKeyUp(event: KeyboardEvent): void {
   const direction = directionFromKey(event.key);
-  if (direction) {
-    stopPan(direction);
+  if (!direction) {
+    return;
   }
+
+  heldKeys.delete(direction);
+  syncPan();
 }
 
 function onWindowPointerUp(): void {
-  if (activePan.value) {
-    stopPan();
+  if (pointerDir) {
+    pointerDir = null;
+    syncPan();
   }
 }
 
 function onWindowBlur(): void {
-  stopPan();
-}
-
-function centerMap(): void {
-  stopPan();
-  map?.resetPan();
+  heldKeys.clear();
+  pointerDir = null;
+  syncPan();
 }
 
 onMounted(() => {
@@ -181,7 +223,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keyup', onKeyUp);
   window.removeEventListener('pointerup', onWindowPointerUp);
   window.removeEventListener('blur', onWindowBlur);
-  map?.setPanDirection(null);
+  map?.setPanVector(0, 0);
   socket?.close();
 });
 </script>
@@ -205,11 +247,11 @@ onBeforeUnmount(() => {
     <button
       type="button"
       class="dpad-btn up"
-      :class="{ active: activePan === 'up' }"
-      @pointerdown.prevent="startPan('up')"
-      @pointerup="stopPan('up')"
-      @pointerleave="stopPan('up')"
-      @pointercancel="stopPan('up')"
+      :class="{ active: activeDirs.includes('up') }"
+      @pointerdown.prevent="startPointerPan('up')"
+      @pointerup="stopPointerPan('up')"
+      @pointerleave="stopPointerPan('up')"
+      @pointercancel="stopPointerPan('up')"
     >↑</button>
     <button
       type="button"
@@ -220,29 +262,29 @@ onBeforeUnmount(() => {
     <button
       type="button"
       class="dpad-btn left"
-      :class="{ active: activePan === 'left' }"
-      @pointerdown.prevent="startPan('left')"
-      @pointerup="stopPan('left')"
-      @pointerleave="stopPan('left')"
-      @pointercancel="stopPan('left')"
+      :class="{ active: activeDirs.includes('left') }"
+      @pointerdown.prevent="startPointerPan('left')"
+      @pointerup="stopPointerPan('left')"
+      @pointerleave="stopPointerPan('left')"
+      @pointercancel="stopPointerPan('left')"
     >←</button>
     <button
       type="button"
       class="dpad-btn right"
-      :class="{ active: activePan === 'right' }"
-      @pointerdown.prevent="startPan('right')"
-      @pointerup="stopPan('right')"
-      @pointerleave="stopPan('right')"
-      @pointercancel="stopPan('right')"
+      :class="{ active: activeDirs.includes('right') }"
+      @pointerdown.prevent="startPointerPan('right')"
+      @pointerup="stopPointerPan('right')"
+      @pointerleave="stopPointerPan('right')"
+      @pointercancel="stopPointerPan('right')"
     >→</button>
     <button
       type="button"
       class="dpad-btn down"
-      :class="{ active: activePan === 'down' }"
-      @pointerdown.prevent="startPan('down')"
-      @pointerup="stopPan('down')"
-      @pointerleave="stopPan('down')"
-      @pointercancel="stopPan('down')"
+      :class="{ active: activeDirs.includes('down') }"
+      @pointerdown.prevent="startPointerPan('down')"
+      @pointerup="stopPointerPan('down')"
+      @pointerleave="stopPointerPan('down')"
+      @pointercancel="stopPointerPan('down')"
     >↓</button>
   </div>
 </template>
@@ -337,14 +379,14 @@ onBeforeUnmount(() => {
   grid-area: 1 / 2;
 }
 
+.dpad-btn.left {
+  grid-area: 2 / 1;
+}
+
 .dpad-btn.center {
   grid-area: 2 / 2;
   font-size: 15px;
   color: #8fd0ff;
-}
-
-.dpad-btn.left {
-  grid-area: 2 / 1;
 }
 
 .dpad-btn.right {

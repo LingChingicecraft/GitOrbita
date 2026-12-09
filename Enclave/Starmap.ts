@@ -1,4 +1,4 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 import type { ParamsMessage, StarEdge, StarNode } from './protocol';
 
 export type PanDirection = 'up' | 'down' | 'left' | 'right';
@@ -56,7 +56,8 @@ export class Starmap {
   private rotateSensitivityValue = 0.005;
   private coordinateScaleValue = 2.2;
 
-  private panDirectionValue: PanDirection | null = null;
+  private panXValue = 0;
+  private panYValue = 0;
   private lastFrameAt = performance.now();
   private frames = 0;
   private lastFpsAt = performance.now();
@@ -289,35 +290,33 @@ export class Starmap {
     this.updateLines();
   }
 
-  public setPanDirection(direction: PanDirection | null): void {
-    this.panDirectionValue = direction;
+  public setPanVector(x: number, y: number): void {
+    const length = Math.hypot(x, y);
+    if (length > 1) {
+      x /= length;
+      y /= length;
+    }
+
+    this.panXValue = x;
+    this.panYValue = y;
   }
 
-  public nudgePan(direction: PanDirection): void {
-    this.pan(direction, 0.04);
+  public nudgeVector(x: number, y: number): void {
+    const length = Math.hypot(x, y);
+    if (length < 0.0001) {
+      return;
+    }
+
+    const scale = 0.04 / Math.max(1, length);
+    this.group.position.x += x * scale;
+    this.group.position.y += y * scale;
   }
 
   public resetPan(): void {
-    this.panDirectionValue = null;
+    this.panXValue = 0;
+    this.panYValue = 0;
     this.group.position.x = 0;
     this.group.position.y = 0;
-  }
-
-  private pan(direction: PanDirection, amount: number): void {
-    switch (direction) {
-      case 'up':
-        this.group.position.y += amount;
-        break;
-      case 'down':
-        this.group.position.y -= amount;
-        break;
-      case 'left':
-        this.group.position.x -= amount;
-        break;
-      case 'right':
-        this.group.position.x += amount;
-        break;
-    }
   }
 
   public applyParams(params: ParamsMessage): void {
@@ -475,8 +474,9 @@ export class Starmap {
 
     const delta = Math.min(0.05, (time - this.lastFrameAt) / 1000);
     this.lastFrameAt = time;
-    if (this.panDirectionValue) {
-      this.pan(this.panDirectionValue, delta * 1.2);
+    if (this.panXValue !== 0 || this.panYValue !== 0) {
+      this.group.position.x += this.panXValue * delta * 1.2;
+      this.group.position.y += this.panYValue * delta * 1.2;
     }
 
     this.frames++;
