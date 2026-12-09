@@ -195,3 +195,15 @@ type ClassificationTests() =
 
         Assert.That(World.guaranteed world, Does.Contain("staged"))
         Assert.That(World.holdings world, Does.Contain("staged"))
+    [<Test>]
+    member _.``snapshot contents enter the guarantee set``() =
+        let world =
+            { Objects = set [ "c0" ]
+              Refs = Map.ofList [ "HEAD", "c0" ]
+              Commits = Map.ofList [ "c0", [] ]
+              Worktree = Set.empty
+              Index = Set.empty
+              Stash = Set.empty
+              Contents = set [ "blob" ] }
+
+        Assert.That(World.guaranteed world, Does.Contain("blob"))
