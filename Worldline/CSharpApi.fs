@@ -11,6 +11,7 @@ type WorldData() =
     member val Parents: IDictionary<string, string[]> = Dictionary<string, string[]>() with get, set
     member val Worktree: string[] = [||] with get, set
     member val Index: string[] = [||] with get, set
+    member val Stash: string[] = [||] with get, set
 
 /// <summary>Result exposed to C#.</summary>
 type ClassificationResult(verdict: string, guaranteesMonotonic: bool, holdingsMonotonic: bool) =
@@ -31,7 +32,8 @@ type CSharpApi =
             |> Seq.map (fun pair -> pair.Key, pair.Value |> Array.toList)
             |> Map.ofSeq
           Worktree = data.Worktree |> Set.ofArray
-          Index = data.Index |> Set.ofArray }
+          Index = data.Index |> Set.ofArray
+          Stash = data.Stash |> Set.ofArray }
 
     static member Classify(before: WorldData, after: WorldData) : ClassificationResult =
         let beforeWorld = CSharpApi.ToWorld(before)

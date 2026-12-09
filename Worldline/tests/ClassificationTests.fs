@@ -34,7 +34,8 @@ module private Generators =
                   Refs = refs
                   Commits = commits
                   Worktree = worktree
-                  Index = index }
+                  Index = index
+                  Stash = Set.empty }
         }
 
 type WorldArbitrary =
@@ -56,7 +57,7 @@ type ClassificationTests() =
             { Objects = set [ "c0"; "c1"; "c2" ]
               Refs = Map.ofList [ "HEAD", "c2" ]
               Commits = Map.ofList [ "c2", [ "c1" ]; "c1", [ "c0" ]; "c0", [] ]
-              Worktree = Set.empty; Index = Set.empty }
+              Worktree = Set.empty; Index = Set.empty; Stash = Set.empty }
 
         Assert.That(World.reachable world, Is.EquivalentTo(set [ "c0"; "c1"; "c2" ]))
 
@@ -107,7 +108,7 @@ type ClassificationTests() =
             { Objects = set [ "c0"; "c1" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
-              Worktree = Set.empty; Index = Set.empty }
+              Worktree = Set.empty; Index = Set.empty; Stash = Set.empty }
 
         let after = { before with Refs = before.Refs.Add("feature", "c1") }
 
@@ -119,7 +120,7 @@ type ClassificationTests() =
             { Objects = set [ "c0"; "c1" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
-              Worktree = Set.empty; Index = Set.empty }
+              Worktree = Set.empty; Index = Set.empty; Stash = Set.empty }
 
         let after = { before with Refs = Map.empty }
 
@@ -131,7 +132,7 @@ type ClassificationTests() =
             { Objects = set [ "c0"; "c1"; "dangling" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
-              Worktree = Set.empty; Index = Set.empty }
+              Worktree = Set.empty; Index = Set.empty; Stash = Set.empty }
 
         let after = { before with Objects = set [ "c0"; "c1" ] }
 
@@ -145,9 +146,9 @@ type ClassificationTests() =
             { Objects = set [ "c0" ]
               Refs = Map.ofList [ "HEAD", "c0" ]
               Commits = Map.ofList [ "c0", [] ]
-              Worktree = set [ "dirty" ]; Index = Set.empty }
+              Worktree = set [ "dirty" ]; Index = Set.empty; Stash = Set.empty }
 
-        let after = { before with Worktree = Set.empty; Index = Set.empty }
+        let after = { before with Worktree = Set.empty; Index = Set.empty; Stash = Set.empty }
 
         Assert.That(Classification.guaranteesMonotonic before after, Is.False)
         Assert.That(Classification.holdingsMonotonic before after, Is.False)
@@ -159,7 +160,7 @@ type ClassificationTests() =
             { Objects = set [ "c0"; "c1" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
-              Worktree = Set.empty; Index = Set.empty }
+              Worktree = Set.empty; Index = Set.empty; Stash = Set.empty }
 
         // Gmon ∧ RecMon
         let advance = { baseWorld with Refs = baseWorld.Refs.Add("feature", "c1") }
@@ -178,8 +179,8 @@ type ClassificationTests() =
         Assert.That(Classification.classify prune pruned, Is.EqualTo(Erase))
 
         // ¬Gmon ∧ ¬RecMon
-        let dirty = { baseWorld with Worktree = set [ "dirty" ]; Index = Set.empty }
-        let cleaned = { dirty with Worktree = Set.empty; Index = Set.empty }
+        let dirty = { baseWorld with Worktree = set [ "dirty" ]; Index = Set.empty; Stash = Set.empty }
+        let cleaned = { dirty with Worktree = Set.empty; Index = Set.empty; Stash = Set.empty }
         Assert.That(Classification.classify dirty cleaned, Is.EqualTo(Erase))
     [<Test>]
     member _.``index content is guaranteed and held``() =
@@ -188,7 +189,8 @@ type ClassificationTests() =
               Refs = Map.ofList [ "HEAD", "c0" ]
               Commits = Map.ofList [ "c0", [] ]
               Worktree = Set.empty
-              Index = set [ "staged" ] }
+              Index = set [ "staged" ]
+              Stash = Set.empty }
 
         Assert.That(World.guaranteed world, Does.Contain("staged"))
         Assert.That(World.holdings world, Does.Contain("staged"))

@@ -73,6 +73,8 @@ public sealed class CommandClassifierTests
         Assert.That(result.Verdict, Is.EqualTo("Erase"));
         Assert.That(result.GuaranteesMonotonic, Is.False);
         Assert.That(result.HoldingsMonotonic, Is.False);
+        Assert.That(result.Cause, Is.EqualTo("WorktreeContentLost"));
+        Assert.That(result.Witness, Does.Contain("lostWorktree"));
     }
 
     [Test]
@@ -119,6 +121,8 @@ public sealed class CommandClassifierTests
         Assert.That(result.Verdict, Is.EqualTo("Rewrite"));
         Assert.That(result.GuaranteesMonotonic, Is.False);
         Assert.That(result.HoldingsMonotonic, Is.True);
+        Assert.That(result.Cause, Is.EqualTo("RefGuaranteeChanged"));
+        Assert.That(result.Witness, Does.Contain("refs="));
     }
 
     [Test]
@@ -173,6 +177,35 @@ public sealed class CommandClassifierTests
 
         Assert.That(result.Verdict, Is.EqualTo("Advance"));
         Assert.That(result.Detail, Does.Contain("远端"));
+    }
+    [Test]
+    public async Task StashPopRestoresContentAndDropsReference()
+    {
+        var repo = this.CreateRepository();
+        File.WriteAllText(Path.Combine(repo, "a.txt"), "one\nstashed\n");
+        Git(repo, "stash", "push", "-q", "-m", "wip");
+
+        var result = await CommandClassifier.ClassifyAsync(
+            repo,
+            new CommandRequest(CommandKind.StashPop));
+
+        Assert.That(result.Verdict, Is.EqualTo("Rewrite"));
+        Assert.That(result.Detail, Does.Contain("工作区"));
+    }
+
+    [Test]
+    public async Task StashApplyKeepsReference()
+    {
+        var repo = this.CreateRepository();
+        File.WriteAllText(Path.Combine(repo, "a.txt"), "one\nstashed\n");
+        Git(repo, "stash", "push", "-q", "-m", "wip");
+
+        var result = await CommandClassifier.ClassifyAsync(
+            repo,
+            new CommandRequest(CommandKind.StashApply));
+
+        Assert.That(result.Verdict, Is.EqualTo("Advance"));
+        Assert.That(result.Detail, Does.Contain("保留"));
     }
     private string CreateRepository()
     {

@@ -14,7 +14,8 @@ type World =
       Refs: Map<RefName, Hash>
       Commits: Map<Hash, Hash list>
       Worktree: Set<Hash>
-      Index: Set<Hash> }
+      Index: Set<Hash>
+      Stash: Set<Hash> }
 
 /// <summary>The three world-line verdicts.</summary>
 type Verdict =
@@ -50,6 +51,7 @@ module World =
         reachable world
         |> Set.union world.Worktree
         |> Set.union world.Index
+        |> Set.union world.Stash
 
     /// <summary>Rec(W): every object in the database plus worktree content.</summary>
     let holdings (world: World) : Set<Hash> =

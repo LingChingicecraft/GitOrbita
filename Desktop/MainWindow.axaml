@@ -657,43 +657,38 @@
       <TabItem Header="命令">
         <Border Padding="24">
           <Grid RowDefinitions="Auto,*,Auto">
-            <Grid ColumnDefinitions="*,Auto,Auto">
+            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
               <StackPanel Spacing="6">
                 <TextBlock Text="常用命令" Foreground="#CFE3FF" FontSize="18" />
                 <TextBlock Text="按使用频次排列的常用命令；三色徽标表示世界线等级，应用不会执行命令。"
                            Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
-                  <TextBlock Text="仓库"
-                             Foreground="#5E7899"
-                             FontSize="11"
-                             VerticalAlignment="Center"
-                             Margin="0,0,6,0" />
-                  <TextBox Grid.Column="1"
-                           x:Name="CommandRepoPathBox"
-                           MinWidth="280"
-                           PlaceholderText="命令面板使用的仓库路径"
-                           KeyDown="OnCommandRepoPathKeyDown"
-                           LostFocus="OnCommandRepoPathLostFocus"
-                           VerticalAlignment="Center" />
-                  <Button Grid.Column="2"
-                          Content="打开"
-                          Click="OnOpenCommandRepoClick"
-                          Margin="6,0,0,0"
-                          Background="#11305A"
-                          Foreground="#CFE3FF"
-                          BorderBrush="#2A5D8F"
-                          Padding="10,3"
-                          FontSize="11" />
-                </Grid>
+
                 <TextBlock x:Name="CommandDepthText" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
               </StackPanel>
-              <StackPanel Grid.Column="1"
+              <StackPanel Grid.Row="1"
+                          Grid.ColumnSpan="2"
                           x:Name="CommandFilterPanel"
                           Orientation="Horizontal"
                           Spacing="6"
                           VerticalAlignment="Top"
-                          Margin="0,0,12,0">
-                <TextBox x:Name="CommandSearchBox"
+                          Margin="0,8,0,0">
+                <TextBlock Text="仓库"
+                           Foreground="#5E7899"
+                           FontSize="11"
+                           VerticalAlignment="Center" />
+                <TextBox x:Name="CommandRepoPathBox"
+                         Width="360"
+                         PlaceholderText="命令面板仓库路径"
+                         KeyDown="OnCommandRepoPathKeyDown"
+                         LostFocus="OnCommandRepoPathLostFocus"
+                         VerticalAlignment="Center" />
+                <Button Content="打开"
+                        Click="OnOpenCommandRepoClick"
+                        Background="#11305A"
+                        Foreground="#CFE3FF"
+                        BorderBrush="#2A5D8F"
+                        Padding="10,3"
+                        FontSize="11" />                <TextBox x:Name="CommandSearchBox"
                          Width="150"
                          PlaceholderText="搜索命令…"
                          TextChanged="OnCommandSearchChanged"
@@ -735,7 +730,7 @@
                         Padding="10,3"
                         FontSize="11" />
               </StackPanel>
-              <Button Grid.Column="2"
+              <Button Grid.Column="1"
                       x:Name="CommandCatalogButton"
                       Content="命令列表"
                       Click="OnCommandCatalogClick"
@@ -922,7 +917,7 @@
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="5. 当前模型的边界" Foreground="#8FD0FF" FontSize="14" />
-                <TextBlock Text="索引、路径级 restore、rm/mv、pull、stash 引用已纳入模型；stash 内容与 fetch 的远端对象增量仍未完整建模。遇到未建模的命令时，应把它当作「未建模」，不要把徽标当成完整 Git 语义。"
+                <TextBlock Text="索引、路径级 restore、rm/mv、pull、stash 内容引用、fetch 的引用/对象补充已纳入模型；stash 树细节与远端真实对象仍是近似。遇到未建模的命令时，应把它当作「未建模」，不要把徽标当成完整 Git 语义。"
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="6. 怎么读命令面板" Foreground="#8FD0FF" FontSize="14" />

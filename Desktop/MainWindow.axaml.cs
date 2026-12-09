@@ -1568,7 +1568,7 @@ public partial class MainWindow : Window
             rowBorder.Background = new SolidColorBrush(Color.Parse("#101C33"));
         }
 
-        ToolTip.SetTip(grid, $"{suggestion.Description}\n{suggestion.Detail}");
+        ToolTip.SetTip(grid, $"{suggestion.Description}\n{suggestion.Detail}\n原因：{suggestion.Cause}\n证据：{suggestion.Witness}");
         return new CommandRowBinding
         {
             View = rowBorder,
