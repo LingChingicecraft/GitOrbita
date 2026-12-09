@@ -612,7 +612,7 @@ public partial class MainWindow : Window
         this.TimeDiagStatus.Text = summary;
 
         this.TimeDiagFindings.ItemsSource = result.Findings
-            .Select(f => new FindingItem(f))
+            .Select(f => new FindingItem(f, this.TimeRepoPath.Text?.Trim() ?? string.Empty))
             .ToList();
     }
 
@@ -688,7 +688,7 @@ public partial class MainWindow : Window
         this.WorktreeDiagStatus.Text = summary;
 
         this.WorktreeDiagFindings.ItemsSource = result.Findings
-            .Select(f => new FindingItem(f))
+            .Select(f => new FindingItem(f, this.WorkRepoPath.Text?.Trim() ?? string.Empty))
             .ToList();
     }
 
@@ -773,7 +773,7 @@ public partial class MainWindow : Window
         this.SyncDiagStatus.Text = summary;
 
         this.SyncDiagFindings.ItemsSource = result.Findings
-            .Select(f => new FindingItem(f))
+            .Select(f => new FindingItem(f, this.SyncRepoPath.Text?.Trim() ?? string.Empty))
             .ToList();
 
         this.SyncConsentBanner.IsVisible = false;
@@ -952,73 +952,61 @@ public partial class MainWindow : Window
         this.EvoDiagStatus.Text = summary;
 
         this.EvoDiagFindings.ItemsSource = result.Findings
-            .Select(f => new FindingItem(f))
+            .Select(f => new FindingItem(f, this.EvoRepoPath.Text?.Trim() ?? string.Empty))
             .ToList();
     }
 
-    private sealed class FindingItem
+    private async void OnJumpCommitClick(object? sender, RoutedEventArgs e)
     {
-        public FindingItem(DiagnosticFinding finding)
-        {
-            this.Finding = finding;
-        }
-
-        public DiagnosticFinding Finding { get; }
-
-        public override string ToString() =>
-            $"{(this.Finding.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} " +
-            $"{this.Finding.Title} · {this.Finding.Detail}";
-    }
-
-    private async void OnDiagnosticFindingSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        if (sender is not ListBox list || list.SelectedItem is not FindingItem item)
+        if ((sender as Button)?.Tag is not FindingItem item ||
+            string.IsNullOrEmpty(item.Finding.CommitSha))
         {
             return;
         }
 
-        var finding = item.Finding;
-        if (string.IsNullOrEmpty(finding.CommitSha))
+        await this.NavigateToCommitAsync(item.RepositoryPath, item.Finding.CommitSha);
+    }
+
+    private void OnJumpFileClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is not FindingItem item ||
+            string.IsNullOrEmpty(item.Finding.Path))
         {
-            if (!string.IsNullOrEmpty(finding.Path))
+            return;
+        }
+
+        var fullPath = Path.Combine(
+            item.RepositoryPath,
+            item.Finding.Path.Replace('/', Path.DirectorySeparatorChar));
+
+        try
+        {
+            var startInfo = new ProcessStartInfo
             {
-                this.SetDiagnosticStatus(list, "路径：" + finding.Path);
+                FileName = "explorer.exe",
+                UseShellExecute = true,
+            };
+
+            if (File.Exists(fullPath))
+            {
+                startInfo.ArgumentList.Add("/select," + fullPath);
+            }
+            else if (Directory.Exists(Path.GetDirectoryName(fullPath)))
+            {
+                startInfo.ArgumentList.Add(Path.GetDirectoryName(fullPath)!);
+            }
+            else
+            {
+                return;
             }
 
-            return;
+            Process.Start(startInfo);
         }
-
-        var repositoryPath = list == this.TimeDiagFindings ? this.TimeRepoPath.Text?.Trim()
-            : list == this.WorktreeDiagFindings ? this.WorkRepoPath.Text?.Trim()
-            : list == this.SyncDiagFindings ? this.SyncRepoPath.Text?.Trim()
-            : this.EvoRepoPath.Text?.Trim();
-
-        if (!string.IsNullOrEmpty(repositoryPath))
+        catch
         {
-            await this.NavigateToCommitAsync(repositoryPath, finding.CommitSha);
+            // 打开资源管理器失败时保持静默，不制造额外异常。
         }
     }
-
-    private void SetDiagnosticStatus(ListBox source, string text)
-    {
-        if (source == this.TimeDiagFindings)
-        {
-            this.TimeDiagStatus.Text = text;
-        }
-        else if (source == this.WorktreeDiagFindings)
-        {
-            this.WorktreeDiagStatus.Text = text;
-        }
-        else if (source == this.SyncDiagFindings)
-        {
-            this.SyncDiagStatus.Text = text;
-        }
-        else
-        {
-            this.EvoDiagStatus.Text = text;
-        }
-    }
-
     private async Task NavigateToCommitAsync(string repositoryPath, string sha)
     {
         this.MainTabs.SelectedIndex = 0;

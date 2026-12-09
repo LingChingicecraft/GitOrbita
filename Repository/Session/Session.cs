@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using GitOrbita.Repository;
 using GitOrbita.Repository.Collections;
+using GitOrbita.Repository.Internal;
 using GitOrbita.Repository.Structures;
 
 namespace GitOrbita.Repository.Session;
@@ -34,6 +35,13 @@ public interface IRepositorySession : IAsyncDisposable
     /// <summary>读取单个提交；不存在时返回 null。</summary>
     ValueTask<CommitRecord?> ReadCommitAsync(string sha, CancellationToken ct = default);
 
+    /// <summary>两棵树之间的文件级差异（fromSha 为 null 表示空树）。</summary>
+    ValueTask<IReadOnlyList<TreeDeltaEntry>> ReadTreeDeltaAsync(
+        string? fromSha, string toSha, CancellationToken ct = default);
+
+    /// <summary>按内容地址读取 blob 原始字节。</summary>
+    ValueTask<byte[]> ReadBlobAsync(string address, CancellationToken ct = default);
+
     /// <summary>流式读取提交（从 HEAD 与全部分支出发，按时间倒序，子先于父）。</summary>
     IAsyncEnumerable<CommitRecord> ReadCommitsAsync(
         CommitOrder order,
@@ -46,6 +54,19 @@ public sealed record RepoIdentity(string Path, string? HeadBranch, string? HeadA
 public sealed record RemoteRefInfo(string Name, string Url);
 
 public sealed record RefInfo(string Name, string Address);
+
+public enum TreeChangeKind
+{
+    Added,
+    Modified,
+    Deleted,
+}
+
+public sealed record TreeDeltaEntry(
+    string Path,
+    TreeChangeKind Kind,
+    string? OldAddress,
+    string? NewAddress);
 
 public enum CommitOrder
 {
@@ -231,6 +252,91 @@ internal sealed class RepositorySession : IRepositorySession
             null,
             null,
             "仅返回本地跟踪指向；ahead/behind 距离待后续实现"));
+    }
+
+    public async ValueTask<IReadOnlyList<TreeDeltaEntry>> ReadTreeDeltaAsync(
+        string? fromSha, string toSha, CancellationToken ct = default)
+    {
+        var toMap = await this.ReadTreeMapAsync(toSha, ct);
+        var fromMap = string.IsNullOrEmpty(fromSha)
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : await this.ReadTreeMapAsync(fromSha, ct);
+
+        var entries = new List<TreeDeltaEntry>();
+        foreach (var path in fromMap.Keys.Union(toMap.Keys).OrderBy(p => p, StringComparer.Ordinal))
+        {
+            fromMap.TryGetValue(path, out var oldAddress);
+            toMap.TryGetValue(path, out var newAddress);
+
+            if (oldAddress is not null && newAddress is not null &&
+                string.Equals(oldAddress, newAddress, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var kind = oldAddress is null
+                ? TreeChangeKind.Added
+                : newAddress is null
+                    ? TreeChangeKind.Deleted
+                    : TreeChangeKind.Modified;
+
+            entries.Add(new TreeDeltaEntry(path, kind, oldAddress, newAddress));
+            if (entries.Count >= 5000)
+            {
+                break;
+            }
+        }
+
+        return entries;
+    }
+
+    public async ValueTask<byte[]> ReadBlobAsync(string address, CancellationToken ct = default)
+    {
+        await using var stream = await RepositoryAccessor.OpenBlobAsync(
+            this.repository, ContentAddress.Parse(address), ct);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, ct);
+        return buffer.ToArray();
+    }
+
+    private async ValueTask<Dictionary<string, string>> ReadTreeMapAsync(
+        string sha, CancellationToken ct)
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        var commit = await this.repository.GetCommitAsync(ContentAddress.Parse(sha));
+        if (commit is null)
+        {
+            return map;
+        }
+
+        var root = await commit.GetTreeRootAsync(ct);
+        var stack = new Stack<(TreeEntry[] Entries, string Prefix)>();
+        stack.Push((root.Children, string.Empty));
+
+        while (stack.Count > 0 && map.Count < 5000)
+        {
+            ct.ThrowIfCancellationRequested();
+            var (entries, prefix) = stack.Pop();
+            foreach (var entry in entries)
+            {
+                switch (entry)
+                {
+                    case TreeBlobEntry blob:
+                        map[prefix + blob.Name] = blob.ContentAddress.ToString();
+                        break;
+                    case TreeDirectoryEntry dir:
+                        stack.Push((dir.Children, prefix + dir.Name + "/"));
+                        break;
+                }
+
+                if (map.Count >= 5000)
+                {
+                    break;
+                }
+            }
+        }
+
+        return map;
     }
 
     public async ValueTask<CommitRecord?> ReadCommitAsync(string sha, CancellationToken ct = default)

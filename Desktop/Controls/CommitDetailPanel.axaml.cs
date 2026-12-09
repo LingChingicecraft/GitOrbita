@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -135,7 +135,7 @@ public partial class CommitDetailPanel : UserControl
         this.DiffViewer.SetDocument(DiffDocument.Message("计算中…"), entry.Path);
         try
         {
-            var document = await DiffBuilder.BuildDocumentAsync(entry, CancellationToken.None);
+            var document = await this.diffResult.BuildDocumentAsync(entry, CancellationToken.None);
             this.DiffViewer.SetDocument(document, entry.Path);
         }
         catch (Exception ex)
