@@ -21,6 +21,9 @@ public sealed class StarMapLayoutParameters
 
     public int MaxNodes { get; set; } = 3000;
 
+    /// <summary>与盘面无关的垂直厚度（每个点按哈希独立偏移）。</summary>
+    public double Thickness { get; set; } = 0.0;
+
     /// <summary>"angle" = r = a·e^(b·θ)（985dd3d 的等角螺线）；"index" = r = a·e^(b·n)。</summary>
     public string RadiusMode { get; set; } = "angle";
 }

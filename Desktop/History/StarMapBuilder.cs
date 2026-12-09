@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -179,7 +179,9 @@ public static class StarMapBuilder
             var horizontal = (point.Radius / maxRadius) * layout.HorizontalScale;
             var x = 0.5 + (Math.Cos(point.Theta) * horizontal);
             var zAxis = 0.5 + (Math.Sin(point.Theta) * horizontal);
-            var y = 0.5 + ((point.Z / maxAbsZ) * layout.VerticalScale);
+            var shear = (point.Z / maxAbsZ) * layout.VerticalScale;
+            var thicknessOffset = (Hash01(record.Sha + ":thickness") - 0.5) * 2.0;
+            var y = 0.5 + shear + (thicknessOffset * layout.Thickness);
 
             nodes[i] = new StarNode(
                 Sha: record.Sha,
@@ -221,6 +223,12 @@ public static class StarMapBuilder
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(repositoryPath.ToLowerInvariant()));
         return Convert.ToHexString(hash)[..12].ToLowerInvariant();
+    }
+
+    private static double Hash01(string value)
+    {
+        var hash = HashCode(value) & 0x7fffffff;
+        return hash / (double)int.MaxValue;
     }
 
     private static int HashCode(string value)

@@ -10,6 +10,7 @@ interface LayoutParameters {
   radiusMax: number;
   horizontalScale: number;
   verticalScale: number;
+  thickness: number;
   maxNodes: number;
 }
 
@@ -28,6 +29,7 @@ const fallbackLayout: LayoutParameters = {
   radiusMax: 0.9,
   horizontalScale: 0.45,
   verticalScale: 0.35,
+  thickness: 0,
   maxNodes: 3000,
 };
 const fallbackRender: RenderState = {
@@ -207,6 +209,7 @@ async function loadLayout(): Promise<void> {
       radiusMax: Number(layoutData.radiusMax ?? layout.value.radiusMax),
       horizontalScale: Number(layoutData.horizontalScale ?? layout.value.horizontalScale),
       verticalScale: Number(layoutData.verticalScale ?? layout.value.verticalScale),
+      thickness: Number(layoutData.thickness ?? layout.value.thickness),
       maxNodes: Number(layoutData.maxNodes ?? layout.value.maxNodes),
     };
 
@@ -412,6 +415,10 @@ onBeforeUnmount(() => {
       <label class="field">
         <span>纵向缩放</span>
         <input v-model.number="layout.verticalScale" type="number" step="0.01" min="0" max="1000000" />
+      </label>
+      <label class="field">
+        <span>厚度</span>
+        <input v-model.number="layout.thickness" type="number" step="0.01" min="0" max="1000000" />
       </label>
       <label class="field">
         <span>节点上限</span>
