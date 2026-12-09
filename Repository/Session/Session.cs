@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using GitOrbita.Repository;
@@ -29,6 +30,15 @@ public interface IRepositorySession : IAsyncDisposable
 
     /// <summary>HEAD 树中的全部文件路径（供工作区诊断做大小写/路径比对）。</summary>
     ValueTask<IReadOnlyList<string>> ReadHeadTreePathsAsync(CancellationToken ct = default);
+
+    /// <summary>读取单个提交；不存在时返回 null。</summary>
+    ValueTask<CommitRecord?> ReadCommitAsync(string sha, CancellationToken ct = default);
+
+    /// <summary>流式读取提交（从 HEAD 与全部分支出发，按时间倒序，子先于父）。</summary>
+    IAsyncEnumerable<CommitRecord> ReadCommitsAsync(
+        CommitOrder order,
+        int? maxCount = null,
+        CancellationToken ct = default);
 }
 
 public sealed record RepoIdentity(string Path, string? HeadBranch, string? HeadAddress);
@@ -36,6 +46,20 @@ public sealed record RepoIdentity(string Path, string? HeadBranch, string? HeadA
 public sealed record RemoteRefInfo(string Name, string Url);
 
 public sealed record RefInfo(string Name, string Address);
+
+public enum CommitOrder
+{
+    TimeDescending,
+    Discovery,
+}
+
+public sealed record CommitRecord(
+    string Sha,
+    IReadOnlyList<string> Parents,
+    Signature Author,
+    Signature Committer,
+    string Subject,
+    string Body);
 
 public sealed record RepoSnapshot(
     string? HeadBranch,
@@ -208,6 +232,90 @@ internal sealed class RepositorySession : IRepositorySession
             null,
             "仅返回本地跟踪指向；ahead/behind 距离待后续实现"));
     }
+
+    public async ValueTask<CommitRecord?> ReadCommitAsync(string sha, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        var commit = await this.repository.GetCommitAsync(ContentAddress.Parse(sha));
+        return commit is null ? null : ToRecord(commit, sha);
+    }
+
+    public async IAsyncEnumerable<CommitRecord> ReadCommitsAsync(
+        CommitOrder order,
+        int? maxCount = null,
+        [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        var limit = maxCount ?? 2000;
+        var visited = new HashSet<ContentAddress>();
+        var commits = new Dictionary<ContentAddress, Commit>();
+        var queue = new PriorityQueue<ContentAddress, long>();
+
+        void Enqueue(ContentAddress address, DateTimeOffset time)
+        {
+            if (visited.Add(address))
+            {
+                queue.Enqueue(address, -time.UtcTicks);
+            }
+        }
+
+        if (this.repository.Head is { } head)
+        {
+            Enqueue(head.Head, DateTimeOffset.MinValue);
+        }
+
+        foreach (var branch in this.repository.BranchesAll.Values.SelectMany(b => b))
+        {
+            Enqueue(branch.Head, DateTimeOffset.MinValue);
+        }
+
+        var emitted = 0;
+        while (queue.Count > 0 && emitted < limit)
+        {
+            ct.ThrowIfCancellationRequested();
+            var sha = queue.Dequeue();
+            if (!commits.TryGetValue(sha, out var commit))
+            {
+                commit = await this.repository.GetCommitAsync(sha);
+                if (commit is null)
+                {
+                    continue;
+                }
+
+                commits[sha] = commit;
+            }
+
+            yield return ToRecord(commit, sha.ToString());
+            emitted++;
+
+            foreach (var parent in commit.Parents)
+            {
+                if (commits.TryGetValue(parent, out var parentCommit))
+                {
+                    Enqueue(parent, parentCommit.Committer.Date);
+                    continue;
+                }
+
+                var loaded = await this.repository.GetCommitAsync(parent);
+                if (loaded is null)
+                {
+                    continue;
+                }
+
+                commits[parent] = loaded;
+                Enqueue(parent, order == CommitOrder.TimeDescending
+                    ? loaded.Committer.Date
+                    : DateTimeOffset.MinValue);
+            }
+        }
+    }
+
+    private static CommitRecord ToRecord(Commit commit, string sha) => new(
+        sha,
+        commit.Parents.Select(p => p.ToString()).ToArray(),
+        commit.Author,
+        commit.Committer,
+        commit.Subject,
+        commit.Body);
 
     public async ValueTask<IReadOnlyList<string>> ReadHeadTreePathsAsync(CancellationToken ct = default)
     {

@@ -91,6 +91,14 @@ internal static class Program
                 $"sync {remote.Name}: local={sync.LocalTip} tracking={sync.RemoteTrackingTip} note={sync.Note}");
         }
 
+        var shown = 0;
+        await foreach (var commit in session.ReadCommitsAsync(CommitOrder.TimeDescending, 3))
+        {
+            Console.WriteLine($"commit {commit.Sha[..7]} {commit.Subject}");
+            shown++;
+        }
+
+        Console.WriteLine($"commits-shown={shown}");
         var working = await session.ReadWorkingTreeAsync();
         Console.WriteLine(
             $"working: staged={working.StagedFiles.Count} unstaged={working.UnstagedFiles.Count} " +
