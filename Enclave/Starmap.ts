@@ -297,6 +297,12 @@ export class Starmap {
     this.pan(direction, 0.04);
   }
 
+  public resetPan(): void {
+    this.panDirectionValue = null;
+    this.group.position.x = 0;
+    this.group.position.y = 0;
+  }
+
   private pan(direction: PanDirection, amount: number): void {
     switch (direction) {
       case 'up':

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Starmap, type PanDirection } from './Starmap';
 import type { ServerMessage } from './protocol';
@@ -87,6 +87,11 @@ function onWindowPointerUp(): void {
 
 function onWindowBlur(): void {
   stopPan();
+}
+
+function centerMap(): void {
+  stopPan();
+  map?.resetPan();
 }
 
 onMounted(() => {
@@ -208,6 +213,12 @@ onBeforeUnmount(() => {
     >↑</button>
     <button
       type="button"
+      class="dpad-btn center"
+      title="回到中心"
+      @click="centerMap"
+    >◎</button>
+    <button
+      type="button"
       class="dpad-btn left"
       :class="{ active: activePan === 'left' }"
       @pointerdown.prevent="startPan('left')"
@@ -324,6 +335,12 @@ onBeforeUnmount(() => {
 
 .dpad-btn.up {
   grid-area: 1 / 2;
+}
+
+.dpad-btn.center {
+  grid-area: 2 / 2;
+  font-size: 15px;
+  color: #8fd0ff;
 }
 
 .dpad-btn.left {
