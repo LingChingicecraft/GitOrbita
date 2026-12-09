@@ -2175,9 +2175,27 @@ public partial class MainWindow : Window
         this.CommandDrawer.IsVisible = false;
     }
 
+    private void OnOpenGuideDetail(object? sender, RoutedEventArgs e)
+    {
+        this.GuideMainPanel.IsVisible = false;
+        this.GuideDetailPanel.IsVisible = true;
+    }
+
+    private void OnCloseGuideDetail(object? sender, RoutedEventArgs e)
+    {
+        this.GuideDetailPanel.IsVisible = false;
+        this.GuideMainPanel.IsVisible = true;
+    }
+
+    private async void OnCheckUpdatesClick(object? sender, RoutedEventArgs e)
+    {
+        this.UpdateStatusText.Text = "正在检查更新…";
+        await Task.Delay(600);
+        this.UpdateStatusText.Text = "当前为开发版，尚未配置更新源。";
+    }
     private void OnOpenCommandDepthOptions(object? sender, RoutedEventArgs e)
     {
-        this.MainTabs.SelectedIndex = 8;
+        this.MainTabs.SelectedIndex = 10;
     }
     private async void OnOpenStarRepoClick(object? sender, RoutedEventArgs e)
     {
