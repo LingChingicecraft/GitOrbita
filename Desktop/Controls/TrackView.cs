@@ -182,6 +182,13 @@ public sealed class TrackView : Control
             foreach (var station in this.diagram.Stations.Where(s => s.Track == i))
             {
                 var isSelected = ReferenceEquals(station, this.selected);
+                if (ReferenceEquals(station, this.hovered))
+                {
+                    context.FillRectangle(
+                        new SolidColorBrush(Color.Parse("#0F1B30")),
+                        new Rect(x - 12, station.Y - 26, 232, 52));
+                }
+
                 context.DrawEllipse(
                     new SolidColorBrush(isSelected ? Colors.White : color),
                     new Pen(new SolidColorBrush(Color.Parse("#05070C")), 2),
@@ -247,7 +254,7 @@ public sealed class TrackView : Control
         }
 
         var point = e.GetPosition(this);
-        var station = this.FindStation(point, 20.0);
+        var station = this.FindStation(point);
         if (!ReferenceEquals(station, this.hovered))
         {
             this.hovered = station;
@@ -266,37 +273,38 @@ public sealed class TrackView : Control
         this.InvalidateVisual();
     }
 
-    private TrackStation? FindStation(Point point, double radius)
+    private TrackStation? FindStation(Point point)
     {
         if (this.diagram is null)
         {
             return null;
         }
 
-        TrackStation? best = null;
-        var bestDistance = radius;
-
         foreach (var station in this.diagram.Stations)
         {
             var x = TrackX(station.Track);
-            var dx = x - point.X;
-            var dy = station.Y - point.Y;
-            var distance = Math.Sqrt((dx * dx) + (dy * dy));
-            if (distance < bestDistance)
+
+            // Whole label row is clickable, but leave gaps between stations (58px apart)
+            // and between tracks (240px apart) so empty space is not hoverable.
+            var left = x - 12;
+            var right = x + 220;
+            var top = station.Y - 26;
+            var bottom = station.Y + 26;
+
+            if (point.X >= left && point.X <= right && point.Y >= top && point.Y <= bottom)
             {
-                bestDistance = distance;
-                best = station;
+                return station;
             }
         }
 
-        return best;
+        return null;
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
 
-        var station = this.FindStation(e.GetPosition(this), 20.0);
+        var station = this.FindStation(e.GetPosition(this));
         if (station is null)
         {
             return;
