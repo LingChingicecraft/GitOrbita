@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Starmap, type PanDirection } from './Starmap';
 import type { ServerMessage } from './protocol';
@@ -123,6 +123,11 @@ function centerMap(): void {
 }
 
 function onKeyDown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && drawerOpen.value) {
+    drawerOpen.value = false;
+    return;
+  }
+
   const direction = directionFromKey(event.key);
   if (!direction) {
     return;
@@ -276,7 +281,7 @@ onBeforeUnmount(() => {
 <template>
   <canvas ref="canvas" class="star-canvas"></canvas>
 
-  <button type="button" class="layout-toggle" @click="drawerOpen = !drawerOpen">
+  <button v-show="!drawerOpen" type="button" class="layout-toggle" @click="drawerOpen = true">
     星图排布
   </button>
 
@@ -295,7 +300,6 @@ onBeforeUnmount(() => {
   <aside class="drawer" :class="{ open: drawerOpen }" aria-label="星图排布">
     <header class="drawer-head">
       <span>星图排布</span>
-      <button type="button" class="drawer-close" @click="drawerOpen = false">×</button>
     </header>
 
     <div class="drawer-body">
@@ -456,7 +460,7 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 0;
   right: 0;
-  bottom: 120px;
+  bottom: 200px;
   width: 340px;
   display: flex;
   flex-direction: column;
@@ -480,19 +484,6 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid rgba(42, 93, 143, 0.6);
   font: 14px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
   letter-spacing: 0.04em;
-}
-
-.drawer-close {
-  border: none;
-  background: transparent;
-  color: #8aa4c8;
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.drawer-close:hover {
-  color: #cfe3ff;
 }
 
 .drawer-body {
