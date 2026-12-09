@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -72,8 +72,8 @@ public sealed class TrackDiagram
 /// </summary>
 public static class TrackBuilder
 {
-    private const int MaxStations = 300;
-    private const int MaxPerTrack = 80;
+    private const int MaxStations = 2000;
+    private const int MaxPerTrack = 300;
     public const double TrackWidth = 240;
     private const double StationSpacing = 58;
     private const double TopMargin = 80;

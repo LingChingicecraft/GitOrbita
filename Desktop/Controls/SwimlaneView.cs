@@ -136,7 +136,20 @@ public sealed class SwimlaneView : Control
 
         var lanesWidth = Math.Max(1, this.maxLanes) * this.LaneWidth;
 
-        for (var i = 0; i < this.rows.Count; i++)
+        var first = 0;
+        var last = this.rows.Count - 1;
+        var scroll = this.FindAncestorOfType<ScrollViewer>();
+        if (scroll is not null)
+        {
+            var viewport = scroll.Viewport.Height > 0 ? scroll.Viewport.Height : this.Bounds.Height;
+            var offset = scroll.Offset.Y;
+            first = Math.Max(0, (int)Math.Floor(offset / this.RowHeight) - 2);
+            last = Math.Min(
+                this.rows.Count - 1,
+                (int)Math.Ceiling((offset + viewport) / this.RowHeight) + 2);
+        }
+
+        for (var i = first; i <= last; i++)
         {
             var row = this.rows[i];
             var top = i * this.RowHeight;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -130,6 +130,9 @@ public sealed class TrackView : Control
         }
 
         var scrollY = this.scrollViewer?.Offset.Y ?? 0;
+        var viewportHeight = this.scrollViewer?.Viewport.Height ?? this.Bounds.Height;
+        var viewTop = scrollY - 96;
+        var viewBottom = scrollY + viewportHeight + 96;
 
         // Columns (branches) with their stations.
         for (var visual = 0; visual < this.modelByVisual.Length; visual++)
@@ -200,6 +203,11 @@ public sealed class TrackView : Control
                 continue;
             }
 
+            if (Math.Max(older.Y, newer.Y) < viewTop || Math.Min(older.Y, newer.Y) > viewBottom)
+            {
+                continue;
+            }
+
             var xOld = TrackX(vOld);
             var xNew = TrackX(vNew);
             var color = TrackColors[turnout.ToTrack % TrackColors.Length];
@@ -241,6 +249,11 @@ public sealed class TrackView : Control
 
             foreach (var station in this.diagram.Stations.Where(s => s.Track == model))
             {
+                if (station.Y < viewTop || station.Y > viewBottom)
+                {
+                    continue;
+                }
+
                 var isSelected = ReferenceEquals(station, this.selected);
                 if (ReferenceEquals(station, this.hovered))
                 {

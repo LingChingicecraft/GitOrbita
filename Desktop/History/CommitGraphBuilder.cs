@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -50,13 +50,13 @@ public sealed class CommitGraph
 
 /// <summary>
 /// Builds a swimlane graph (git log --graph style) from the repository via D3 session.
-/// First cut: bounded node count, no virtualization.
+/// Data is bounded (maxRows); the view culls to the visible viewport.
 /// </summary>
 public static class CommitGraphBuilder
 {
     public static async Task<CommitGraph> BuildAsync(
         string repositoryPath,
-        int maxRows = 300,
+        int maxRows = 2000,
         int collectLimit = 4000,
         CancellationToken ct = default)
     {
