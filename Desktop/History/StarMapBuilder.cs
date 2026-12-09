@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -14,12 +14,13 @@ public sealed record StarGraph(string RepoId, StarNode[] Nodes, StarEdge[] Edges
 
 /// <summary>
 /// 从真实提交历史构建星图数据。
-/// 形状：主分支为等角螺线（r = a·e^(b·θ)，θ = n·30°，z = n·sin θ）；
+/// 形状：主分支为等角螺线（r = a·e^(b·θ)，θ = n·137°，z = n·sin θ）；
 /// 分支从主分支的分叉点继续同一条螺线向外展开，原点包在最里侧。
 /// </summary>
 public static class StarMapBuilder
 {
-    private const double Step = Math.PI / 6.0; // 30°
+    // 每个提交固定 +137°（质数），打破 30° 的规则蜘蛛网形状；仍是等角螺线。
+    private const double Step = 137.0 * Math.PI / 180.0;
     private const double RadiusMin = 0.08;
     private const double RadiusMax = 0.90;
     private const double HorizontalScale = 0.45;
@@ -85,7 +86,7 @@ public static class StarMapBuilder
         var b = count > 1
             ? Math.Log(RadiusMax / RadiusMin) / ((count - 1) * Step)
             : 0.02;
-        b = Math.Clamp(b, 0.01, 0.60);
+        b = Math.Clamp(b, 0.0005, 0.08);
 
         for (var n = 0; n < mainChain.Count; n++)
         {
