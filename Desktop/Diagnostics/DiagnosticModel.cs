@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -32,6 +32,8 @@ public sealed class DiagnosticFinding
     public string? CommitSha { get; init; }
 
     public string? RelatedSha { get; init; }
+
+    public string? Path { get; init; }
 }
 
 public sealed class DiagnosticResult

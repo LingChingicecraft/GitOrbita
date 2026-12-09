@@ -268,13 +268,58 @@
       </TabItem>
 
       <TabItem Header="共时 · 内部">
-        <Border Padding="24">
-          <StackPanel Spacing="10">
-            <TextBlock Text="共时 · 内部：文件卫生" Foreground="#CFE3FF" FontSize="18" />
-            <TextBlock Text="当前工作区快照：未跟踪污染、忽略规则、大小写、行尾。不显示轨道。" Foreground="#8AA4C8" TextWrapping="Wrap" />
-            <TextBlock Text="状态：未诊断" Foreground="#5E7899" />
-          </StackPanel>
-        </Border>
+        <Grid RowDefinitions="Auto,Auto,*">
+          <Border Grid.Row="0"
+                  Padding="16,8"
+                  Background="#0A1020"
+                  BorderBrush="#1B2A44"
+                  BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+              <TextBlock Text="仓库" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
+              <TextBox x:Name="WorkRepoPath"
+                       Grid.Column="1"
+                       Margin="10,0"
+                       FontSize="12"
+                       Background="#0A1020"
+                       Foreground="#CFE3FF"
+                       BorderBrush="#1B2A44"
+                       KeyDown="OnWorkRepoPathKeyDown" />
+              <Button Grid.Column="2"
+                      Content="打开"
+                      Click="OnOpenWorkRepoClick"
+                      Background="#11305A"
+                      Foreground="#CFE3FF"
+                      BorderBrush="#2A5D8F"
+                      Padding="14,4"
+                      FontSize="12" />
+              <Button Grid.Column="3"
+                      x:Name="RunWorktreeDiagButton"
+                      Content="开始诊断"
+                      Click="OnRunWorktreeDiagnosticClick"
+                      Margin="8,0,0,0"
+                      Background="#11305A"
+                      Foreground="#CFE3FF"
+                      BorderBrush="#2A5D8F"
+                      Padding="14,4"
+                      FontSize="12" />
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="1" Padding="16,4" Background="#05070C">
+            <TextBlock x:Name="WorktreeDiagStatus"
+                       Text="未诊断"
+                       Foreground="#5E7899"
+                       FontSize="11" />
+          </Border>
+
+          <ListBox Grid.Row="2"
+                   x:Name="WorktreeDiagFindings"
+                   Margin="16,6"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   FontFamily="Cascadia Mono, Consolas"
+                   FontSize="11" />
+        </Grid>
       </TabItem>
 
       <TabItem Header="历时 · 内部">

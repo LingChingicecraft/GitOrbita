@@ -100,6 +100,7 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(detected))
         {
             this.TimeRepoPath.Text = detected;
+            this.WorkRepoPath.Text = detected;
         }
 
         if (!string.IsNullOrEmpty(this.settings.TrackRepo) &&
@@ -191,6 +192,11 @@ public partial class MainWindow : Window
             if (string.IsNullOrEmpty(this.TimeRepoPath.Text))
             {
                 this.TimeRepoPath.Text = path;
+            }
+
+            if (string.IsNullOrEmpty(this.WorkRepoPath.Text))
+            {
+                this.WorkRepoPath.Text = path;
             }
 
             this.TryLoadTracks();
@@ -586,6 +592,82 @@ public partial class MainWindow : Window
         this.TimeDiagStatus.Text = summary;
 
         this.TimeDiagFindings.ItemsSource = result.Findings
+            .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
+            .ToList();
+    }
+
+    private async void OnOpenWorkRepoClick(object? sender, RoutedEventArgs e)
+    {
+        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "选择 Git 仓库目录",
+            AllowMultiple = false,
+        });
+
+        if (folders.Count == 0)
+        {
+            return;
+        }
+
+        var path = folders[0].TryGetLocalPath();
+        if (!string.IsNullOrEmpty(path))
+        {
+            this.WorkRepoPath.Text = path;
+        }
+    }
+
+    private void OnWorkRepoPathKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+        }
+    }
+
+    private async void OnRunWorktreeDiagnosticClick(object? sender, RoutedEventArgs e) =>
+        await this.RunWorktreeDiagnosticAsync();
+
+    private async Task RunWorktreeDiagnosticAsync()
+    {
+        var path = this.WorkRepoPath.Text?.Trim();
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.WorktreeDiagStatus.Text = "路径不存在：" + path;
+            return;
+        }
+
+        this.RunWorktreeDiagButton.IsEnabled = false;
+        this.WorktreeDiagStatus.Text = "诊断中…";
+        this.WorktreeDiagFindings.ItemsSource = null;
+
+        try
+        {
+            var result = await WorkingTreeDiagnostic.RunAsync(path, CancellationToken.None);
+            this.ShowWorktreeDiagnostic(result);
+        }
+        catch (Exception ex)
+        {
+            this.WorktreeDiagStatus.Text = $"诊断失败：{ex.GetType().Name}: {ex.Message}";
+        }
+        finally
+        {
+            this.RunWorktreeDiagButton.IsEnabled = true;
+        }
+    }
+
+    private void ShowWorktreeDiagnostic(DiagnosticResult result)
+    {
+        var summary = $"适用性：{result.ApplicabilityText}";
+        if (!string.IsNullOrEmpty(result.ApplicabilityReason))
+        {
+            summary += $"（{result.ApplicabilityReason}）";
+        }
+
+        summary +=
+            $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
+        this.WorktreeDiagStatus.Text = summary;
+
+        this.WorktreeDiagFindings.ItemsSource = result.Findings
             .Select(f => $"{(f.Severity == DiagnosticSeverity.Warning ? "[警告]" : "[提示]")} {f.Title} · {f.Detail}")
             .ToList();
     }
