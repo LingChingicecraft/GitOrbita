@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     private string? swimlaneRepoPath;
     private IReadOnlyList<ObservationFileInfo> observationFiles = Array.Empty<ObservationFileInfo>();
     private bool commandsLoaded;
+    private bool commandsLoading;
     private string? commandsRepoPath;
     private IReadOnlyList<CommandSuggestion> commandSuggestions = Array.Empty<CommandSuggestion>();
     private IReadOnlyList<string>? pendingCommandFocus;
@@ -1247,6 +1248,11 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (this.commandsLoading)
+        {
+            return;
+        }
+
         var path = this.CommandRepoPathBox.Text?.Trim();
         if (string.IsNullOrEmpty(path))
         {
@@ -1261,22 +1267,24 @@ public partial class MainWindow : Window
         }
 
         this.CommandRepoPathBox.Text = path;
-        this.commandsLoaded = true;
         this.commandsRepoPath = path;
 
         if (Math.Clamp(this.settings.CommandDepth, 1, 4) == 4)
         {
+            this.commandsLoaded = true;
             this.CommandLoadingBar.IsVisible = false;
             this.RebuildCommandEntries();
             return;
         }
 
+        this.commandsLoading = true;
         this.CommandStatus.Text = "正在分类…";
         this.CommandLoadingBar.IsVisible = true;
 
         try
         {
             this.commandSuggestions = await CommandClassifier.SuggestAsync(path, CancellationToken.None);
+            this.commandsLoaded = true;
             this.RebuildCommandEntries();
         }
         catch (Exception ex)
@@ -1288,6 +1296,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            this.commandsLoading = false;
             this.CommandLoadingBar.IsVisible = false;
         }
     }
@@ -1322,6 +1331,7 @@ public partial class MainWindow : Window
 
         this.commandsRepoPath = path;
         this.commandsLoaded = false;
+        this.commandsLoading = false;
         this.commandSuggestions = Array.Empty<CommandSuggestion>();
         this.pendingCommandFocus = null;
         this.CommandRows.Children.Clear();

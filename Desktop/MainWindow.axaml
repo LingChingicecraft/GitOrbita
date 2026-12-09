@@ -755,11 +755,11 @@
                          FontSize="11"
                          TextWrapping="Wrap"
                          VerticalAlignment="Center" />
-              <controls:LoadingSpinner x:Name="CommandLoadingBar"
-                                       IsVisible="False"
-                                       Width="22"
-                                       Height="22"
-                                       VerticalAlignment="Center" />
+              <controls:LoopingLoadingBar x:Name="CommandLoadingBar"
+                                            IsVisible="False"
+                                            Width="96"
+                                            Height="6"
+                                            VerticalAlignment="Center" />
             </StackPanel>
             <Border x:Name="CommandDrawer"
                     Grid.RowSpan="3"
