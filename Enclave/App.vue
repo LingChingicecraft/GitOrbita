@@ -48,7 +48,8 @@ const lastChunkMs = ref(0);
 const elapsedMs = ref(0);
 const fps = ref(0);
 const activeDirs = ref<PanDirection[]>([]);
-const effectsEnabled = ref(false);
+const glowEnabled = ref(false);
+const trailEnabled = ref(false);
 const drawerOpen = ref(false);
 const saving = ref(false);
 const layoutLoaded = ref(false);
@@ -134,9 +135,14 @@ function stopPointerPan(direction?: PanDirection): void {
   syncPan();
 }
 
-function toggleEffects(): void {
-  effectsEnabled.value = !effectsEnabled.value;
-  map?.setEffectsEnabled(effectsEnabled.value);
+function toggleGlow(): void {
+  glowEnabled.value = !glowEnabled.value;
+  map?.setGlowEnabled(glowEnabled.value);
+}
+
+function toggleTrail(): void {
+  trailEnabled.value = !trailEnabled.value;
+  map?.setTrailEnabled(trailEnabled.value);
 }
 
 function centerMap(): void {
@@ -372,12 +378,20 @@ onBeforeUnmount(() => {
     星图排布
   </button>
 
-  <button
-    type="button"
-    class="effects-toggle"
-    :class="{ active: effectsEnabled }"
-    @click="toggleEffects"
-  >辉光 · {{ effectsEnabled ? '开' : '关' }}</button>
+  <div class="effects">
+    <button
+      type="button"
+      class="effects-toggle"
+      :class="{ active: glowEnabled }"
+      @click="toggleGlow"
+    >辉光</button>
+    <button
+      type="button"
+      class="effects-toggle"
+      :class="{ active: trailEnabled }"
+      @click="toggleTrail"
+    >拖尾</button>
+  </div>
 
   <div class="hud">
     <div class="hud-title">GitOrbita · bridge spike</div>
@@ -664,10 +678,16 @@ onBeforeUnmount(() => {
   cursor: default;
 }
 
-.effects-toggle {
+.effects {
   position: absolute;
   left: 20px;
   bottom: 20px;
+  display: flex;
+  gap: 8px;
+  z-index: 4;
+}
+
+.effects-toggle {
   padding: 7px 14px;
   border: 1px solid #2a5d8f;
   border-radius: 8px;
@@ -675,7 +695,6 @@ onBeforeUnmount(() => {
   color: #8aa4c8;
   font: 12px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
   cursor: pointer;
-  z-index: 4;
 }
 
 .effects-toggle.active {

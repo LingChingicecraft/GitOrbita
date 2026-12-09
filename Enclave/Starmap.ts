@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import type { ParamsMessage, StarEdge, StarNode } from './protocol';
 
 export type PanDirection = 'up' | 'down' | 'left' | 'right';
@@ -113,7 +113,8 @@ export class Starmap {
   private glowStrengthValue = 0.9;
   private trailLengthValue = 0.10;
   private trailOpacityValue = 0.55;
-  private effectsEnabledValue = false;
+  private glowEnabledValue = false;
+  private trailEnabledValue = false;
 
   private zoomMinValue = 0.15;
   private zoomMaxValue = 12;
@@ -266,7 +267,7 @@ export class Starmap {
       }),
     );
     this.trails.frustumCulled = false;
-    this.trails.visible = this.effectsEnabledValue;
+    this.trails.visible = this.trailEnabledValue;
     this.group.add(this.trails);
 
     this.updateEffectState();
@@ -293,14 +294,14 @@ export class Starmap {
       new THREE.ShaderMaterial({
         uniforms: {
           uSize: { value: size },
-          uGlow: { value: this.effectsEnabledValue ? this.glowStrengthValue : 0 },
+          uGlow: { value: this.glowEnabledValue ? this.glowStrengthValue : 0 },
           uColor: { value: new THREE.Color(uniformColor ?? '#FFFFFF') },
         },
         vertexShader: POINT_VERTEX,
         fragmentShader: POINT_FRAGMENT,
         transparent: true,
         depthWrite: false,
-        blending: this.effectsEnabledValue ? THREE.AdditiveBlending : THREE.NormalBlending,
+        blending: this.glowEnabledValue ? THREE.AdditiveBlending : THREE.NormalBlending,
       }),
     );
     points.frustumCulled = false;
@@ -440,8 +441,13 @@ export class Starmap {
     this.drawnTrails++;
   }
 
-  public setEffectsEnabled(enabled: boolean): void {
-    this.effectsEnabledValue = enabled;
+  public setGlowEnabled(enabled: boolean): void {
+    this.glowEnabledValue = enabled;
+    this.updateEffectState();
+  }
+
+  public setTrailEnabled(enabled: boolean): void {
+    this.trailEnabledValue = enabled;
     this.updateEffectState();
   }
 
@@ -452,15 +458,15 @@ export class Starmap {
       }
 
       const material = points.material as THREE.ShaderMaterial;
-      material.uniforms.uGlow.value = this.effectsEnabledValue ? this.glowStrengthValue : 0;
-      material.blending = this.effectsEnabledValue
+      material.uniforms.uGlow.value = this.glowEnabledValue ? this.glowStrengthValue : 0;
+      material.blending = this.glowEnabledValue
         ? THREE.AdditiveBlending
         : THREE.NormalBlending;
       material.needsUpdate = true;
     }
 
     if (this.trails) {
-      this.trails.visible = this.effectsEnabledValue;
+      this.trails.visible = this.trailEnabledValue;
     }
   }
 
