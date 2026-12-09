@@ -1,7 +1,7 @@
 {
   "version": 1,
   "layout": {
-    "stepDegrees": 30.0,
+    "stepDegrees": 37.0,
     "radiusMin": 0.08,
     "radiusMax": 0.90,
     "radiusMode": "angle",
@@ -11,9 +11,18 @@
   },
   "render": {
     "pointSize": 0.012,
+    "mainPointSize": 0.020,
+    "forkPointSize": 0.030,
     "pointColor": "#8FD0FF",
+    "mainPointColor": "#E8F4FF",
+    "branchPalette": [
+      "#FF6B6B", "#FFD166", "#7EE787", "#4DD0E1",
+      "#8AB4FF", "#C792EA", "#FF9F80", "#A0E7A0"
+    ],
     "lineColor": "#2A5D8F",
     "lineOpacity": 0.35,
+    "mergeLineColor": "#233A55",
+    "mergeLineOpacity": 0.25,
     "cameraZ": 2.8,
     "zoomMin": 0.15,
     "zoomMax": 12.0,

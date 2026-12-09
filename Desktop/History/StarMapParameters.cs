@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
@@ -28,11 +29,27 @@ public sealed class StarMapRenderParameters
 {
     public double PointSize { get; set; } = 0.012;
 
+    public double MainPointSize { get; set; } = 0.020;
+
+    public double ForkPointSize { get; set; } = 0.030;
+
     public string PointColor { get; set; } = "#8FD0FF";
+
+    public string MainPointColor { get; set; } = "#E8F4FF";
+
+    public string[] BranchPalette { get; set; } =
+    [
+        "#FF6B6B", "#FFD166", "#7EE787", "#4DD0E1",
+        "#8AB4FF", "#C792EA", "#FF9F80", "#A0E7A0",
+    ];
 
     public string LineColor { get; set; } = "#2A5D8F";
 
     public double LineOpacity { get; set; } = 0.35;
+
+    public string MergeLineColor { get; set; } = "#233A55";
+
+    public double MergeLineOpacity { get; set; } = 0.25;
 
     public double CameraZ { get; set; } = 2.8;
 
@@ -139,6 +156,28 @@ public sealed class StarMapParameters
         }
 
         this.Render.PointSize = Clamp(this.Render.PointSize, 0.0001, 0.5);
+        this.Render.MainPointSize = Clamp(this.Render.MainPointSize, 0.0001, 0.5);
+        this.Render.ForkPointSize = Clamp(this.Render.ForkPointSize, 0.0001, 0.5);
+        if (this.Render.BranchPalette.Length < 8)
+        {
+            var palette = new List<string>(this.Render.BranchPalette);
+            while (palette.Count < 8)
+            {
+                palette.Add("#8AB4FF");
+            }
+
+            this.Render.BranchPalette = palette.ToArray();
+        }
+
+        for (var i = 0; i < this.Render.BranchPalette.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(this.Render.BranchPalette[i]))
+            {
+                this.Render.BranchPalette[i] = "#8AB4FF";
+            }
+        }
+
+        this.Render.MergeLineOpacity = Clamp(this.Render.MergeLineOpacity, 0.0, 1.0);
         this.Render.LineOpacity = Clamp(this.Render.LineOpacity, 0.0, 1.0);
         this.Render.CameraZ = Clamp(this.Render.CameraZ, 0.2, 50.0);
         this.Render.ZoomMin = Clamp(this.Render.ZoomMin, 0.01, this.Render.CameraZ);

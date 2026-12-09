@@ -88,6 +88,7 @@ public static class StarMapBuilder
 
         mainChain.Reverse();
 
+        var lineOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var count = Math.Max(1, mainChain.Count);
         // 985dd3d 的等角螺线：半径指数吃角度；index 模式则只吃提交序号。
         var angleRadius = !string.Equals(layout.RadiusMode, "index", StringComparison.OrdinalIgnoreCase);
@@ -102,6 +103,7 @@ public static class StarMapBuilder
 
         for (var n = 0; n < mainChain.Count; n++)
         {
+            lineOf[mainChain[n]] = 0;
             var theta = n * step;
             points[mainChain[n]] = new SpiralPoint(
                 theta,
@@ -111,6 +113,7 @@ public static class StarMapBuilder
         }
 
         // 其他分支：沿第一父链回溯到已分配的点（分叉点），再从分叉点继续螺线。
+        var branchIndex = 1;
         foreach (var tip in records)
         {
             if (points.ContainsKey(tip.Sha))
@@ -137,6 +140,10 @@ public static class StarMapBuilder
             }
 
             chain.Reverse(); // 靠近分叉点的在前
+            foreach (var chainSha in chain)
+            {
+                lineOf[chainSha] = branchIndex;
+            }
 
             var fork = forkSha is not null ? points[forkSha] : (SpiralPoint?)null;
 
@@ -152,6 +159,8 @@ public static class StarMapBuilder
 
                 points[chain[k]] = new SpiralPoint(theta, radius, z, n);
             }
+
+            branchIndex++;
         }
 
         var maxRadius = Math.Max(0.0001, points.Values.Max(p => p.Radius));
@@ -178,7 +187,7 @@ public static class StarMapBuilder
                 X: (float)x,
                 Y: (float)y,
                 Z: (float)zAxis,
-                ColorKey: Math.Abs(HashCode(record.Author.MailAddress ?? record.Author.Name)) % 8,
+                ColorKey: lineOf.TryGetValue(record.Sha, out var line) ? line : 0,
                 Size: 1f,
                 ParentCount: record.Parents.Count,
                 Message: record.Subject,
@@ -190,12 +199,18 @@ public static class StarMapBuilder
                 Additions: 0,
                 Deletions: 0);
 
-            foreach (var parent in record.Parents)
+            var childLine = lineOf.TryGetValue(record.Sha, out var ownLine) ? ownLine : 0;
+            for (var p = 0; p < record.Parents.Count; p++)
             {
-                if (indexBySha.TryGetValue(parent, out var parentIndex) && parentIndex != i)
+                var parent = record.Parents[p];
+                if (!indexBySha.TryGetValue(parent, out var parentIndex) || parentIndex == i)
                 {
-                    edges.Add(new StarEdge(i, parentIndex));
+                    continue;
                 }
+
+                var parentLine = lineOf.TryGetValue(parent, out var pl) ? pl : childLine;
+                var kind = p > 0 ? 2 : (parentLine != childLine ? 1 : 0);
+                edges.Add(new StarEdge(i, parentIndex, kind));
             }
         }
 

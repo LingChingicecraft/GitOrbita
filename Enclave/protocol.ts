@@ -20,6 +20,7 @@
 export interface StarEdge {
   a: number;
   b: number;
+  kind?: number;
 }
 
 export interface SchemaMessage {
@@ -33,9 +34,15 @@ export interface ParamsMessage {
   v: number;
   type: 'params';
   pointSize: number;
+  mainPointSize: number;
+  forkPointSize: number;
   pointColor: string;
+  mainPointColor: string;
+  branchPalette: string[];
   lineColor: string;
   lineOpacity: number;
+  mergeLineColor: string;
+  mergeLineOpacity: number;
   cameraZ: number;
   zoomMin: number;
   zoomMax: number;

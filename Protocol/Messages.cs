@@ -23,7 +23,8 @@ public sealed record StarNode(
     int Deletions);
 
 /// <summary>Edge: <paramref name="A"/> = child index, <paramref name="B"/> = parent index.</summary>
-public sealed record StarEdge(int A, int B);
+/// <summary>Kind: 0 = 同一分支的父子边；1 = 分叉边；2 = 合并边。</summary>
+public sealed record StarEdge(int A, int B, int Kind);
 
 public sealed record SchemaMessage(int V, string Type, int SchemaVersion, string[] Fields);
 
@@ -32,9 +33,15 @@ public sealed record ParamsMessage(
     int V,
     string Type,
     double PointSize,
+    double MainPointSize,
+    double ForkPointSize,
     string PointColor,
+    string MainPointColor,
+    string[] BranchPalette,
     string LineColor,
     double LineOpacity,
+    string MergeLineColor,
+    double MergeLineOpacity,
     double CameraZ,
     double ZoomMin,
     double ZoomMax,
@@ -55,7 +62,7 @@ public sealed record ChunkMessage(
 public static class ProtocolJson
 {
     /// <summary>Protocol version. Bumped on breaking changes; peers reject mismatches.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
