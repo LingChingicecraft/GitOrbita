@@ -4,8 +4,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using GitOrbita.Repository;
+using GitOrbita.Repository.Session;
 using GitOrbita.Repository.Structures;
-using Repo = GitOrbita.Repository.Repository;
 
 namespace GitOrbita.Desktop.Diagnostics;
 
@@ -23,58 +23,35 @@ public static class TimeHygieneDiagnostic
     {
         try
         {
-            using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
-
-            var tips = new List<ContentAddress>();
-            if (repository.Head is { } head)
+            var opened = await RepositorySessions.OpenAsync(repositoryPath, ct);
+            if (!opened.Succeeded)
             {
-                tips.Add(head.Head);
+                return new DiagnosticResult
+                {
+                    Applicability = DiagnosticApplicability.Error,
+                    ApplicabilityReason = $"{opened.Error?.Kind}: {opened.Error?.Message}",
+                    Findings = Array.Empty<DiagnosticFinding>(),
+                };
             }
 
-            foreach (var branch in repository.BranchesAll.Values.SelectMany(b => b))
+            await using var session = opened.Session!;
+            var commits = new Dictionary<string, CommitInfo>(StringComparer.OrdinalIgnoreCase);
+
+            await foreach (var record in session.ReadCommitsAsync(
+                               CommitOrder.TimeDescending, MaxCommits, ct))
             {
-                tips.Add(branch.Head);
+                commits[record.Sha] = new CommitInfo
+                {
+                    Sha = record.Sha,
+                    Parents = record.Parents.ToArray(),
+                    Author = record.Author,
+                    Committer = record.Committer,
+                };
             }
 
-            if (tips.Count == 0)
+            if (commits.Count == 0)
             {
                 return NotApplicable("仓库没有提交");
-            }
-
-            var commits = new Dictionary<ContentAddress, CommitInfo>();
-            var queue = new Queue<ContentAddress>();
-            foreach (var tip in tips.Distinct())
-            {
-                queue.Enqueue(tip);
-            }
-
-            while (queue.Count > 0 && commits.Count < MaxCommits)
-            {
-                ct.ThrowIfCancellationRequested();
-                var sha = queue.Dequeue();
-                if (commits.ContainsKey(sha))
-                {
-                    continue;
-                }
-
-                var commit = await repository.GetCommitAsync(sha);
-                if (commit is null)
-                {
-                    continue;
-                }
-
-                commits[sha] = new CommitInfo
-                {
-                    Sha = sha,
-                    Parents = commit.Parents.ToArray(),
-                    Author = commit.Author,
-                    Committer = commit.Committer,
-                };
-
-                foreach (var parent in commit.Parents)
-                {
-                    queue.Enqueue(parent);
-                }
             }
 
             var findings = new List<DiagnosticFinding>();
@@ -230,7 +207,7 @@ public static class TimeHygieneDiagnostic
                mail.Equals("noreply@bitbucket.org", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string Short(ContentAddress sha) => sha.ToString()[..7];
+    private static string Short(string sha) => sha[..7];
 
     private static string FormatJump(double hours) =>
         hours < 1 ? $"{hours * 60:0} 分钟" : $"{hours:0.#} 小时";
@@ -240,9 +217,9 @@ public static class TimeHygieneDiagnostic
 
     private sealed class CommitInfo
     {
-        public required ContentAddress Sha { get; init; }
+        public required string Sha { get; init; }
 
-        public required ContentAddress[] Parents { get; init; }
+        public required string[] Parents { get; init; }
 
         public required Signature Author { get; init; }
 
