@@ -8,6 +8,57 @@ const DEFAULT_PALETTE = [
   '#8AB4FF', '#C792EA', '#FF9F80', '#A0E7A0',
 ];
 
+const POINT_VERTEX = `
+  uniform float uSize;
+  attribute vec3 aColor;
+  varying vec3 vColor;
+  void main() {
+    vColor = aColor;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = uSize * (300.0 / max(0.1, -mv.z));
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const POINT_FRAGMENT = `
+  uniform float uGlow;
+  varying vec3 vColor;
+  void main() {
+    vec2 d = gl_PointCoord - vec2(0.5);
+    float r = length(d) * 2.0;
+    if (r > 1.0) discard;
+    float core = smoothstep(1.0, 0.15, r);
+    float halo = smoothstep(1.0, 0.0, r);
+    float alpha = core * 0.9 + halo * uGlow * 0.35;
+    vec3 col = vColor * (0.75 + uGlow * 0.8 * core);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+const TRAIL_VERTEX = `
+  uniform float uTrailLength;
+  attribute vec3 aColor;
+  attribute vec3 aTangent;
+  attribute float aSide;
+  varying vec3 vColor;
+  varying float vFade;
+  void main() {
+    vec3 p = position + aTangent * (aSide * uTrailLength);
+    vColor = aColor;
+    vFade = 1.0 - aSide;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }
+`;
+
+const TRAIL_FRAGMENT = `
+  uniform float uOpacity;
+  varying vec3 vColor;
+  varying float vFade;
+  void main() {
+    gl_FragColor = vec4(vColor, vFade * uOpacity);
+  }
+`;
+
 export class Starmap {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
@@ -19,13 +70,20 @@ export class Starmap {
   private forkPoints?: THREE.Points;
   private lines?: THREE.LineSegments;
   private mergeLines?: THREE.LineSegments;
+  private trails?: THREE.LineSegments;
 
   private nodePositions?: Float32Array;
-  private edgePositions?: Float32Array;
-  private edgeColors?: Float32Array;
   private nodeColors?: Float32Array;
   private mainPositions?: Float32Array;
+  private mainColors?: Float32Array;
   private forkPositions?: Float32Array;
+  private forkColors?: Float32Array;
+  private trailPositions?: Float32Array;
+  private trailColors?: Float32Array;
+  private trailTangents?: Float32Array;
+  private trailSides?: Float32Array;
+  private edgePositions?: Float32Array;
+  private edgeColors?: Float32Array;
   private mergePositions?: Float32Array;
 
   private nodeCount = 0;
@@ -35,6 +93,7 @@ export class Starmap {
   private drawnMain = 0;
   private drawnForks = 0;
   private drawnMerges = 0;
+  private drawnTrails = 0;
   private readonly forkSeen = new Set<number>();
 
   private nodesByIndex: (StarNode | undefined)[] = [];
@@ -50,6 +109,11 @@ export class Starmap {
   private mergeLineColorValue = '#233A55';
   private mergeLineOpacityValue = 0.25;
   private palette: string[] = [...DEFAULT_PALETTE];
+
+  private glowStrengthValue = 0.9;
+  private trailLengthValue = 0.10;
+  private trailOpacityValue = 0.55;
+  private effectsEnabledValue = false;
 
   private zoomMinValue = 0.15;
   private zoomMaxValue = 12;
@@ -95,40 +159,37 @@ export class Starmap {
     this.drawnMain = 0;
     this.drawnForks = 0;
     this.drawnMerges = 0;
+    this.drawnTrails = 0;
     this.forkSeen.clear();
     this.nodesByIndex = new Array(nodeCount);
     this.edgeList = [];
 
     this.nodePositions = new Float32Array(nodeCount * 3);
     this.nodeColors = new Float32Array(nodeCount * 3);
-
-    const geometry = new THREE.BufferGeometry();
-    const attribute = new THREE.BufferAttribute(this.nodePositions, 3);
-    attribute.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('position', attribute);
-    const colorAttribute = new THREE.BufferAttribute(this.nodeColors, 3);
-    colorAttribute.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('color', colorAttribute);
-    geometry.setDrawRange(0, 0);
-
-    this.points = new THREE.Points(
-      geometry,
-      new THREE.PointsMaterial({
-        size: this.pointSizeValue,
-        sizeAttenuation: true,
-        transparent: true,
-        opacity: 0.95,
-        vertexColors: true,
-      }),
+    this.points = this.createPointLayer(
+      this.nodePositions,
+      this.nodeColors,
+      this.pointSizeValue,
+      null,
     );
-    this.points.frustumCulled = false;
-    this.group.add(this.points);
 
     this.mainPositions = new Float32Array(nodeCount * 3);
-    this.mainPoints = this.createPointsLayer(this.mainPositions, this.mainPointSizeValue, this.mainPointColorValue);
+    this.mainColors = new Float32Array(nodeCount * 3);
+    this.mainPoints = this.createPointLayer(
+      this.mainPositions,
+      this.mainColors,
+      this.mainPointSizeValue,
+      this.mainPointColorValue,
+    );
 
     this.forkPositions = new Float32Array(nodeCount * 3);
-    this.forkPoints = this.createPointsLayer(this.forkPositions, this.forkPointSizeValue, this.mainPointColorValue);
+    this.forkColors = new Float32Array(nodeCount * 3);
+    this.forkPoints = this.createPointLayer(
+      this.forkPositions,
+      this.forkColors,
+      this.forkPointSizeValue,
+      this.mainPointColorValue,
+    );
 
     this.edgePositions = new Float32Array(edgeCount * 6);
     this.edgeColors = new Float32Array(edgeCount * 6);
@@ -169,27 +230,77 @@ export class Starmap {
     );
     this.mergeLines.frustumCulled = false;
     this.group.add(this.mergeLines);
+
+    this.trailPositions = new Float32Array(nodeCount * 6);
+    this.trailColors = new Float32Array(nodeCount * 6);
+    this.trailTangents = new Float32Array(nodeCount * 6);
+    this.trailSides = new Float32Array(nodeCount * 2);
+
+    const trailGeometry = new THREE.BufferGeometry();
+    const trailPositionAttribute = new THREE.BufferAttribute(this.trailPositions, 3);
+    trailPositionAttribute.setUsage(THREE.DynamicDrawUsage);
+    trailGeometry.setAttribute('position', trailPositionAttribute);
+    const trailColorAttribute = new THREE.BufferAttribute(this.trailColors, 3);
+    trailColorAttribute.setUsage(THREE.DynamicDrawUsage);
+    trailGeometry.setAttribute('aColor', trailColorAttribute);
+    const trailTangentAttribute = new THREE.BufferAttribute(this.trailTangents, 3);
+    trailTangentAttribute.setUsage(THREE.DynamicDrawUsage);
+    trailGeometry.setAttribute('aTangent', trailTangentAttribute);
+    const trailSideAttribute = new THREE.BufferAttribute(this.trailSides, 1);
+    trailSideAttribute.setUsage(THREE.DynamicDrawUsage);
+    trailGeometry.setAttribute('aSide', trailSideAttribute);
+    trailGeometry.setDrawRange(0, 0);
+
+    this.trails = new THREE.LineSegments(
+      trailGeometry,
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uTrailLength: { value: this.trailLengthValue },
+          uOpacity: { value: this.trailOpacityValue },
+        },
+        vertexShader: TRAIL_VERTEX,
+        fragmentShader: TRAIL_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    this.trails.frustumCulled = false;
+    this.trails.visible = this.effectsEnabledValue;
+    this.group.add(this.trails);
+
+    this.updateEffectState();
   }
 
-  private createPointsLayer(
+  private createPointLayer(
     positions: Float32Array,
+    colors: Float32Array,
     size: number,
-    color: string,
+    uniformColor: string | null,
   ): THREE.Points {
     const geometry = new THREE.BufferGeometry();
-    const attribute = new THREE.BufferAttribute(positions, 3);
-    attribute.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('position', attribute);
+    const positionAttribute = new THREE.BufferAttribute(positions, 3);
+    positionAttribute.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('position', positionAttribute);
+
+    const colorAttribute = new THREE.BufferAttribute(colors, 3);
+    colorAttribute.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('aColor', colorAttribute);
     geometry.setDrawRange(0, 0);
 
     const points = new THREE.Points(
       geometry,
-      new THREE.PointsMaterial({
-        color,
-        size,
-        sizeAttenuation: true,
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uSize: { value: size },
+          uGlow: { value: this.effectsEnabledValue ? this.glowStrengthValue : 0 },
+          uColor: { value: new THREE.Color(uniformColor ?? '#FFFFFF') },
+        },
+        vertexShader: POINT_VERTEX,
+        fragmentShader: POINT_FRAGMENT,
         transparent: true,
-        opacity: 1,
+        depthWrite: false,
+        blending: this.effectsEnabledValue ? THREE.AdditiveBlending : THREE.NormalBlending,
       }),
     );
     points.frustumCulled = false;
@@ -200,16 +311,17 @@ export class Starmap {
   addChunk(nodes: StarNode[], edges: StarEdge[]): void {
     if (
       !this.nodePositions ||
+      !this.nodeColors ||
+      !this.mainPositions ||
+      !this.mainColors ||
+      !this.forkPositions ||
+      !this.forkColors ||
+      !this.trailPositions ||
+      !this.trailColors ||
+      !this.trailTangents ||
+      !this.trailSides ||
       !this.edgePositions ||
       !this.edgeColors ||
-      !this.nodeColors ||
-      !this.points ||
-      !this.lines ||
-      !this.mainPoints ||
-      !this.mainPositions ||
-      !this.forkPoints ||
-      !this.forkPositions ||
-      !this.mergeLines ||
       !this.mergePositions
     ) {
       return;
@@ -222,16 +334,20 @@ export class Starmap {
       }
 
       this.writePosition(this.nodePositions, offset, node);
-      this.writeColor(this.nodeColors, offset, this.nodeColor(node));
+      const color = this.nodeColor(node);
+      this.writeColor(this.nodeColors, offset, color);
       this.nodesByIndex[node.index] = node;
 
       if (node.colorKey === 0) {
         const mainOffset = this.drawnMain * 3;
         if (mainOffset + 2 < this.mainPositions.length) {
           this.writePosition(this.mainPositions, mainOffset, node);
+          this.writeColor(this.mainColors, mainOffset, new THREE.Color(this.mainPointColorValue));
           this.drawnMain++;
         }
       }
+
+      this.writeTrail(node, color);
     }
 
     this.drawnNodes = Math.min(this.drawnNodes + nodes.length, this.nodeCount);
@@ -277,9 +393,8 @@ export class Starmap {
           this.forkSeen.add(edge.b);
           const forkOffset = this.drawnForks * 3;
           if (forkOffset + 2 < this.forkPositions.length) {
-            this.forkPositions[forkOffset] = this.nodePositions[parent];
-            this.forkPositions[forkOffset + 1] = this.nodePositions[parent + 1];
-            this.forkPositions[forkOffset + 2] = this.nodePositions[parent + 2];
+            this.writePositionAt(this.forkPositions, forkOffset, this.nodePositions[parent], this.nodePositions[parent + 1], this.nodePositions[parent + 2]);
+            this.writeColor(this.forkColors, forkOffset, new THREE.Color(this.mainPointColorValue));
             this.drawnForks++;
           }
         }
@@ -288,6 +403,65 @@ export class Starmap {
 
     this.edgeList.push(...edges);
     this.updateLines();
+  }
+
+  private writeTrail(node: StarNode, color: THREE.Color): void {
+    if (!this.trailPositions || !this.trailColors || !this.trailTangents || !this.trailSides || !this.nodePositions) {
+      return;
+    }
+
+    const base = this.drawnTrails * 6;
+    if (base + 5 >= this.trailPositions.length) {
+      return;
+    }
+
+    const offset = node.index * 3;
+    const x = this.nodePositions[offset];
+    const y = this.nodePositions[offset + 1];
+    const z = this.nodePositions[offset + 2];
+    const length = Math.hypot(x, z);
+    const tx = length > 0.0001 ? -z / length : 1;
+    const tz = length > 0.0001 ? x / length : 0;
+
+    for (let side = 0; side < 2; side++) {
+      const vertex = base + side * 3;
+      this.trailPositions[vertex] = x;
+      this.trailPositions[vertex + 1] = y;
+      this.trailPositions[vertex + 2] = z;
+      this.trailTangents[vertex] = tx;
+      this.trailTangents[vertex + 1] = 0;
+      this.trailTangents[vertex + 2] = tz;
+      this.trailColors[vertex] = color.r;
+      this.trailColors[vertex + 1] = color.g;
+      this.trailColors[vertex + 2] = color.b;
+      this.trailSides[this.drawnTrails * 2 + side] = side;
+    }
+
+    this.drawnTrails++;
+  }
+
+  public setEffectsEnabled(enabled: boolean): void {
+    this.effectsEnabledValue = enabled;
+    this.updateEffectState();
+  }
+
+  private updateEffectState(): void {
+    for (const points of [this.points, this.mainPoints, this.forkPoints]) {
+      if (!points) {
+        continue;
+      }
+
+      const material = points.material as THREE.ShaderMaterial;
+      material.uniforms.uGlow.value = this.effectsEnabledValue ? this.glowStrengthValue : 0;
+      material.blending = this.effectsEnabledValue
+        ? THREE.AdditiveBlending
+        : THREE.NormalBlending;
+      material.needsUpdate = true;
+    }
+
+    if (this.trails) {
+      this.trails.visible = this.effectsEnabledValue;
+    }
   }
 
   public setPanVector(x: number, y: number): void {
@@ -336,19 +510,18 @@ export class Starmap {
     this.coordinateScaleValue = params.coordinateScale;
 
     if (this.points) {
-      (this.points.material as THREE.PointsMaterial).size = params.pointSize;
+      const material = this.points.material as THREE.ShaderMaterial;
+      material.uniforms.uSize.value = params.pointSize;
     }
 
     if (this.mainPoints) {
-      const material = this.mainPoints.material as THREE.PointsMaterial;
-      material.size = params.mainPointSize;
-      material.color.set(params.mainPointColor);
+      const material = this.mainPoints.material as THREE.ShaderMaterial;
+      material.uniforms.uSize.value = params.mainPointSize;
     }
 
     if (this.forkPoints) {
-      const material = this.forkPoints.material as THREE.PointsMaterial;
-      material.size = params.forkPointSize;
-      material.color.set(params.mainPointColor);
+      const material = this.forkPoints.material as THREE.ShaderMaterial;
+      material.uniforms.uSize.value = params.forkPointSize;
     }
 
     if (this.lines) {
@@ -371,14 +544,17 @@ export class Starmap {
   }
 
   private recolor(): void {
-    if (!this.nodeColors || !this.edgeColors) {
+    if (!this.nodeColors || !this.edgeColors || !this.trailColors) {
       return;
     }
 
     for (let i = 0; i < this.nodesByIndex.length; i++) {
       const node = this.nodesByIndex[i];
       if (node) {
-        this.writeColor(this.nodeColors, i * 3, this.nodeColor(node));
+        const color = this.nodeColor(node);
+        this.writeColor(this.nodeColors, i * 3, color);
+        this.writeColor(this.trailColors, i * 6, color);
+        this.writeColor(this.trailColors, i * 6 + 3, color);
       }
     }
 
@@ -394,15 +570,16 @@ export class Starmap {
       offset += 6;
     }
 
-    const pointsGeometry = this.points?.geometry;
-    const lineGeometry = this.lines?.geometry;
-    pointsGeometry?.getAttribute('color')?.setUsage(THREE.DynamicDrawUsage);
-    lineGeometry?.getAttribute('color')?.setUsage(THREE.DynamicDrawUsage);
-    if (pointsGeometry) {
-      (pointsGeometry.getAttribute('color') as THREE.BufferAttribute).needsUpdate = true;
+    for (const object of [this.points, this.trails]) {
+      const geometry = object?.geometry;
+      if (geometry) {
+        const attribute = geometry.getAttribute('aColor') as THREE.BufferAttribute;
+        attribute.needsUpdate = true;
+      }
     }
-    if (lineGeometry) {
-      (lineGeometry.getAttribute('color') as THREE.BufferAttribute).needsUpdate = true;
+
+    if (this.lines) {
+      (this.lines.geometry.getAttribute('color') as THREE.BufferAttribute).needsUpdate = true;
     }
   }
 
@@ -414,18 +591,29 @@ export class Starmap {
     const geometry = this.points.geometry;
     geometry.setDrawRange(0, this.drawnNodes);
     (geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
-    (geometry.getAttribute('color') as THREE.BufferAttribute).needsUpdate = true;
+    (geometry.getAttribute('aColor') as THREE.BufferAttribute).needsUpdate = true;
 
     const mainGeometry = this.mainPoints?.geometry;
     if (mainGeometry) {
       mainGeometry.setDrawRange(0, this.drawnMain);
       (mainGeometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
+      (mainGeometry.getAttribute('aColor') as THREE.BufferAttribute).needsUpdate = true;
     }
 
     const forkGeometry = this.forkPoints?.geometry;
     if (forkGeometry) {
       forkGeometry.setDrawRange(0, this.drawnForks);
       (forkGeometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
+      (forkGeometry.getAttribute('aColor') as THREE.BufferAttribute).needsUpdate = true;
+    }
+
+    const trailGeometry = this.trails?.geometry;
+    if (trailGeometry) {
+      trailGeometry.setDrawRange(0, this.drawnTrails * 2);
+      (trailGeometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
+      (trailGeometry.getAttribute('aColor') as THREE.BufferAttribute).needsUpdate = true;
+      (trailGeometry.getAttribute('aTangent') as THREE.BufferAttribute).needsUpdate = true;
+      (trailGeometry.getAttribute('aSide') as THREE.BufferAttribute).needsUpdate = true;
     }
   }
 
@@ -448,6 +636,12 @@ export class Starmap {
     target[offset] = (node.x - 0.5) * this.coordinateScaleValue;
     target[offset + 1] = (node.y - 0.5) * this.coordinateScaleValue;
     target[offset + 2] = (node.z - 0.5) * this.coordinateScaleValue;
+  }
+
+  private writePositionAt(target: Float32Array, offset: number, x: number, y: number, z: number): void {
+    target[offset] = x;
+    target[offset + 1] = y;
+    target[offset + 2] = z;
   }
 
   private writeColor(target: Float32Array, offset: number, color: THREE.Color): void {
@@ -539,7 +733,14 @@ export class Starmap {
   }
 
   private disposeObjects(): void {
-    for (const object of [this.points, this.mainPoints, this.forkPoints, this.lines, this.mergeLines]) {
+    for (const object of [
+      this.points,
+      this.mainPoints,
+      this.forkPoints,
+      this.lines,
+      this.mergeLines,
+      this.trails,
+    ]) {
       if (!object) {
         continue;
       }
@@ -552,5 +753,6 @@ export class Starmap {
     this.forkPoints = undefined;
     this.lines = undefined;
     this.mergeLines = undefined;
+    this.trails = undefined;
   }
 }

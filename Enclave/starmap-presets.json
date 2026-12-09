@@ -53,6 +53,23 @@
         "zoomMax": 16,
         "coordinateScale": 2.6
       }
-    }
-  ]
+    },
+    {
+      "name": "卡冈图雅",
+      "layout": {
+        "stepDegrees": 137,
+        "radiusMin": 0.15,
+        "radiusMax": 0.95,
+        "horizontalScale": 1.0,
+        "verticalScale": 0.05,
+        "thickness": 0.02,
+        "maxNodes": 5000
+      },
+      "render": {
+        "cameraZ": 2.2,
+        "zoomMin": 0.2,
+        "zoomMax": 8,
+        "coordinateScale": 2.0
+      }
+    }  ]
 }

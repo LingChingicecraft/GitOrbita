@@ -48,6 +48,7 @@ const lastChunkMs = ref(0);
 const elapsedMs = ref(0);
 const fps = ref(0);
 const activeDirs = ref<PanDirection[]>([]);
+const effectsEnabled = ref(false);
 const drawerOpen = ref(false);
 const saving = ref(false);
 const layoutLoaded = ref(false);
@@ -131,6 +132,11 @@ function stopPointerPan(direction?: PanDirection): void {
 
   pointerDir = null;
   syncPan();
+}
+
+function toggleEffects(): void {
+  effectsEnabled.value = !effectsEnabled.value;
+  map?.setEffectsEnabled(effectsEnabled.value);
 }
 
 function centerMap(): void {
@@ -365,6 +371,13 @@ onBeforeUnmount(() => {
   <button v-show="!drawerOpen" type="button" class="layout-toggle" :disabled="!layoutLoaded" @click="drawerOpen = true">
     星图排布
   </button>
+
+  <button
+    type="button"
+    class="effects-toggle"
+    :class="{ active: effectsEnabled }"
+    @click="toggleEffects"
+  >辉光 · {{ effectsEnabled ? '开' : '关' }}</button>
 
   <div class="hud">
     <div class="hud-title">GitOrbita · bridge spike</div>
@@ -649,6 +662,26 @@ onBeforeUnmount(() => {
 .save-btn:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+.effects-toggle {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  padding: 7px 14px;
+  border: 1px solid #2a5d8f;
+  border-radius: 8px;
+  background: rgba(17, 48, 90, 0.82);
+  color: #8aa4c8;
+  font: 12px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.effects-toggle.active {
+  border-color: #8fd0ff;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(143, 208, 255, 0.45);
 }
 
 .dpad {
