@@ -62,6 +62,11 @@ internal sealed class BridgeHost : IAsyncDisposable
 
     private async Task StartCoreAsync()
     {
+        if (StarMapParameters.LoadUserLayout() is { } savedLayout)
+        {
+            this.parameters.Layout = savedLayout;
+        }
+
         var distPath = ResolveDistPath();
 
         var builder = WebApplication.CreateSlimBuilder(Array.Empty<string>());
@@ -92,6 +97,33 @@ internal sealed class BridgeHost : IAsyncDisposable
 
             using var socket = await context.WebSockets.AcceptWebSocketAsync();
             await RunSessionAsync(socket, context.RequestAborted);
+        });
+
+        app.MapPost("/" + token + "/layout", async context =>
+        {
+            try
+            {
+                using var reader = new StreamReader(context.Request.Body);
+                var json = await reader.ReadToEndAsync();
+                var layout = JsonSerializer.Deserialize<StarMapLayoutParameters>(
+                    json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (layout is null)
+                {
+                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                    return;
+                }
+
+                var holder = new StarMapParameters { Layout = layout };
+                holder.Normalize();
+                this.parameters.Layout = holder.Layout;
+                StarMapParameters.SaveUserLayout(holder.Layout);
+                context.Response.StatusCode = StatusCodes.Status200OK;
+                await context.Response.WriteAsync("ok");
+            }
+            catch
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            }
         });
 
         app.MapGet("/", () => Results.Text("GitOrbita bridge. Open the token URL printed by the host."));

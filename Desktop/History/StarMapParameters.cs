@@ -138,7 +138,7 @@ public sealed class StarMapParameters
         return fallback;
     }
 
-    private void Normalize()
+    public void Normalize()
     {
         this.Layout ??= new StarMapLayoutParameters();
         this.Render ??= new StarMapRenderParameters();
@@ -184,6 +184,55 @@ public sealed class StarMapParameters
         this.Render.ZoomMax = Clamp(this.Render.ZoomMax, this.Render.ZoomMin + 0.01, 100.0);
         this.Render.RotateSensitivity = Clamp(this.Render.RotateSensitivity, 0.0001, 0.05);
         this.Render.CoordinateScale = Clamp(this.Render.CoordinateScale, 0.1, 20.0);
+    }
+
+    public static string UserLayoutPath =>
+        Path.Combine(AppContext.BaseDirectory, "data", "starmap-user.json");
+
+    public static StarMapLayoutParameters? LoadUserLayout()
+    {
+        try
+        {
+            if (!File.Exists(UserLayoutPath))
+            {
+                return null;
+            }
+
+            var layout = JsonSerializer.Deserialize<StarMapLayoutParameters>(
+                File.ReadAllText(UserLayoutPath), Options);
+            if (layout is null)
+            {
+                return null;
+            }
+
+            var holder = new StarMapParameters { Layout = layout };
+            holder.Normalize();
+            return holder.Layout;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static void SaveUserLayout(StarMapLayoutParameters layout)
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(UserLayoutPath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(
+                UserLayoutPath,
+                JsonSerializer.Serialize(layout, Options));
+        }
+        catch
+        {
+            // 保存失败不影响当前会话。
+        }
     }
 
     private static double Clamp(double value, double min, double max) =>

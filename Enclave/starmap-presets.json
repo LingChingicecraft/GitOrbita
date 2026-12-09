@@ -1,0 +1,37 @@
+{
+  "presets": [
+    {
+      "name": "标准",
+      "layout": {
+        "stepDegrees": 47,
+        "radiusMin": 0.08,
+        "radiusMax": 0.9,
+        "horizontalScale": 0.45,
+        "verticalScale": 0.35,
+        "maxNodes": 3000
+      }
+    },
+    {
+      "name": "紧凑",
+      "layout": {
+        "stepDegrees": 30,
+        "radiusMin": 0.08,
+        "radiusMax": 0.9,
+        "horizontalScale": 0.5,
+        "verticalScale": 0.2,
+        "maxNodes": 3000
+      }
+    },
+    {
+      "name": "稀疏",
+      "layout": {
+        "stepDegrees": 60,
+        "radiusMin": 0.1,
+        "radiusMax": 0.9,
+        "horizontalScale": 0.4,
+        "verticalScale": 0.5,
+        "maxNodes": 2000
+      }
+    }
+  ]
+}

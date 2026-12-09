@@ -2,6 +2,26 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Starmap, type PanDirection } from './Starmap';
 import type { ServerMessage } from './protocol';
+import presetsJson from './starmap-presets.json';
+
+interface LayoutParameters {
+  stepDegrees: number;
+  radiusMin: number;
+  radiusMax: number;
+  horizontalScale: number;
+  verticalScale: number;
+  maxNodes: number;
+}
+
+const presets = (presetsJson as { presets: { name: string; layout: LayoutParameters }[] }).presets;
+const fallbackLayout: LayoutParameters = {
+  stepDegrees: 47,
+  radiusMin: 0.08,
+  radiusMax: 0.9,
+  horizontalScale: 0.45,
+  verticalScale: 0.35,
+  maxNodes: 3000,
+};
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 const status = ref('连接中…');
@@ -12,6 +32,10 @@ const lastChunkMs = ref(0);
 const elapsedMs = ref(0);
 const fps = ref(0);
 const activeDirs = ref<PanDirection[]>([]);
+const drawerOpen = ref(false);
+const saving = ref(false);
+const presetName = ref(presets[0]?.name ?? '默认');
+const layout = ref<LayoutParameters>({ ...(presets[0]?.layout ?? fallbackLayout) });
 
 let map: Starmap | undefined;
 let socket: WebSocket | undefined;
@@ -136,6 +160,27 @@ function onWindowBlur(): void {
   syncPan();
 }
 
+function applyPreset(name: string): void {
+  const preset = presets.find((item) => item.name === name);
+  if (preset) {
+    layout.value = { ...preset.layout };
+  }
+}
+
+async function saveLayout(): Promise<void> {
+  saving.value = true;
+  try {
+    await fetch(`/${tokenFromPath()}/layout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(layout.value),
+    });
+    location.reload();
+  } finally {
+    saving.value = false;
+  }
+}
+
 onMounted(() => {
   if (!canvas.value) {
     return;
@@ -231,6 +276,10 @@ onBeforeUnmount(() => {
 <template>
   <canvas ref="canvas" class="star-canvas"></canvas>
 
+  <button type="button" class="layout-toggle" @click="drawerOpen = !drawerOpen">
+    星图排布
+  </button>
+
   <div class="hud">
     <div class="hud-title">GitOrbita · bridge spike</div>
     <div class="hud-status" :class="{ done: status === '完成', error: status.startsWith('错误') }">
@@ -242,6 +291,54 @@ onBeforeUnmount(() => {
     <div class="hud-row"><span>elapsed</span><span>{{ elapsedMs }} ms</span></div>
     <div class="hud-row"><span>fps</span><span>{{ fps }}</span></div>
   </div>
+
+  <aside class="drawer" :class="{ open: drawerOpen }" aria-label="星图排布">
+    <header class="drawer-head">
+      <span>星图排布</span>
+      <button type="button" class="drawer-close" @click="drawerOpen = false">×</button>
+    </header>
+
+    <div class="drawer-body">
+      <label class="field">
+        <span>默认排布</span>
+        <select v-model="presetName" @change="applyPreset(presetName)">
+          <option v-for="preset in presets" :key="preset.name" :value="preset.name">
+            {{ preset.name }}
+          </option>
+        </select>
+      </label>
+      <label class="field">
+        <span>步长角</span>
+        <input v-model.number="layout.stepDegrees" type="number" step="1" min="0.1" max="90" />
+      </label>
+      <label class="field">
+        <span>最小半径</span>
+        <input v-model.number="layout.radiusMin" type="number" step="0.01" min="0.001" max="10" />
+      </label>
+      <label class="field">
+        <span>最大半径</span>
+        <input v-model.number="layout.radiusMax" type="number" step="0.01" min="0.01" max="20" />
+      </label>
+      <label class="field">
+        <span>横向缩放</span>
+        <input v-model.number="layout.horizontalScale" type="number" step="0.01" min="0" max="2" />
+      </label>
+      <label class="field">
+        <span>纵向缩放</span>
+        <input v-model.number="layout.verticalScale" type="number" step="0.01" min="0" max="2" />
+      </label>
+      <label class="field">
+        <span>节点上限</span>
+        <input v-model.number="layout.maxNodes" type="number" step="100" min="1" max="20000" />
+      </label>
+    </div>
+
+    <footer class="drawer-foot">
+      <button type="button" class="save-btn" :disabled="saving" @click="saveLayout">
+        {{ saving ? '保存中…' : '保存' }}
+      </button>
+    </footer>
+  </aside>
 
   <div class="dpad" aria-label="移动星图">
     <button
@@ -298,6 +395,24 @@ onBeforeUnmount(() => {
   display: block;
 }
 
+.layout-toggle {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  padding: 7px 14px;
+  border: 1px solid #2a5d8f;
+  border-radius: 8px;
+  background: rgba(17, 48, 90, 0.82);
+  color: #cfe3ff;
+  font: 13px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  cursor: pointer;
+  z-index: 6;
+}
+
+.layout-toggle:hover {
+  border-color: #8fd0ff;
+}
+
 .hud {
   position: absolute;
   left: 16px;
@@ -337,6 +452,111 @@ onBeforeUnmount(() => {
   gap: 18px;
 }
 
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 120px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid #2a5d8f;
+  background: rgba(8, 14, 26, 0.94);
+  color: #cfe3ff;
+  transform: translateX(105%);
+  transition: transform 0.22s ease;
+  z-index: 5;
+}
+
+.drawer.open {
+  transform: translateX(0);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(42, 93, 143, 0.6);
+  font: 14px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.drawer-close {
+  border: none;
+  background: transparent;
+  color: #8aa4c8;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.drawer-close:hover {
+  color: #cfe3ff;
+}
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: center;
+  gap: 10px;
+  font: 12px/1.4 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  color: #8aa4c8;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid #1b2a44;
+  border-radius: 6px;
+  background: #0a1020;
+  color: #cfe3ff;
+  font: 12px/1.4 Consolas, 'Cascadia Mono', monospace;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: #2a5d8f;
+}
+
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(42, 93, 143, 0.6);
+}
+
+.save-btn {
+  padding: 7px 18px;
+  border: 1px solid #2a5d8f;
+  border-radius: 8px;
+  background: #11305a;
+  color: #cfe3ff;
+  font: 13px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  cursor: pointer;
+}
+
+.save-btn:hover {
+  border-color: #8fd0ff;
+}
+
+.save-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .dpad {
   position: absolute;
   right: 20px;
@@ -347,6 +567,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   user-select: none;
   touch-action: none;
+  z-index: 4;
 }
 
 .dpad-btn {
