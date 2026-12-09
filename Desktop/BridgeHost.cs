@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using GitOrbita.Desktop.History;
 using GitOrbita.Protocol;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -29,9 +30,8 @@ namespace GitOrbita.Desktop;
 /// </summary>
 internal sealed class BridgeHost : IAsyncDisposable
 {
-    private const int NodeCount = 20_000;
-    private const int ChunkSize = 1_000;
-    private const string RepoId = "synthetic";
+    private const int MaxNodes = 3000;
+    private const int ChunkSize = 500;
 
     private WebApplication? application;
 
@@ -39,9 +39,12 @@ internal sealed class BridgeHost : IAsyncDisposable
 
     public string WebSocketUrl { get; private set; } = string.Empty;
 
-    public static async Task<BridgeHost> StartAsync()
+    /// <summary>当前星图使用的仓库路径；由 UI 在打开仓库时更新。</summary>
+    public string? RepositoryPath { get; set; }
+
+    public static async Task<BridgeHost> StartAsync(string? repositoryPath = null)
     {
-        var host = new BridgeHost();
+        var host = new BridgeHost { RepositoryPath = repositoryPath };
         await host.StartCoreAsync();
         return host;
     }
@@ -113,36 +116,64 @@ internal sealed class BridgeHost : IAsyncDisposable
         return Path.Combine(AppContext.BaseDirectory, "enclave");
     }
 
-    private static async Task RunSessionAsync(WebSocket socket, CancellationToken ct)
+    private async Task RunSessionAsync(WebSocket socket, CancellationToken ct)
     {
         var hello = await ReceiveTextAsync(socket, ct);
         Console.WriteLine($"HELLO {hello}");
         Console.Out.Flush();
 
+        var graph = await StarMapBuilder.BuildAsync(this.RepositoryPath, MaxNodes, ct);
+        Console.WriteLine(
+            $"STARMAP path={this.RepositoryPath} nodes={graph.Nodes.Length} edges={graph.Edges.Length}");
+        Console.Out.Flush();
+
         var sent = new ByteCounter();
         await SendAsync(socket, new SchemaMessage(ProtocolJson.Version, "schema", 1, ProtocolJson.NodeFields), sent, ct);
 
-        var chunks = BuildChunks();
-        var totalEdges = chunks.Sum(c => c.Edges.Length);
         await SendAsync(
             socket,
-            new SnapshotMessage(ProtocolJson.Version, "snapshot", RepoId, NodeCount, totalEdges),
+            new SnapshotMessage(
+                ProtocolJson.Version, "snapshot", graph.RepoId, graph.Nodes.Length, graph.Edges.Length),
             sent,
             ct);
 
         var sw = Stopwatch.StartNew();
-        for (var i = 0; i < chunks.Count; i++)
+        var chunkCount = 0;
+
+        if (graph.Nodes.Length == 0)
         {
-            var chunk = chunks[i];
+            // 空图也要发一个 last 块，客户端才能进入“完成”。
             await SendAsync(
                 socket,
                 new ChunkMessage(
-                    ProtocolJson.Version, "chunk", RepoId, i, i == chunks.Count - 1, chunk.Nodes, chunk.Edges),
+                    ProtocolJson.Version, "chunk", graph.RepoId, 0, true,
+                    Array.Empty<StarNode>(), Array.Empty<StarEdge>()),
                 sent,
                 ct);
+            chunkCount = 1;
+        }
+        else
+        {
+            for (var start = 0; start < graph.Nodes.Length; start += ChunkSize)
+            {
+                var count = Math.Min(ChunkSize, graph.Nodes.Length - start);
+                var nodes = graph.Nodes.Skip(start).Take(count).ToArray();
+                var edges = graph.Edges
+                    .Where(e => e.A >= start && e.A < start + count)
+                    .ToArray();
+
+                await SendAsync(
+                    socket,
+                    new ChunkMessage(
+                        ProtocolJson.Version, "chunk", graph.RepoId, chunkCount,
+                        start + count >= graph.Nodes.Length, nodes, edges),
+                    sent,
+                    ct);
+                chunkCount++;
+            }
         }
 
-        Console.WriteLine($"CHUNKS_DONE count={chunks.Count} ms={sw.ElapsedMilliseconds} bytes={sent.Value}");
+        Console.WriteLine($"CHUNKS_DONE count={chunkCount} ms={sw.ElapsedMilliseconds} bytes={sent.Value}");
         Console.Out.Flush();
 
         try
@@ -191,58 +222,6 @@ internal sealed class BridgeHost : IAsyncDisposable
         }
 
         return Encoding.UTF8.GetString(stream.ToArray());
-    }
-
-    private static List<(StarNode[] Nodes, StarEdge[] Edges)> BuildChunks()
-    {
-        var chunks = new List<(StarNode[], StarEdge[])>();
-        var baseTime = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var messageTail = string.Concat(Enumerable.Repeat("提交信息测试", 30));
-
-        for (var start = 0; start < NodeCount; start += ChunkSize)
-        {
-            var count = Math.Min(ChunkSize, NodeCount - start);
-            var nodes = new StarNode[count];
-            var edges = new List<StarEdge>(count * 2);
-
-            for (var k = 0; k < count; k++)
-            {
-                var index = start + k;
-                var parentCount = index == 0 ? 0 : (index % 5 == 0 && index > 1 ? 2 : 1);
-
-                nodes[k] = new StarNode(
-                    Sha: index.ToString("x40"),
-                    Index: index,
-                    X: 1f - index / (float)(NodeCount - 1),
-                    Y: (index % 7) / 6f,
-                    Z: (index * 37 % 100) / 100f,
-                    ColorKey: 0,
-                    Size: 1f,
-                    ParentCount: parentCount,
-                    Message: $"commit {index}: {messageTail}",
-                    AuthorName: "author",
-                    AuthorEmail: "author@example.com",
-                    AuthorTime: baseTime.AddMinutes(-index).ToString("O"),
-                    CommitTime: baseTime.AddMinutes(-index).ToString("O"),
-                    FileCount: index % 10,
-                    Additions: index % 100,
-                    Deletions: index % 50);
-
-                if (index > 0)
-                {
-                    edges.Add(new StarEdge(index, index - 1));
-                }
-
-                if (parentCount == 2 && index > 1)
-                {
-                    edges.Add(new StarEdge(index, index - 2));
-                }
-            }
-
-            chunks.Add((nodes, edges.ToArray()));
-        }
-
-        return chunks;
     }
 
     public async ValueTask DisposeAsync()

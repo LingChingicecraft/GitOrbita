@@ -197,6 +197,10 @@ public partial class MainWindow : Window
             this.Swimlane.SetRows(graph.Rows, graph.MaxLanes);
             this.swimlaneRows = graph.Rows;
             this.swimlaneRepoPath = path;
+            if (App.Bridge is not null)
+            {
+                App.Bridge.RepositoryPath = path;
+            }
             this.SwimlaneStatus.Text =
                 $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道";
             this.settings.SwimlaneRepo = path;

@@ -15,7 +15,7 @@ internal static class Program
     {
         if (args.Contains("--bridge-only"))
         {
-            return RunBridgeOnlyAsync().GetAwaiter().GetResult();
+            return RunBridgeOnlyAsync(args).GetAwaiter().GetResult();
         }
 
         if (args.Contains("--probe-test"))
@@ -51,7 +51,8 @@ internal static class Program
         App.InitialRepository = TakeArg("--repo");
         App.ScreenshotPath = TakeArg("--screenshot");
 
-        var bridge = BridgeHost.StartAsync().GetAwaiter().GetResult();
+        var bridge = BridgeHost.StartAsync(
+            App.InitialRepository ?? SettingsStore.Load().SwimlaneRepo).GetAwaiter().GetResult();
         App.Bridge = bridge;
         try
         {
@@ -173,9 +174,14 @@ internal static class Program
         return 0;
     }
 
-    private static async Task<int> RunBridgeOnlyAsync()
+    private static async Task<int> RunBridgeOnlyAsync(string[] args)
     {
-        await using var bridge = await BridgeHost.StartAsync();
+        var repoIndex = Array.IndexOf(args, "--repo");
+        var repoPath = repoIndex >= 0 && repoIndex + 1 < args.Length
+            ? args[repoIndex + 1]
+            : SettingsStore.Load().SwimlaneRepo;
+
+        await using var bridge = await BridgeHost.StartAsync(repoPath);
         Console.WriteLine($"READY {bridge.PageUrl}");
         Console.WriteLine($"WS {bridge.WebSocketUrl}");
         Console.Out.Flush();
