@@ -1,0 +1,144 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json;
+
+namespace GitOrbita.Desktop.History;
+
+public sealed class StarMapLayoutParameters
+{
+    public double StepDegrees { get; set; } = 7.0;
+
+    public double RadiusMin { get; set; } = 0.08;
+
+    public double RadiusMax { get; set; } = 0.90;
+
+    public double HorizontalScale { get; set; } = 0.45;
+
+    public double VerticalScale { get; set; } = 0.45;
+
+    public int MaxNodes { get; set; } = 3000;
+}
+
+public sealed class StarMapRenderParameters
+{
+    public double PointSize { get; set; } = 0.012;
+
+    public string PointColor { get; set; } = "#8FD0FF";
+
+    public string LineColor { get; set; } = "#2A5D8F";
+
+    public double LineOpacity { get; set; } = 0.35;
+
+    public double CameraZ { get; set; } = 2.8;
+
+    public double ZoomMin { get; set; } = 0.15;
+
+    public double ZoomMax { get; set; } = 12.0;
+
+    public double RotateSensitivity { get; set; } = 0.005;
+
+    public double CoordinateScale { get; set; } = 2.2;
+}
+
+/// <summary>
+/// 星图调参参数。开发时通过 --starmap &lt;path&gt; 读取仓库根目录的 starmap.json；
+/// 发布时使用嵌入资源；都没有则用内置默认值。
+/// </summary>
+public sealed class StarMapParameters
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+
+    public int Version { get; set; } = 1;
+
+    public StarMapLayoutParameters Layout { get; set; } = new();
+
+    public StarMapRenderParameters Render { get; set; } = new();
+
+    /// <summary>参数来源，便于日志：file / embedded / default。</summary>
+    public string Source { get; set; } = "default";
+
+    public static StarMapParameters Default() => new();
+
+    public static StarMapParameters Load(string? overridePath)
+    {
+        if (!string.IsNullOrWhiteSpace(overridePath) && File.Exists(overridePath))
+        {
+            try
+            {
+                var parsed = JsonSerializer.Deserialize<StarMapParameters>(
+                    File.ReadAllText(overridePath), Options);
+                if (parsed is not null)
+                {
+                    parsed.Source = "file";
+                    parsed.Normalize();
+                    return parsed;
+                }
+            }
+            catch
+            {
+                // 落到嵌入资源/默认值。
+            }
+        }
+
+        try
+        {
+            var assembly = Assembly.GetExecutingAssembly();
+            var name = assembly.GetManifestResourceNames()
+                .FirstOrDefault(n => n.EndsWith("starmap.json", StringComparison.OrdinalIgnoreCase));
+            if (name is not null)
+            {
+                using var stream = assembly.GetManifestResourceStream(name);
+                if (stream is not null)
+                {
+                    using var reader = new StreamReader(stream);
+                    var parsed = JsonSerializer.Deserialize<StarMapParameters>(reader.ReadToEnd(), Options);
+                    if (parsed is not null)
+                    {
+                        parsed.Source = "embedded";
+                        parsed.Normalize();
+                        return parsed;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // 落到默认值。
+        }
+
+        var fallback = Default();
+        fallback.Source = "default";
+        return fallback;
+    }
+
+    private void Normalize()
+    {
+        this.Layout ??= new StarMapLayoutParameters();
+        this.Render ??= new StarMapRenderParameters();
+
+        this.Layout.StepDegrees = Clamp(this.Layout.StepDegrees, 0.1, 90.0);
+        this.Layout.RadiusMin = Clamp(this.Layout.RadiusMin, 0.001, 10.0);
+        this.Layout.RadiusMax = Clamp(this.Layout.RadiusMax, this.Layout.RadiusMin + 0.001, 20.0);
+        this.Layout.HorizontalScale = Clamp(this.Layout.HorizontalScale, 0.0, 2.0);
+        this.Layout.VerticalScale = Clamp(this.Layout.VerticalScale, 0.0, 2.0);
+        this.Layout.MaxNodes = Math.Clamp(this.Layout.MaxNodes, 1, 20000);
+
+        this.Render.PointSize = Clamp(this.Render.PointSize, 0.0001, 0.5);
+        this.Render.LineOpacity = Clamp(this.Render.LineOpacity, 0.0, 1.0);
+        this.Render.CameraZ = Clamp(this.Render.CameraZ, 0.2, 50.0);
+        this.Render.ZoomMin = Clamp(this.Render.ZoomMin, 0.01, this.Render.CameraZ);
+        this.Render.ZoomMax = Clamp(this.Render.ZoomMax, this.Render.ZoomMin + 0.01, 100.0);
+        this.Render.RotateSensitivity = Clamp(this.Render.RotateSensitivity, 0.0001, 0.05);
+        this.Render.CoordinateScale = Clamp(this.Render.CoordinateScale, 0.1, 20.0);
+    }
+
+    private static double Clamp(double value, double min, double max) =>
+        double.IsFinite(value) ? Math.Clamp(value, min, max) : min;
+}

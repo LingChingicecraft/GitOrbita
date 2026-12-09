@@ -42,9 +42,17 @@ internal sealed class BridgeHost : IAsyncDisposable
     /// <summary>当前星图使用的仓库路径；由 UI 在打开仓库时更新。</summary>
     public string? RepositoryPath { get; set; }
 
-    public static async Task<BridgeHost> StartAsync(string? repositoryPath = null)
+    private StarMapParameters parameters = StarMapParameters.Default();
+
+    public static async Task<BridgeHost> StartAsync(
+        string? repositoryPath = null,
+        StarMapParameters? starMapParameters = null)
     {
-        var host = new BridgeHost { RepositoryPath = repositoryPath };
+        var host = new BridgeHost
+        {
+            RepositoryPath = repositoryPath,
+            parameters = starMapParameters ?? StarMapParameters.Default(),
+        };
         await host.StartCoreAsync();
         return host;
     }
@@ -122,13 +130,40 @@ internal sealed class BridgeHost : IAsyncDisposable
         Console.WriteLine($"HELLO {hello}");
         Console.Out.Flush();
 
-        var graph = await StarMapBuilder.BuildAsync(this.RepositoryPath, MaxNodes, ct);
+        var graph = await StarMapBuilder.BuildAsync(
+            this.RepositoryPath,
+            this.parameters.Layout.MaxNodes,
+            ct,
+            this.parameters.Layout);
         Console.WriteLine(
             $"STARMAP path={this.RepositoryPath} nodes={graph.Nodes.Length} edges={graph.Edges.Length}");
         Console.Out.Flush();
 
         var sent = new ByteCounter();
         await SendAsync(socket, new SchemaMessage(ProtocolJson.Version, "schema", 1, ProtocolJson.NodeFields), sent, ct);
+
+        var render = this.parameters.Render;
+        Console.WriteLine(
+            $"STARPARAMS source={this.parameters.Source} step={this.parameters.Layout.StepDegrees} " +
+            $"pointSize={render.PointSize} cameraZ={render.CameraZ}");
+        Console.Out.Flush();
+
+        await SendAsync(
+            socket,
+            new ParamsMessage(
+                ProtocolJson.Version,
+                "params",
+                render.PointSize,
+                render.PointColor,
+                render.LineColor,
+                render.LineOpacity,
+                render.CameraZ,
+                render.ZoomMin,
+                render.ZoomMax,
+                render.RotateSensitivity,
+                render.CoordinateScale),
+            sent,
+            ct);
 
         await SendAsync(
             socket,

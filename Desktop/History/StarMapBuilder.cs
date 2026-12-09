@@ -20,7 +20,7 @@ public sealed record StarGraph(string RepoId, StarNode[] Nodes, StarEdge[] Edges
 public static class StarMapBuilder
 {
     // 每个提交固定 +137°（质数），打破 30° 的规则蜘蛛网形状；仍是等角螺线。
-    private const double Step = 7.0 * Math.PI / 180.0;
+    private const double Step = 1.0 * Math.PI / 180.0;
     private const double RadiusMin = 0.08;
     private const double RadiusMax = 0.90;
     private const double HorizontalScale = 0.45;
@@ -29,8 +29,14 @@ public static class StarMapBuilder
     private readonly record struct SpiralPoint(double Theta, double Radius, double Z, int N);
 
     public static async Task<StarGraph> BuildAsync(
-        string? repositoryPath, int maxNodes, CancellationToken ct)
+        string? repositoryPath,
+        int maxNodes,
+        CancellationToken ct,
+        StarMapLayoutParameters layout)
     {
+        var step = layout.StepDegrees * Math.PI / 180.0;
+        var radiusMin = layout.RadiusMin;
+        var radiusMax = layout.RadiusMax;
         if (string.IsNullOrWhiteSpace(repositoryPath))
         {
             return new StarGraph("none", Array.Empty<StarNode>(), Array.Empty<StarEdge>());
@@ -85,16 +91,16 @@ public static class StarMapBuilder
         var count = Math.Max(1, mainChain.Count);
         // 半径只随提交序号 n 指数增长；137° 只是纯旋转角，不参与半径。
         var b = count > 1
-            ? Math.Log(RadiusMax / RadiusMin) / (count - 1)
+            ? Math.Log(radiusMax / radiusMin) / (count - 1)
             : 0.05;
         b = Math.Clamp(b, 0.0005, 0.20);
 
         for (var n = 0; n < mainChain.Count; n++)
         {
-            var theta = n * Step;
+            var theta = n * step;
             points[mainChain[n]] = new SpiralPoint(
                 theta,
-                RadiusMin * Math.Exp(b * n),
+                radiusMin * Math.Exp(b * n),
                 n * Math.Sin(theta),
                 n);
         }
@@ -132,9 +138,9 @@ public static class StarMapBuilder
             for (var k = 0; k < chain.Count; k++)
             {
                 var local = k + 1;
-                var theta = (fork?.Theta ?? 0) + (local * Step);
+                var theta = (fork?.Theta ?? 0) + (local * step);
                 var n = (fork?.N ?? 0) + local;
-                var radius = RadiusMin * Math.Exp(b * n);
+                var radius = radiusMin * Math.Exp(b * n);
                 var z = n * Math.Sin(theta);
 
                 points[chain[k]] = new SpiralPoint(theta, radius, z, n);
@@ -152,12 +158,12 @@ public static class StarMapBuilder
             var record = records[i];
             var point = points.TryGetValue(record.Sha, out var spiral)
                 ? spiral
-                : new SpiralPoint(i * Step, RadiusMin, 0, i);
+                : new SpiralPoint(i * step, radiusMin, 0, i);
 
-            var horizontal = (point.Radius / maxRadius) * HorizontalScale;
+            var horizontal = (point.Radius / maxRadius) * layout.HorizontalScale;
             var x = 0.5 + (Math.Cos(point.Theta) * horizontal);
             var zAxis = 0.5 + (Math.Sin(point.Theta) * horizontal);
-            var y = 0.5 + ((point.Z / maxAbsZ) * VerticalScale);
+            var y = 0.5 + ((point.Z / maxAbsZ) * layout.VerticalScale);
 
             nodes[i] = new StarNode(
                 Sha: record.Sha,

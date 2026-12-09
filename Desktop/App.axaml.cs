@@ -15,6 +15,10 @@ public partial class App : Application
     /// <summary>Optional screenshot path; when set the shell renders itself and exits.</summary>
     internal static string? ScreenshotPath { get; set; }
 
+    /// <summary>星图调参参数（--starmap / 嵌入资源 / 默认值）。</summary>
+    internal static GitOrbita.Desktop.History.StarMapParameters StarMapParameters { get; set; } =
+        GitOrbita.Desktop.History.StarMapParameters.Default();
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()

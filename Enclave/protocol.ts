@@ -1,4 +1,4 @@
-export interface StarNode {
+﻿export interface StarNode {
   sha: string;
   index: number;
   x: number;
@@ -29,6 +29,20 @@ export interface SchemaMessage {
   fields: string[];
 }
 
+export interface ParamsMessage {
+  v: number;
+  type: 'params';
+  pointSize: number;
+  pointColor: string;
+  lineColor: string;
+  lineOpacity: number;
+  cameraZ: number;
+  zoomMin: number;
+  zoomMax: number;
+  rotateSensitivity: number;
+  coordinateScale: number;
+}
+
 export interface SnapshotMessage {
   v: number;
   type: 'snapshot';
@@ -47,4 +61,4 @@ export interface ChunkMessage {
   edges: StarEdge[];
 }
 
-export type ServerMessage = SchemaMessage | SnapshotMessage | ChunkMessage;
+export type ServerMessage = SchemaMessage | ParamsMessage | SnapshotMessage | ChunkMessage;

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
+using GitOrbita.Desktop.History;
 using GitOrbita.Desktop.Remote;
 using GitOrbita.Repository.Session;
 
@@ -50,9 +51,11 @@ internal static class Program
 
         App.InitialRepository = TakeArg("--repo");
         App.ScreenshotPath = TakeArg("--screenshot");
+        App.StarMapParameters = StarMapParameters.Load(TakeArg("--starmap"));
 
         var bridge = BridgeHost.StartAsync(
-            App.InitialRepository ?? SettingsStore.Load().SwimlaneRepo).GetAwaiter().GetResult();
+            App.InitialRepository ?? SettingsStore.Load().SwimlaneRepo,
+            App.StarMapParameters).GetAwaiter().GetResult();
         App.Bridge = bridge;
         try
         {
@@ -181,7 +184,13 @@ internal static class Program
             ? args[repoIndex + 1]
             : SettingsStore.Load().SwimlaneRepo;
 
-        await using var bridge = await BridgeHost.StartAsync(repoPath);
+        var starmapIndex = Array.IndexOf(args, "--starmap");
+        var starmapPath = starmapIndex >= 0 && starmapIndex + 1 < args.Length
+            ? args[starmapIndex + 1]
+            : null;
+
+        await using var bridge = await BridgeHost.StartAsync(
+            repoPath, StarMapParameters.Load(starmapPath));
         Console.WriteLine($"READY {bridge.PageUrl}");
         Console.WriteLine($"WS {bridge.WebSocketUrl}");
         Console.Out.Flush();

@@ -1,5 +1,5 @@
 ﻿import * as THREE from 'three';
-import type { StarEdge, StarNode } from './protocol';
+import type { ParamsMessage, StarEdge, StarNode } from './protocol';
 
 export class Starmap {
   private readonly renderer: THREE.WebGLRenderer;
@@ -16,6 +16,15 @@ export class Starmap {
   private edgeCount = 0;
   private drawnNodes = 0;
   private drawnEdges = 0;
+
+  private pointSizeValue = 0.012;
+  private pointColorValue = '#8FD0FF';
+  private lineColorValue = '#2A5D8F';
+  private lineOpacityValue = 0.35;
+  private zoomMinValue = 0.15;
+  private zoomMaxValue = 12;
+  private rotateSensitivityValue = 0.005;
+  private coordinateScaleValue = 2.2;
 
   private frames = 0;
   private lastFpsAt = performance.now();
@@ -60,8 +69,8 @@ export class Starmap {
     geometry.setDrawRange(0, 0);
 
     const material = new THREE.PointsMaterial({
-      color: 0x8fd0ff,
-      size: 0.012,
+      color: this.pointColorValue,
+      size: this.pointSizeValue,
       sizeAttenuation: true,
       transparent: true,
       opacity: 0.95,
@@ -79,9 +88,9 @@ export class Starmap {
     lineGeometry.setDrawRange(0, 0);
 
     const lineMaterial = new THREE.LineBasicMaterial({
-      color: 0x2a5d8f,
+      color: this.lineColorValue,
       transparent: true,
-      opacity: 0.35,
+      opacity: this.lineOpacityValue,
     });
 
     this.lines = new THREE.LineSegments(lineGeometry, lineMaterial);
@@ -99,9 +108,9 @@ export class Starmap {
       if (offset + 2 >= this.nodePositions.length) {
         continue;
       }
-      this.nodePositions[offset] = (node.x - 0.5) * 2.2;
-      this.nodePositions[offset + 1] = (node.y - 0.5) * 2.2;
-      this.nodePositions[offset + 2] = (node.z - 0.5) * 2.2;
+      this.nodePositions[offset] = (node.x - 0.5) * this.coordinateScaleValue;
+      this.nodePositions[offset + 1] = (node.y - 0.5) * this.coordinateScaleValue;
+      this.nodePositions[offset + 2] = (node.z - 0.5) * this.coordinateScaleValue;
     }
     this.drawnNodes = Math.min(this.drawnNodes + nodes.length, this.nodeCount);
 
@@ -129,6 +138,34 @@ export class Starmap {
     const lineGeometry = this.lines.geometry;
     lineGeometry.setDrawRange(0, this.drawnEdges * 2);
     (lineGeometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
+  }
+
+  public applyParams(params: ParamsMessage): void {
+    this.pointSizeValue = params.pointSize;
+    this.pointColorValue = params.pointColor;
+    this.lineColorValue = params.lineColor;
+    this.lineOpacityValue = params.lineOpacity;
+    this.zoomMinValue = params.zoomMin;
+    this.zoomMaxValue = params.zoomMax;
+    this.rotateSensitivityValue = params.rotateSensitivity;
+    this.coordinateScaleValue = params.coordinateScale;
+
+    if (this.points) {
+      const material = this.points.material as THREE.PointsMaterial;
+      material.size = params.pointSize;
+      material.color.set(params.pointColor);
+    }
+
+    if (this.lines) {
+      const material = this.lines.material as THREE.LineBasicMaterial;
+      material.color.set(params.lineColor);
+      material.opacity = params.lineOpacity;
+    }
+
+    this.camera.position.z = Math.min(
+      params.zoomMax,
+      Math.max(params.zoomMin, params.cameraZ),
+    );
   }
 
   private readonly animate = (): void => {
@@ -171,8 +208,8 @@ export class Starmap {
       this.lastX = event.clientX;
       this.lastY = event.clientY;
 
-      this.group.rotation.y += dx * 0.005;
-      this.group.rotation.x += dy * 0.005;
+      this.group.rotation.y += dx * this.rotateSensitivityValue;
+      this.group.rotation.x += dy * this.rotateSensitivityValue;
     });
 
     this.canvas.addEventListener('pointerup', (event) => {
@@ -184,7 +221,10 @@ export class Starmap {
       'wheel',
       (event) => {
         event.preventDefault();
-        this.camera.position.z = Math.min(12, Math.max(0.15, this.camera.position.z + event.deltaY * 0.0015));
+        this.camera.position.z = Math.min(
+          this.zoomMaxValue,
+          Math.max(this.zoomMinValue, this.camera.position.z + event.deltaY * 0.0015),
+        );
       },
       { passive: false },
     );

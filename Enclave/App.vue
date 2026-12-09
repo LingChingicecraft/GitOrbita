@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Starmap } from './Starmap';
 import type { ServerMessage } from './protocol';
@@ -68,6 +68,11 @@ onMounted(() => {
 
     if (message.type === 'schema') {
       status.value = '已握手';
+      return;
+    }
+
+    if (message.type === 'params') {
+      map?.applyParams(message);
       return;
     }
 

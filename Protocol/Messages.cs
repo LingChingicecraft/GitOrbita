@@ -1,4 +1,4 @@
-using System.Text.Encodings.Web;
+﻿using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace GitOrbita.Protocol;
@@ -27,6 +27,20 @@ public sealed record StarEdge(int A, int B);
 
 public sealed record SchemaMessage(int V, string Type, int SchemaVersion, string[] Fields);
 
+/// <summary>星图渲染参数（来自 starmap.json 的 render 段）。</summary>
+public sealed record ParamsMessage(
+    int V,
+    string Type,
+    double PointSize,
+    string PointColor,
+    string LineColor,
+    double LineOpacity,
+    double CameraZ,
+    double ZoomMin,
+    double ZoomMax,
+    double RotateSensitivity,
+    double CoordinateScale);
+
 public sealed record SnapshotMessage(int V, string Type, string RepoId, int TotalNodes, int TotalEdges);
 
 public sealed record ChunkMessage(
@@ -41,7 +55,7 @@ public sealed record ChunkMessage(
 public static class ProtocolJson
 {
     /// <summary>Protocol version. Bumped on breaking changes; peers reject mismatches.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {

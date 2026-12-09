@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "layout": {
+    "stepDegrees": 7.0,
+    "radiusMin": 0.08,
+    "radiusMax": 0.90,
+    "horizontalScale": 0.45,
+    "verticalScale": 0.45,
+    "maxNodes": 3000
+  },
+  "render": {
+    "pointSize": 0.012,
+    "pointColor": "#8FD0FF",
+    "lineColor": "#2A5D8F",
+    "lineOpacity": 0.35,
+    "cameraZ": 2.8,
+    "zoomMin": 0.15,
+    "zoomMax": 12.0,
+    "rotateSensitivity": 0.005,
+    "coordinateScale": 2.2
+  }
+}
