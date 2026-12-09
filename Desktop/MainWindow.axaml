@@ -755,14 +755,11 @@
                          FontSize="11"
                          TextWrapping="Wrap"
                          VerticalAlignment="Center" />
-              <ProgressBar x:Name="CommandLoadingBar"
-                           IsIndeterminate="True"
-                           IsVisible="False"
-                           Width="90"
-                           Height="4"
-                           Foreground="#7EE787"
-                           Background="#1B2A44"
-                           VerticalAlignment="Center" />
+              <controls:LoadingSpinner x:Name="CommandLoadingBar"
+                                       IsVisible="False"
+                                       Width="22"
+                                       Height="22"
+                                       VerticalAlignment="Center" />
             </StackPanel>
             <Border x:Name="CommandDrawer"
                     Grid.RowSpan="3"
