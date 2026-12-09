@@ -1283,7 +1283,8 @@ public partial class MainWindow : Window
 
         try
         {
-            this.commandSuggestions = await CommandClassifier.SuggestAsync(path, CancellationToken.None);
+            this.commandSuggestions = await Task.Run(
+                () => CommandClassifier.SuggestAsync(path, CancellationToken.None));
             this.commandsLoaded = true;
             this.RebuildCommandEntries();
         }
