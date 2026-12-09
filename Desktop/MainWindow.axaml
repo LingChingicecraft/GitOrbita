@@ -980,7 +980,7 @@
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="2. 两个集合" Foreground="#8FD0FF" FontSize="14" />
-                <TextBlock Text="保证集 G：从 HEAD、本地分支、远端跟踪分支、标签等引用出发，能到达的提交，加上工作区与索引内容。"
+                <TextBlock Text="保证集 G：从 HEAD、本地分支、远端跟踪分支、标签等引用出发，能到达的提交，加上这些 ref tip 的快照文件内容、工作区与索引内容。"
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
                 <TextBlock Text="持有集 Rec：对象库里所有对象，加上工作区与索引内容。"
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
