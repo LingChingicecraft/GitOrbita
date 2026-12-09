@@ -13,6 +13,14 @@ interface LayoutParameters {
   maxNodes: number;
 }
 
+interface RenderState {
+  cameraZ: number;
+  zoomMin: number;
+  zoomMax: number;
+  coordinateScale: number;
+  [key: string]: unknown;
+}
+
 const presets = (presetsJson as { presets: { name: string; layout: LayoutParameters }[] }).presets;
 const fallbackLayout: LayoutParameters = {
   stepDegrees: 47,
@@ -21,6 +29,12 @@ const fallbackLayout: LayoutParameters = {
   horizontalScale: 0.45,
   verticalScale: 0.35,
   maxNodes: 3000,
+};
+const fallbackRender: RenderState = {
+  cameraZ: 2.8,
+  zoomMin: 0.15,
+  zoomMax: 12,
+  coordinateScale: 2.2,
 };
 
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -34,8 +48,10 @@ const fps = ref(0);
 const activeDirs = ref<PanDirection[]>([]);
 const drawerOpen = ref(false);
 const saving = ref(false);
+const layoutLoaded = ref(false);
 const presetName = ref(presets[0]?.name ?? '默认');
 const layout = ref<LayoutParameters>({ ...(presets[0]?.layout ?? fallbackLayout) });
+const render = ref<RenderState>({ ...fallbackRender });
 
 let map: Starmap | undefined;
 let socket: WebSocket | undefined;
@@ -176,36 +192,67 @@ async function loadLayout(): Promise<void> {
   try {
     const response = await fetch(`/${tokenFromPath()}/layout`);
     if (!response.ok) {
+      layoutLoaded.value = true;
       return;
     }
 
     const data = (await response.json()) as Record<string, unknown>;
+    const layoutData = (data.layout ?? data) as Record<string, unknown>;
     layout.value = {
-      stepDegrees: Number(data.stepDegrees ?? data.StepDegrees ?? layout.value.stepDegrees),
-      radiusMin: Number(data.radiusMin ?? data.RadiusMin ?? layout.value.radiusMin),
-      radiusMax: Number(data.radiusMax ?? data.RadiusMax ?? layout.value.radiusMax),
-      horizontalScale: Number(
-        data.horizontalScale ?? data.HorizontalScale ?? layout.value.horizontalScale,
-      ),
-      verticalScale: Number(
-        data.verticalScale ?? data.VerticalScale ?? layout.value.verticalScale,
-      ),
-      maxNodes: Number(data.maxNodes ?? data.MaxNodes ?? layout.value.maxNodes),
+      stepDegrees: Number(layoutData.stepDegrees ?? layout.value.stepDegrees),
+      radiusMin: Number(layoutData.radiusMin ?? layout.value.radiusMin),
+      radiusMax: Number(layoutData.radiusMax ?? layout.value.radiusMax),
+      horizontalScale: Number(layoutData.horizontalScale ?? layout.value.horizontalScale),
+      verticalScale: Number(layoutData.verticalScale ?? layout.value.verticalScale),
+      maxNodes: Number(layoutData.maxNodes ?? layout.value.maxNodes),
     };
+
+    const renderData = (data.render ?? {}) as Record<string, unknown>;
+    render.value = {
+      ...render.value,
+      ...renderData,
+      cameraZ: Number(renderData.cameraZ ?? render.value.cameraZ),
+      zoomMin: Number(renderData.zoomMin ?? render.value.zoomMin),
+      zoomMax: Number(renderData.zoomMax ?? render.value.zoomMax),
+      coordinateScale: Number(renderData.coordinateScale ?? render.value.coordinateScale),
+    };
+
+    const match = presets.find((preset) =>
+      Object.entries(preset.layout).every(
+        ([key, value]) => Number(layout.value[key as keyof LayoutParameters]) === Number(value),
+      ),
+    );
+    presetName.value = match?.name ?? '自定义';
   } catch {
     // 读取失败时保留预设值。
+  } finally {
+    layoutLoaded.value = true;
   }
 }
 
 async function saveLayout(): Promise<void> {
   const step = Number(layout.value.stepDegrees);
   layout.value.stepDegrees = Number.isFinite(step) ? Math.min(3600, Math.max(0, step)) : 0;
+
+  const cameraZ = Number(render.value.cameraZ);
+  render.value.cameraZ = Number.isFinite(cameraZ) ? Math.min(50, Math.max(0.2, cameraZ)) : 2.8;
+  const zoomMin = Number(render.value.zoomMin);
+  render.value.zoomMin = Number.isFinite(zoomMin) ? Math.min(100, Math.max(0.01, zoomMin)) : 0.15;
+  const zoomMax = Number(render.value.zoomMax);
+  render.value.zoomMax = Number.isFinite(zoomMax)
+    ? Math.min(100, Math.max(0.02, zoomMax))
+    : 12;
+  const coordinateScale = Number(render.value.coordinateScale);
+  render.value.coordinateScale = Number.isFinite(coordinateScale)
+    ? Math.min(20, Math.max(0.1, coordinateScale))
+    : 2.2;
+
   saving.value = true;
   try {
     await fetch(`/${tokenFromPath()}/layout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(layout.value),
+      body: JSON.stringify({ layout: layout.value, render: render.value }),
     });
     location.reload();
   } finally {
@@ -309,7 +356,7 @@ onBeforeUnmount(() => {
 <template>
   <canvas ref="canvas" class="star-canvas"></canvas>
 
-  <button v-show="!drawerOpen" type="button" class="layout-toggle" @click="drawerOpen = true">
+  <button v-show="!drawerOpen" type="button" class="layout-toggle" :disabled="!layoutLoaded" @click="drawerOpen = true">
     星图排布
   </button>
 
@@ -334,6 +381,7 @@ onBeforeUnmount(() => {
       <label class="field">
         <span>默认排布</span>
         <select v-model="presetName" @change="applyPreset(presetName)">
+          <option value="自定义">自定义</option>
           <option v-for="preset in presets" :key="preset.name" :value="preset.name">
             {{ preset.name }}
           </option>
@@ -363,10 +411,28 @@ onBeforeUnmount(() => {
         <span>节点上限</span>
         <input v-model.number="layout.maxNodes" type="number" step="100" min="1" max="20000" />
       </label>
+
+      <div class="section-title">视角 / 深度</div>
+      <label class="field">
+        <span>相机距离</span>
+        <input v-model.number="render.cameraZ" type="number" step="0.1" min="0.2" max="50" />
+      </label>
+      <label class="field">
+        <span>最近距离</span>
+        <input v-model.number="render.zoomMin" type="number" step="0.01" min="0.01" max="100" />
+      </label>
+      <label class="field">
+        <span>最远距离</span>
+        <input v-model.number="render.zoomMax" type="number" step="0.5" min="0.02" max="100" />
+      </label>
+      <label class="field">
+        <span>坐标缩放</span>
+        <input v-model.number="render.coordinateScale" type="number" step="0.1" min="0.1" max="20" />
+      </label>
     </div>
 
     <footer class="drawer-foot">
-      <button type="button" class="save-btn" :disabled="saving" @click="saveLayout">
+      <button type="button" class="save-btn" :disabled="saving || !layoutLoaded" @click="saveLayout">
         {{ saving ? '保存中…' : '保存' }}
       </button>
     </footer>
@@ -511,6 +577,15 @@ onBeforeUnmount(() => {
   padding: 14px 16px;
   border-bottom: 1px solid rgba(42, 93, 143, 0.6);
   font: 14px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.section-title {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(42, 93, 143, 0.45);
+  color: #8fd0ff;
+  font: 12px/1.4 'Segoe UI', 'Microsoft YaHei', sans-serif;
   letter-spacing: 0.04em;
 }
 

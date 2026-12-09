@@ -62,9 +62,10 @@ internal sealed class BridgeHost : IAsyncDisposable
 
     private async Task StartCoreAsync()
     {
-        if (StarMapParameters.LoadUserLayout() is { } savedLayout)
+        if (StarMapParameters.LoadUserState() is { } saved)
         {
-            this.parameters.Layout = savedLayout;
+            this.parameters.Layout = saved.Layout;
+            this.parameters.Render = saved.Render;
         }
 
         var distPath = ResolveDistPath();
@@ -105,18 +106,29 @@ internal sealed class BridgeHost : IAsyncDisposable
             {
                 using var reader = new StreamReader(context.Request.Body);
                 var json = await reader.ReadToEndAsync();
-                var layout = JsonSerializer.Deserialize<StarMapLayoutParameters>(
-                    json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                var state = JsonSerializer.Deserialize<StarMapUserState>(json, options);
+                var layout = state?.Layout;
+                if (layout is null)
+                {
+                    layout = JsonSerializer.Deserialize<StarMapLayoutParameters>(json, options);
+                }
+
                 if (layout is null)
                 {
                     context.Response.StatusCode = StatusCodes.Status400BadRequest;
                     return;
                 }
 
-                var holder = new StarMapParameters { Layout = layout };
+                var holder = new StarMapParameters
+                {
+                    Layout = layout,
+                    Render = state?.Render ?? this.parameters.Render,
+                };
                 holder.Normalize();
                 this.parameters.Layout = holder.Layout;
-                StarMapParameters.SaveUserLayout(holder.Layout);
+                this.parameters.Render = holder.Render;
+                StarMapParameters.SaveUserState(holder.Layout, holder.Render);
                 context.Response.StatusCode = StatusCodes.Status200OK;
                 await context.Response.WriteAsync("ok");
             }
@@ -129,7 +141,11 @@ internal sealed class BridgeHost : IAsyncDisposable
         app.MapGet("/" + token + "/layout", () =>
         {
             var json = JsonSerializer.Serialize(
-                this.parameters.Layout,
+                new
+                {
+                    layout = this.parameters.Layout,
+                    render = this.parameters.Render,
+                },
                 new JsonSerializerOptions(JsonSerializerDefaults.Web));
             return Results.Text(json, "application/json");
         });

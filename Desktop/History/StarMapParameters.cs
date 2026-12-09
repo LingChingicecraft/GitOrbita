@@ -66,6 +66,13 @@ public sealed class StarMapRenderParameters
 /// 星图调参参数。开发时通过 --starmap &lt;path&gt; 读取仓库根目录的 starmap.json；
 /// 发布时使用嵌入资源；都没有则用内置默认值。
 /// </summary>
+public sealed class StarMapUserState
+{
+    public StarMapLayoutParameters Layout { get; set; } = new();
+
+    public StarMapRenderParameters Render { get; set; } = new();
+}
+
 public sealed class StarMapParameters
 {
     private static readonly JsonSerializerOptions Options = new()
@@ -189,7 +196,7 @@ public sealed class StarMapParameters
     public static string UserLayoutPath =>
         Path.Combine(AppContext.BaseDirectory, "data", "starmap-user.json");
 
-    public static StarMapLayoutParameters? LoadUserLayout()
+    public static StarMapUserState? LoadUserState()
     {
         try
         {
@@ -198,16 +205,47 @@ public sealed class StarMapParameters
                 return null;
             }
 
-            var layout = JsonSerializer.Deserialize<StarMapLayoutParameters>(
-                File.ReadAllText(UserLayoutPath), Options);
-            if (layout is null)
+            var text = File.ReadAllText(UserLayoutPath);
+            StarMapUserState? state = null;
+            try
+            {
+                state = JsonSerializer.Deserialize<StarMapUserState>(text, Options);
+            }
+            catch
+            {
+            }
+
+            if (state?.Layout is null)
+            {
+                try
+                {
+                    var legacy = JsonSerializer.Deserialize<StarMapLayoutParameters>(text, Options);
+                    if (legacy is not null)
+                    {
+                        state = new StarMapUserState { Layout = legacy };
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            if (state?.Layout is null)
             {
                 return null;
             }
 
-            var holder = new StarMapParameters { Layout = layout };
+            var holder = new StarMapParameters
+            {
+                Layout = state.Layout,
+                Render = state.Render ?? new StarMapRenderParameters(),
+            };
             holder.Normalize();
-            return holder.Layout;
+            return new StarMapUserState
+            {
+                Layout = holder.Layout,
+                Render = holder.Render,
+            };
         }
         catch
         {
@@ -215,7 +253,9 @@ public sealed class StarMapParameters
         }
     }
 
-    public static void SaveUserLayout(StarMapLayoutParameters layout)
+    public static void SaveUserState(
+        StarMapLayoutParameters layout,
+        StarMapRenderParameters render)
     {
         try
         {
@@ -227,12 +267,20 @@ public sealed class StarMapParameters
 
             File.WriteAllText(
                 UserLayoutPath,
-                JsonSerializer.Serialize(layout, Options));
+                JsonSerializer.Serialize(new StarMapUserState { Layout = layout, Render = render }, Options));
         }
         catch
         {
             // 保存失败不影响当前会话。
         }
+    }
+
+    public static StarMapLayoutParameters? LoadUserLayout() => LoadUserState()?.Layout;
+
+    public static void SaveUserLayout(StarMapLayoutParameters layout)
+    {
+        var state = LoadUserState();
+        SaveUserState(layout, state?.Render ?? new StarMapRenderParameters());
     }
 
     private static double Clamp(double value, double min, double max) =>
