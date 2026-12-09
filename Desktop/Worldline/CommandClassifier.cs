@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -28,6 +28,13 @@ public sealed record CommandClassification(
     bool HoldingsMonotonic,
     string Detail);
 
+public sealed record CommandSuggestion(
+    CommandRequest Request,
+    string CommandText,
+    string Description,
+    string Verdict,
+    string Detail);
+
 /// <summary>
 /// Minimal C# adapter: build a symbolic world from the current repository,
 /// apply one command's expected delta, and let the F# core classify it.
@@ -40,6 +47,52 @@ public static class CommandClassifier
         string repositoryPath, CommandRequest request, CancellationToken ct = default)
     {
         var state = await ReadStateAsync(repositoryPath, ct);
+        return ClassifyState(state, request);
+    }
+
+    public static async Task<IReadOnlyList<CommandSuggestion>> SuggestAsync(
+        string repositoryPath, CancellationToken ct = default)
+    {
+        var state = await ReadStateAsync(repositoryPath, ct);
+        var suggestions = new List<CommandSuggestion>();
+
+        void Add(CommandRequest request, string commandText, string description)
+        {
+            var result = ClassifyState(state, request);
+            suggestions.Add(new CommandSuggestion(
+                request, commandText, description, result.Verdict, result.Detail));
+        }
+
+        Add(new CommandRequest(CommandKind.Commit), "git commit -m \"...\"", "提交当前暂存内容");
+
+        Add(new CommandRequest(CommandKind.CleanUntracked), "git clean -fd", "删除未跟踪文件");
+
+        var parent = state.HeadAddress is not null &&
+                     state.Parents.TryGetValue(state.HeadAddress, out var parents)
+            ? parents.FirstOrDefault()
+            : null;
+        if (!string.IsNullOrWhiteSpace(parent))
+        {
+            Add(new CommandRequest(CommandKind.ResetSoft), "git reset --soft HEAD~1", "回退最近一次提交，保留工作区");
+        }
+
+        if (state.World.Worktree.Length > 0)
+        {
+            Add(new CommandRequest(CommandKind.ResetHard), "git reset --hard HEAD", "丢弃工作区修改与未跟踪内容");
+        }
+
+        var branch = state.LocalBranches.FirstOrDefault(
+            name => !string.Equals(name, state.HeadBranch, StringComparison.Ordinal));
+        if (!string.IsNullOrWhiteSpace(branch))
+        {
+            Add(new CommandRequest(CommandKind.DeleteBranch, branch), $"git branch -D {branch}", "删除本地分支");
+        }
+
+        return suggestions;
+    }
+
+    private static CommandClassification ClassifyState(RepoState state, CommandRequest request)
+    {
         var before = state.World;
         var after = Clone(before);
         string detail;
@@ -231,7 +284,8 @@ public static class CommandClassifier
             snapshot.HeadBranch,
             snapshot.HeadAddress,
             parents,
-            untracked);
+            untracked,
+            snapshot.LocalBranches.Select(branch => branch.Name).ToArray());
     }
 
     private sealed record RepoState(
@@ -239,5 +293,6 @@ public static class CommandClassifier
         string? HeadBranch,
         string? HeadAddress,
         IReadOnlyDictionary<string, string[]> Parents,
-        IReadOnlySet<string> UntrackedHashes);
+        IReadOnlySet<string> UntrackedHashes,
+        IReadOnlyList<string> LocalBranches);
 }

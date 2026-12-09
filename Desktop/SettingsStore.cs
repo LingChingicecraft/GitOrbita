@@ -13,6 +13,9 @@ public sealed class AppSettings
 
     /// <summary>远端主机：用户选择过“不再询问”。</summary>
     public List<string> SuppressedProbeHosts { get; set; } = new();
+
+    /// <summary>命令辅助执行深度：1–4。</summary>
+    public int CommandDepth { get; set; } = 1;
 }
 
 /// <summary>

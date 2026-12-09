@@ -13,6 +13,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using GitOrbita.Desktop.Diagnostics;
+using GitOrbita.Desktop.Worldline;
 using GitOrbita.Desktop.History;
 using GitOrbita.Desktop.Remote;
 
@@ -35,6 +36,9 @@ public partial class MainWindow : Window
     private IReadOnlyList<GraphRow> swimlaneRows = Array.Empty<GraphRow>();
     private string? swimlaneRepoPath;
     private IReadOnlyList<ObservationFileInfo> observationFiles = Array.Empty<ObservationFileInfo>();
+    private bool commandsLoaded;
+    private string? commandsRepoPath;
+    private IReadOnlyList<CommandSuggestion> commandSuggestions = Array.Empty<CommandSuggestion>();
     private bool draggingSplitter;
     private double dragStartX;
     private double dragStartWidth;
@@ -46,6 +50,7 @@ public partial class MainWindow : Window
         this.settings = SettingsStore.Load();
         this.UpdateSuppressedHostsText();
         this.RefreshObservationsUi();
+        this.CommandDepthBox.SelectedIndex = Math.Clamp(this.settings.CommandDepth, 1, 4) - 1;
 
         var bridge = App.Bridge;
         if (bridge is null)
@@ -63,8 +68,13 @@ public partial class MainWindow : Window
             {
                 this.TryAttachStarMap();
                 this.TryLoadTracks();
+                this.TryLoadCommands();
             };
-            this.Opened += (_, _) => this.TryAttachStarMap();
+            this.Opened += (_, _) =>
+            {
+                this.TryAttachStarMap();
+                this.TryLoadCommands();
+            };
         }
 
         this.Swimlane.RowSelected += (_, row) => this.ShowDetail(row);
@@ -202,6 +212,9 @@ public partial class MainWindow : Window
             {
                 App.Bridge.RepositoryPath = path;
             }
+
+            this.commandsLoaded = false;
+            this.commandSuggestions = Array.Empty<CommandSuggestion>();
             this.SwimlaneStatus.Text =
                 $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道";
             this.settings.SwimlaneRepo = path;
@@ -1189,6 +1202,101 @@ public partial class MainWindow : Window
         this.StatusDiag.Text = "诊断：占位（未实现）";
     }
 
+    private async void TryLoadCommands()
+    {
+        if (this.commandsLoaded || this.MainTabs.SelectedIndex != 7)
+        {
+            return;
+        }
+
+        var path = this.RepoPathBox.Text?.Trim();
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+        {
+            this.CommandStatus.Text = "请先打开仓库";
+            return;
+        }
+
+        this.commandsLoaded = true;
+        this.commandsRepoPath = path;
+        this.CommandRepoText.Text = "仓库：" + path;
+        this.CommandStatus.Text = "正在分类…";
+
+        try
+        {
+            this.commandSuggestions = await CommandClassifier.SuggestAsync(path, CancellationToken.None);
+            this.RebuildCommandEntries();
+        }
+        catch (Exception ex)
+        {
+            this.CommandStatus.Text = "分类失败：" + ex.Message;
+        }
+    }
+
+    private void OnCommandDepthChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        var depth = this.CommandDepthBox.SelectedIndex + 1;
+        if (depth is < 1 or > 4)
+        {
+            return;
+        }
+
+        this.settings.CommandDepth = depth;
+        SettingsStore.Save(this.settings);
+        this.RebuildCommandEntries();
+    }
+
+    private void RebuildCommandEntries()
+    {
+        var depth = Math.Clamp(this.settings.CommandDepth, 1, 4);
+        this.CommandDepthText.Text = depth switch
+        {
+            1 => "执行深度：1 级 · 复制并打开终端",
+            2 => "执行深度：2 级 · 只复制命令",
+            3 => "执行深度：3 级 · 只显示命令",
+            _ => "执行深度：4 级 · 不显示命令",
+        };
+
+        this.CommandList.IsVisible = depth != 4;
+        this.CommandList.ItemsSource = depth == 4
+            ? null
+            : this.commandSuggestions
+                .Select(suggestion => new CommandEntry { Suggestion = suggestion, Depth = depth })
+                .ToList();
+
+        this.CommandStatus.Text = depth == 4
+            ? "命令显示已关闭（4 级）。"
+            : this.commandSuggestions.Count == 0
+                ? ""
+                : $"共 {this.commandSuggestions.Count} 条建议；点击右侧按钮执行对应深度动作。";
+    }
+
+    private async void OnCommandActionClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is not CommandEntry entry)
+        {
+            return;
+        }
+
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null)
+        {
+            await clipboard.SetTextAsync(entry.CommandText);
+        }
+
+        if (entry.Depth == 1 && !string.IsNullOrEmpty(this.commandsRepoPath))
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/k cd /d \"{this.commandsRepoPath}\"",
+                UseShellExecute = true,
+            });
+        }
+
+        this.CommandStatus.Text = entry.Depth == 1
+            ? $"已复制并打开终端：{entry.CommandText}"
+            : $"已复制：{entry.CommandText}";
+    }
     private async void OnOpenStarRepoClick(object? sender, RoutedEventArgs e)
     {
         var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
