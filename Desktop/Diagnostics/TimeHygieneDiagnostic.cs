@@ -109,7 +109,7 @@ public static class TimeHygieneDiagnostic
 
                 }
 
-                if (!SameIdentity(child.Author, child.Committer))
+                if (!IsPlatformCommitter(child.Committer) && !SameEmail(child.Author, child.Committer))
                 {
                     findings.Add(new DiagnosticFinding
                     {
@@ -133,7 +133,7 @@ public static class TimeHygieneDiagnostic
 
             // 时区跳变按“同一个提交者”的时间线判断：跨人跳时区是多人协作的常态，不是问题。
             var byCommitter = commits.Values
-                .GroupBy(c => $"{c.Committer.Name}\u0000{c.Committer.MailAddress?.ToLowerInvariant()}")
+                .GroupBy(c => (c.Committer.MailAddress ?? c.Committer.Name).ToLowerInvariant())
                 .Where(g => g.Count() > 1);
 
             foreach (var group in byCommitter)
@@ -214,9 +214,21 @@ public static class TimeHygieneDiagnostic
         Findings = Array.Empty<DiagnosticFinding>(),
     };
 
-    private static bool SameIdentity(Signature author, Signature committer) =>
-        string.Equals(author.Name, committer.Name, StringComparison.Ordinal) &&
-        string.Equals(author.MailAddress, committer.MailAddress, StringComparison.OrdinalIgnoreCase);
+    private static bool SameEmail(Signature author, Signature committer) =>
+        string.Equals(
+            author.MailAddress ?? string.Empty,
+            committer.MailAddress ?? string.Empty,
+            StringComparison.OrdinalIgnoreCase);
+
+    // 平台/机器人代提交是正常行为，不当作身份不一致。
+    private static bool IsPlatformCommitter(Signature committer)
+    {
+        var mail = committer.MailAddress ?? string.Empty;
+        return mail.Equals("noreply@github.com", StringComparison.OrdinalIgnoreCase) ||
+               mail.EndsWith("@users.noreply.github.com", StringComparison.OrdinalIgnoreCase) ||
+               mail.Equals("noreply@gitlab.com", StringComparison.OrdinalIgnoreCase) ||
+               mail.Equals("noreply@bitbucket.org", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string Short(ContentAddress sha) => sha.ToString()[..7];
 
