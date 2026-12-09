@@ -590,10 +590,10 @@
         </Grid>
       </TabItem>
 
-      <TabItem Header="设置">
+      <TabItem Header="选项">
         <Border Padding="24">
           <StackPanel Spacing="10">
-            <TextBlock Text="设置" Foreground="#CFE3FF" FontSize="18" />
+            <TextBlock Text="选项" Foreground="#CFE3FF" FontSize="18" />
             <TextBlock Text="只写应用目录、联网克制、诊断缓存位置等。" Foreground="#8AA4C8" TextWrapping="Wrap" />
 
             <TextBlock Text="远端凭据提示" Foreground="#CFE3FF" FontSize="14" Margin="0,8,0,0" />

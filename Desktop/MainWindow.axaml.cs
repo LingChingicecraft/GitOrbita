@@ -833,7 +833,7 @@ public partial class MainWindow : Window
 
         this.UpdateSuppressedHostsText();
         this.SyncConsentBanner.IsVisible = false;
-        this.SyncDiagStatus.Text = $"已记住：不再询问 {pending.Host}。可在“设置”撤销。";
+        this.SyncDiagStatus.Text = $"已记住：不再询问 {pending.Host}。可在“选项”撤销。";
         this.pendingConsent = null;
     }
 

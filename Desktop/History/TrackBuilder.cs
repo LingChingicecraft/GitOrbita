@@ -1,11 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using GitOrbita.Repository;
-using GitOrbita.Repository.Structures;
-using Repo = GitOrbita.Repository.Repository;
+using GitOrbita.Repository.Session;
 
 namespace GitOrbita.Desktop.History;
 
@@ -69,8 +67,8 @@ public sealed class TrackDiagram
 }
 
 /// <summary>
-/// Metro-style track diagram: one horizontal track per branch, stations at commits,
-/// turnouts where branches fork or merge.
+/// Metro-style track diagram: one vertical column per branch, stations at commits,
+/// turnouts where branches fork or merge. Data comes from the D3 session.
 /// </summary>
 public static class TrackBuilder
 {
@@ -82,123 +80,130 @@ public static class TrackBuilder
 
     public static async Task<TrackDiagram> BuildAsync(string repositoryPath, CancellationToken ct)
     {
-        using var repository = await Repo.Factory.OpenStructureAsync(repositoryPath);
+        var opened = await RepositorySessions.OpenAsync(repositoryPath, ct);
+        if (!opened.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"无法打开仓库：{opened.Error?.Kind}: {opened.Error?.Message}");
+        }
 
-        var headName = repository.Head?.Name;
+        await using var session = opened.Session!;
+        var snapshot = await session.ReadSnapshotAsync(ct);
+        var headName = snapshot.HeadBranch;
+
+        var branches = snapshot.LocalBranches
+            .OrderBy(b => string.Equals(b.Name, headName, StringComparison.Ordinal) ? 0 : 1)
+            .ThenBy(b => b.Name, StringComparer.Ordinal)
+            .Select(b => new BranchView(b.Name, b.Address, false))
+            .Concat(snapshot.RemoteBranches
+                .Where(b => !b.Name.EndsWith("/HEAD", StringComparison.Ordinal))
+                .OrderBy(b => b.Name, StringComparer.Ordinal)
+                .Select(b => new BranchView(b.Name, b.Address, true)))
+            .ToList();
 
         // Reachable from HEAD: used for the "hide merged" filter.
-        var headReachable = new HashSet<ContentAddress>();
-        if (repository.Head is { } headTip)
+        var headReachable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrEmpty(snapshot.HeadAddress))
         {
-            var headQueue = new Queue<ContentAddress>();
-            headQueue.Enqueue(headTip.Head);
-            while (headQueue.Count > 0 && headReachable.Count < 5000)
+            var queue = new Queue<string>();
+            queue.Enqueue(snapshot.HeadAddress);
+            while (queue.Count > 0 && headReachable.Count < 5000)
             {
-                var reachSha = headQueue.Dequeue();
-                if (!headReachable.Add(reachSha))
+                ct.ThrowIfCancellationRequested();
+                var sha = queue.Dequeue();
+                if (!headReachable.Add(sha))
                 {
                     continue;
                 }
 
-                var reachCommit = await repository.GetCommitAsync(reachSha);
-                if (reachCommit is null)
+                var commit = await session.ReadCommitAsync(sha, ct);
+                if (commit is null)
                 {
                     continue;
                 }
 
-                foreach (var reachParent in reachCommit.Parents)
+                foreach (var parent in commit.Parents)
                 {
-                    headQueue.Enqueue(reachParent);
+                    queue.Enqueue(parent);
                 }
             }
         }
 
-        var headCommitSha = repository.Head?.Head;
-        var locals = repository.BranchesAll.Values
-            .SelectMany(b => b)
-            .Where(b => !b.IsRemote)
-            .OrderBy(b => b.Name == headName ? 0 : 1)
-            .ThenBy(b => b.Name, StringComparer.Ordinal);
-        var remotes = repository.BranchesAll.Values
-            .SelectMany(b => b)
-            .Where(b => b.IsRemote && !b.Name.EndsWith("/HEAD", StringComparison.Ordinal))
-            .OrderBy(b => b.Name, StringComparer.Ordinal);
-
-        var branches = locals.Concat(remotes).ToList();
         var tracks = new List<TrackInfo>(branches.Count);
-        var owner = new Dictionary<ContentAddress, int>();
+        var owner = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var stations = new List<TrackStation>();
         var pending = new List<(string OlderSha, int FromTrack, int ToTrack, string NewerSha)>();
 
         for (var track = 0; track < branches.Count && stations.Count < MaxStations; track++)
         {
             var branch = branches[track];
-            var tipCommit = await repository.GetCommitAsync(branch.Head);
+            var tipCommit = await session.ReadCommitAsync(branch.Address, ct);
+
             tracks.Add(new TrackInfo
             {
                 Name = branch.Name,
                 Index = track,
                 IsRemote = branch.IsRemote,
-                IsMerged = headCommitSha is { } headSha &&
-                           !branch.Head.Equals(headSha) &&
-                           headReachable.Contains(branch.Head),
+                IsMerged = !string.IsNullOrEmpty(snapshot.HeadAddress) &&
+                           !string.Equals(branch.Address, snapshot.HeadAddress, StringComparison.OrdinalIgnoreCase) &&
+                           headReachable.Contains(branch.Address),
                 TipTime = tipCommit?.Committer.Date,
             });
 
-            // A branch whose tip is already part of an earlier track still gets its own
-            // station (same x) plus a turnout, so every track is visible.
-            if (owner.TryGetValue(branch.Head, out var sharedTrack))
+            // A branch whose tip is already part of an earlier track still gets its own station.
+            if (owner.TryGetValue(branch.Address, out var sharedTrack))
             {
-                var sharedCommit = await repository.GetCommitAsync(branch.Head);
-                if (sharedCommit is not null)
+                if (tipCommit is not null)
                 {
                     stations.Add(new TrackStation
                     {
-                        Sha = branch.Head.ToString(),
-                        ShortSha = branch.Head.ToString()[..7],
-                        Subject = sharedCommit.Subject,
-                        Author = sharedCommit.Author.Name,
-                        Time = sharedCommit.Committer.Date,
+                        Sha = branch.Address,
+                        ShortSha = branch.Address[..7],
+                        Subject = tipCommit.Subject,
+                        Author = tipCommit.Author.Name,
+                        Time = tipCommit.Committer.Date,
                         Track = track,
-                        Parents = sharedCommit.Parents.Select(p => p.ToString()).ToArray(),
+                        Parents = tipCommit.Parents.ToArray(),
                     });
-                    pending.Add((branch.Head.ToString(), sharedTrack, track, branch.Head.ToString()));
+                    pending.Add((branch.Address, sharedTrack, track, branch.Address));
                 }
 
                 continue;
             }
 
-            var sha = branch.Head;
+            var sha = branch.Address;
             var steps = 0;
             var lastSha = string.Empty;
 
             while (steps < MaxPerTrack && stations.Count < MaxStations)
             {
+                ct.ThrowIfCancellationRequested();
+
                 if (owner.TryGetValue(sha, out var otherTrack))
                 {
-                    pending.Add((sha.ToString(), otherTrack, track, lastSha));
+                    pending.Add((sha, otherTrack, track, lastSha));
                     break;
                 }
 
-                var commit = await repository.GetCommitAsync(sha);
+                var commit = await session.ReadCommitAsync(sha, ct);
                 if (commit is null)
                 {
                     break;
                 }
 
                 owner[sha] = track;
-                var station = new TrackStation
+                stations.Add(new TrackStation
                 {
-                    Sha = sha.ToString(),
-                    ShortSha = sha.ToString()[..7],
+                    Sha = sha,
+                    ShortSha = sha[..7],
                     Subject = commit.Subject,
                     Author = commit.Author.Name,
                     Time = commit.Committer.Date,
                     Track = track,
-                    Parents = commit.Parents.Select(p => p.ToString()).ToArray(),
-                };
-                stations.Add(station);
-                lastSha = station.Sha;
+                    Parents = commit.Parents.ToArray(),
+                });
+
+                lastSha = sha;
                 steps++;
 
                 if (commit.Parents.Count == 0)
@@ -210,12 +215,10 @@ public static class TrackBuilder
             }
         }
 
-        // X axis is a shared timeline: oldest to newest.
-        // Same commit always gets the same x, even when it appears on multiple tracks.
         // Time runs top (newest) to bottom (oldest), matching the swimlane reading order.
-        var yBySha = new Dictionary<string, double>(StringComparer.Ordinal);
+        var yBySha = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         var ordered = stations
-            .GroupBy(s => s.Sha, StringComparer.Ordinal)
+            .GroupBy(s => s.Sha, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.First())
             .OrderByDescending(s => s.Time)
             .ThenBy(s => s.Sha, StringComparer.Ordinal)
@@ -230,11 +233,11 @@ public static class TrackBuilder
             station.Y = yBySha[station.Sha];
         }
 
-        var bySha = stations
-            .GroupBy(s => s.Sha, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var turnouts = new List<TrackTurnout>();
         var seen = new HashSet<(int, int, string)>();
+        var bySha = stations
+            .GroupBy(s => s.Sha, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         void AddTurnout(string older, string newer, int fromTrack, int toTrack, bool solid)
         {
@@ -258,21 +261,18 @@ public static class TrackBuilder
             });
         }
 
-        // Forks: branch stopped at a commit owned by an earlier track.
-        // Reachability from a track's tip, cached per track. Used to decide whether the branch
-        // is still diverging (real fork) or already merged into the line it returns to (hint).
-        var reachCache = new Dictionary<int, HashSet<ContentAddress>>();
+        var reachCache = new Dictionary<int, HashSet<string>>();
 
-        async Task<HashSet<ContentAddress>> ReachableFromTrackAsync(int track)
+        async Task<HashSet<string>> ReachableFromTrackAsync(int track)
         {
             if (reachCache.TryGetValue(track, out var cached))
             {
                 return cached;
             }
 
-            var set = new HashSet<ContentAddress>();
-            var queue = new Queue<ContentAddress>();
-            queue.Enqueue(branches[track].Head);
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var queue = new Queue<string>();
+            queue.Enqueue(branches[track].Address);
             while (queue.Count > 0 && set.Count < 5000)
             {
                 var sha = queue.Dequeue();
@@ -281,7 +281,7 @@ public static class TrackBuilder
                     continue;
                 }
 
-                var commit = await repository.GetCommitAsync(sha);
+                var commit = await session.ReadCommitAsync(sha, ct);
                 if (commit is null)
                 {
                     continue;
@@ -299,15 +299,12 @@ public static class TrackBuilder
 
         foreach (var (olderSha, fromTrack, toTrack, newerSha) in pending)
         {
-            // Solid = real fork: this branch still diverges from the line it came from.
-            // Dashed = hint: the branch is already merged, its line just returns to the parent.
             var hasOwnStations = stations.Any(s => s.Track == toTrack && s.Sha != olderSha);
             var reachable = await ReachableFromTrackAsync(fromTrack);
-            var merged = reachable.Contains(branches[toTrack].Head);
+            var merged = reachable.Contains(branches[toTrack].Address);
             AddTurnout(olderSha, newerSha, fromTrack, toTrack, hasOwnStations && !merged);
         }
 
-        // Merges: a station whose extra parent lives on another track.
         foreach (var station in stations)
         {
             foreach (var parent in station.Parents.Skip(1))
@@ -328,4 +325,6 @@ public static class TrackBuilder
             Height = TopMargin + (ordered.Count * StationSpacing) + 80,
         };
     }
+
+    private sealed record BranchView(string Name, string Address, bool IsRemote);
 }
