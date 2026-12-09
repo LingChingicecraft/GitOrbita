@@ -589,21 +589,38 @@
                   Background="#0A1020"
                   BorderBrush="#1B2A44"
                   BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="星图（Web 飞地）"
+            <DockPanel LastChildFill="True">
+              <TextBlock DockPanel.Dock="Left"
+                         Text="星图（Web 飞地）"
                          Foreground="#CFE3FF"
                          FontSize="13"
                          VerticalAlignment="Center" />
-              <Button Grid.Column="1"
+              <Button DockPanel.Dock="Right"
                       x:Name="OpenEnclaveButton"
                       Content="在浏览器中打开"
                       Click="OnOpenEnclaveClick"
+                      Margin="8,0,0,0"
                       Background="#11305A"
                       Foreground="#CFE3FF"
                       BorderBrush="#2A5D8F"
                       Padding="12,4"
                       FontSize="12" />
-            </Grid>
+              <Button DockPanel.Dock="Right"
+                      Content="打开"
+                      Click="OnOpenStarRepoClick"
+                      Margin="12,0,0,0"
+                      Background="#11305A"
+                      Foreground="#CFE3FF"
+                      BorderBrush="#2A5D8F"
+                      Padding="12,4"
+                      FontSize="12" />
+              <TextBox x:Name="StarRepoPath"
+                       Margin="12,0"
+                       FontSize="12"
+                       Background="#0A1020"
+                       Foreground="#CFE3FF"
+                       BorderBrush="#1B2A44" />
+            </DockPanel>
           </Border>
 
           <Grid Grid.Row="1">

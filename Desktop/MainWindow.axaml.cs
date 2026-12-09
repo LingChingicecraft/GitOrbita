@@ -111,6 +111,7 @@ public partial class MainWindow : Window
             this.WorkRepoPath.Text = detected;
             this.SyncRepoPath.Text = detected;
             this.EvoRepoPath.Text = detected;
+            this.StarRepoPath.Text = detected;
         }
 
         if (!string.IsNullOrEmpty(this.settings.TrackRepo) &&
@@ -223,6 +224,11 @@ public partial class MainWindow : Window
             if (string.IsNullOrEmpty(this.EvoRepoPath.Text))
             {
                 this.EvoRepoPath.Text = path;
+            }
+
+            if (string.IsNullOrEmpty(this.StarRepoPath.Text))
+            {
+                this.StarRepoPath.Text = path;
             }
 
             this.TryLoadTracks();
@@ -1181,6 +1187,48 @@ public partial class MainWindow : Window
     private void OnDiagnoseClick(object? sender, RoutedEventArgs e)
     {
         this.StatusDiag.Text = "诊断：占位（未实现）";
+    }
+
+    private async void OnOpenStarRepoClick(object? sender, RoutedEventArgs e)
+    {
+        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "选择 Git 仓库目录",
+            AllowMultiple = false,
+        });
+
+        if (folders.Count == 0)
+        {
+            return;
+        }
+
+        var path = folders[0].TryGetLocalPath();
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        this.StarRepoPath.Text = path;
+        if (App.Bridge is not null)
+        {
+            App.Bridge.RepositoryPath = path;
+        }
+
+        this.ReloadStarMap();
+    }
+
+    private void ReloadStarMap()
+    {
+        var pageUrl = App.Bridge?.PageUrl;
+        if (!this.starMapAttached || string.IsNullOrEmpty(pageUrl))
+        {
+            return;
+        }
+
+        // 换仓库后重新加载页面，WebSocket 会重新连接并拉取新图。
+        var separator = pageUrl.Contains('?') ? "&" : "?";
+        this.StarMapView.Source = new Uri(
+            pageUrl + separator + "r=" + DateTimeOffset.Now.ToUnixTimeMilliseconds());
     }
 
     private void OnOpenEnclaveClick(object? sender, RoutedEventArgs e)

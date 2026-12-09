@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import type { StarEdge, StarNode } from './protocol';
 
 export class Starmap {
@@ -184,7 +184,7 @@ export class Starmap {
       'wheel',
       (event) => {
         event.preventDefault();
-        this.camera.position.z = Math.min(8, Math.max(1.2, this.camera.position.z + event.deltaY * 0.001));
+        this.camera.position.z = Math.min(12, Math.max(0.15, this.camera.position.z + event.deltaY * 0.0015));
       },
       { passive: false },
     );

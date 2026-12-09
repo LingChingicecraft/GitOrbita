@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -18,7 +18,6 @@ public sealed record StarGraph(string RepoId, StarNode[] Nodes, StarEdge[] Edges
 /// </summary>
 public static class StarMapBuilder
 {
-    private const double GoldenAngle = 2.399963229728653;
 
     public static async Task<StarGraph> BuildAsync(
         string? repositoryPath, int maxNodes, CancellationToken ct)
@@ -49,20 +48,85 @@ public static class StarMapBuilder
             indexBySha[records[i].Sha] = i;
         }
 
+        // 拓扑布局：lane 决定角度（分支射线），深度决定半径（根在中心、越外越新）。
+        var lanes = new List<string?>();
+        var laneOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var depthOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        for (var i = records.Count - 1; i >= 0; i--)
+        {
+            var record = records[i];
+            var depth = 0;
+            foreach (var parent in record.Parents)
+            {
+                if (depthOf.TryGetValue(parent, out var parentDepth))
+                {
+                    depth = Math.Max(depth, parentDepth + 1);
+                }
+            }
+
+            depthOf[record.Sha] = depth;
+        }
+
+        foreach (var record in records)
+        {
+            var lane = lanes.FindIndex(
+                s => s is not null && string.Equals(s, record.Sha, StringComparison.OrdinalIgnoreCase));
+            if (lane < 0)
+            {
+                lane = lanes.IndexOf(null);
+                if (lane < 0)
+                {
+                    lanes.Add(null);
+                    lane = lanes.Count - 1;
+                }
+            }
+
+            laneOf[record.Sha] = lane;
+
+            var firstParent = record.Parents.FirstOrDefault(
+                p => indexBySha.ContainsKey(p));
+            lanes[lane] = firstParent;
+
+            for (var p = 1; p < record.Parents.Count; p++)
+            {
+                var parent = record.Parents[p];
+                if (indexBySha.ContainsKey(parent) &&
+                    !lanes.Any(x => string.Equals(x, parent, StringComparison.OrdinalIgnoreCase)))
+                {
+                    lanes.Insert(lane + 1, parent);
+                }
+            }
+
+            if (firstParent is not null &&
+                lanes.Count(x => string.Equals(x, firstParent, StringComparison.OrdinalIgnoreCase)) > 1)
+            {
+                lanes[lane] = null;
+            }
+
+            while (lanes.Count > 0 && lanes[^1] is null)
+            {
+                lanes.RemoveAt(lanes.Count - 1);
+            }
+        }
+
+        var maxLanes = Math.Max(1, laneOf.Values.Max() + 1);
+        var maxDepth = Math.Max(1, depthOf.Values.DefaultIfEmpty(0).Max());
         var nodes = new StarNode[records.Count];
         var edges = new List<StarEdge>(records.Count * 2);
-        var count = Math.Max(1, records.Count);
 
         for (var i = 0; i < records.Count; i++)
         {
             var record = records[i];
-            var t = records.Count <= 1 ? 0 : i / (double)(records.Count - 1);
-            var angle = i * GoldenAngle;
-            var radius = 0.10 + (0.84 * t);
+            var lane = laneOf[record.Sha];
+            var depth = depthOf[record.Sha];
+            var angle = (lane / (double)maxLanes * Math.PI * 2) +
+                        ((Hash01(record.Sha + ":a") - 0.5) * 0.06);
+            var radius = 0.10 + (0.80 * (depth / (double)maxDepth));
 
-            var x = 0.5 + (Math.Cos(angle) * radius * 0.42);
-            var z = 0.5 + (Math.Sin(angle) * radius * 0.42);
-            var y = 0.5 + ((Hash01(record.Sha + ":y") - 0.5) * 0.12);
+            var x = 0.5 + (Math.Cos(angle) * radius * 0.45);
+            var z = 0.5 + (Math.Sin(angle) * radius * 0.45);
+            var y = 0.5 + ((Hash01(record.Sha + ":y") - 0.5) * 0.08);
 
             nodes[i] = new StarNode(
                 Sha: record.Sha,
