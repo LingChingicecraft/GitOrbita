@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -104,22 +104,7 @@ public static class TimeHygieneDiagnostic
                         });
                     }
 
-                    var offsetJump = Math.Abs(
-                        (child.Committer.Date.Offset - parent.Committer.Date.Offset).TotalHours);
-                    if (offsetJump >= TimeZoneJumpThreshold.TotalHours)
-                    {
-                        findings.Add(new DiagnosticFinding
-                        {
-                            Severity = DiagnosticSeverity.Info,
-                            Rule = "timezone-jump",
-                            Title = "时区跳变",
-                            Detail =
-                                $"{Short(child.Sha)} 与父提交 {Short(parent.Sha)} 的时区偏移相差 " +
-                                $"{offsetJump:0.#} 小时（{FormatOffset(child.Committer.Date)} → {FormatOffset(parent.Committer.Date)}）",
-                            CommitSha = child.Sha.ToString(),
-                            RelatedSha = parent.Sha.ToString(),
-                        });
-                    }
+
                 }
 
                 if (!SameIdentity(child.Author, child.Committer))
@@ -134,6 +119,51 @@ public static class TimeHygieneDiagnostic
                             $"提交者 {child.Committer.Name} <{child.Committer.MailAddress}>",
                         CommitSha = child.Sha.ToString(),
                     });
+                }
+
+                if (findings.Count >= MaxFindings)
+                {
+                    break;
+                }
+            }
+
+
+            // 时区跳变按“同一个提交者”的时间线判断：跨人跳时区是多人协作的常态，不是问题。
+            var byCommitter = commits.Values
+                .GroupBy(c => $"{c.Committer.Name}\u0000{c.Committer.MailAddress?.ToLowerInvariant()}")
+                .Where(g => g.Count() > 1);
+
+            foreach (var group in byCommitter)
+            {
+                var timeline = group.OrderBy(c => c.Committer.Date).ThenBy(c => c.Sha.ToString(), StringComparer.Ordinal).ToList();
+                for (var i = 1; i < timeline.Count; i++)
+                {
+                    var previous = timeline[i - 1];
+                    var current = timeline[i];
+                    var offsetJump = Math.Abs(
+                        (current.Committer.Date.Offset - previous.Committer.Date.Offset).TotalHours);
+                    if (offsetJump < TimeZoneJumpThreshold.TotalHours)
+                    {
+                        continue;
+                    }
+
+                    findings.Add(new DiagnosticFinding
+                    {
+                        Severity = DiagnosticSeverity.Info,
+                        Rule = "timezone-jump",
+                        Title = "同一提交者的时区变化",
+                        Detail =
+                            $"提交者 {current.Committer.Name} 在 {Short(previous.Sha)} 与 {Short(current.Sha)} 之间 " +
+                            $"时区偏移相差 {offsetJump:0.#} 小时" +
+                            $"（{FormatOffset(previous.Committer.Date)} → {FormatOffset(current.Committer.Date)}）",
+                        CommitSha = current.Sha.ToString(),
+                        RelatedSha = previous.Sha.ToString(),
+                    });
+
+                    if (findings.Count >= MaxFindings)
+                    {
+                        break;
+                    }
                 }
 
                 if (findings.Count >= MaxFindings)
