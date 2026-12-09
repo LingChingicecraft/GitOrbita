@@ -9,6 +9,7 @@ public enum CommandParameterKind
     Path,
     Branch,
     Remote,
+    Tag,
 }
 
 public sealed record CommandOption(string Value, string? Description = null);

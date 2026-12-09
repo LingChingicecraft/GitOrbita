@@ -155,6 +155,17 @@ public static class CommandCatalog
         },
     ];
 
+    private static readonly CommandParameter[] TagParameter =
+    [
+        new()
+        {
+            Id = "tag",
+            Label = "标签",
+            Kind = CommandParameterKind.Tag,
+            Required = true,
+        },
+    ];
+
     public static IReadOnlyList<CommandDefinition> All { get; } = new[]
     {
         Entry("status", "git status", "查看工作区与暂存区状态", "基础", "Advance", 1, buildable: true, kind: CommandKind.Inspect),
@@ -196,6 +207,10 @@ public static class CommandCatalog
         Entry("remote", "git remote -v", "列出远端地址", "远端", "Advance", 27, buildable: true, kind: CommandKind.Inspect),
         Entry("stash-list", "git stash list", "列出 stash 记录", "清理", "Advance", 28, buildable: true, kind: CommandKind.Inspect),
         Entry("config-list", "git config --list", "列出当前仓库的配置", "基础", "Advance", 29, buildable: true, kind: CommandKind.Inspect),
+        Entry("amend", "git commit --amend --no-edit", "用新提交替换 HEAD，旧提交失去引用", "提交", "Rewrite", 8, buildable: true, kind: CommandKind.AmendCommit),
+        Entry("reset-keep", "git reset --keep HEAD~1", "回退一次提交，保留未冲突的工作区", "回退", "Rewrite", 10, buildable: true, kind: CommandKind.ResetSoft),
+        Entry("tag-delete", "git tag -d <name>", "删除本地标签，标签引用消失", "标签", "Rewrite", 32, buildable: true, kind: CommandKind.DeleteTag, template: "git tag -d {tag}", parameters: TagParameter),
+        Entry("rebase-interactive", "git rebase -i HEAD~3", "交互式变基最近三次提交", "分支", "Rewrite", 9, buildable: true, kind: CommandKind.ResetSoft),
     };
 
     public static CommandDefinition Get(string id) =>

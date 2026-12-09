@@ -15,6 +15,8 @@ public enum CommandKind
     AddPath,
     SwitchBranch,
     DeleteBranch,
+    DeleteTag,
+    AmendCommit,
     RestorePath,
     Inspect,
     ResetSoft,
@@ -72,7 +74,9 @@ public static class CommandClassifier
 
         void Add(CommandDefinition definition, IReadOnlyList<string>? options = null)
         {
-            var branch = definition.SupportsBranchParameter && options is { Count: > 0 }
+            var takesRefName = definition.SupportsBranchParameter ||
+                               definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Tag);
+            var branch = takesRefName && options is { Count: > 0 }
                 ? options[0]
                 : null;
             var request = new CommandRequest(definition.Kind!.Value, branch);
@@ -100,8 +104,19 @@ public static class CommandClassifier
                 continue;
             }
 
-            if (definition.Id is "reset-soft" or "reset-mixed" or "rebase" &&
+            if (definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Tag) &&
+                state.Tags.Count == 0)
+            {
+                continue;
+            }
+
+            if (definition.Id is "reset-soft" or "reset-mixed" or "rebase" or "rebase-interactive" or "reset-keep" &&
                 string.IsNullOrWhiteSpace(parent))
+            {
+                continue;
+            }
+
+            if (definition.Id == "amend" && string.IsNullOrWhiteSpace(state.HeadAddress))
             {
                 continue;
             }
@@ -122,7 +137,9 @@ public static class CommandClassifier
                     ? state.WorktreePaths
                     : definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Remote)
                         ? state.Remotes
-                        : null;
+                        : definition.Parameters.Any(parameter => parameter.Kind == CommandParameterKind.Tag)
+                            ? state.Tags
+                            : null;
 
             Add(definition, options);
         }
@@ -161,6 +178,14 @@ public static class CommandClassifier
 
             case CommandKind.DeleteBranch:
                 detail = ApplyDeleteBranch(after, request.BranchName);
+                break;
+
+            case CommandKind.DeleteTag:
+                detail = ApplyDeleteTag(after, request.BranchName);
+                break;
+
+            case CommandKind.AmendCommit:
+                detail = ApplyAmend(after, state);
                 break;
 
             case CommandKind.ResetSoft:
@@ -206,6 +231,44 @@ public static class CommandClassifier
 
         MoveHead(world.Refs, state.HeadBranch, newCommit);
         return $"新增提交 {newCommit}，HEAD 指向它";
+    }
+
+    private static string ApplyAmend(WorldlineData world, RepoState state)
+    {
+        if (string.IsNullOrWhiteSpace(state.HeadAddress))
+        {
+            return "没有 HEAD，无法 amend";
+        }
+
+        var newCommit = "commit:amend";
+        var objects = world.Objects.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        objects.Add(newCommit);
+        world.Objects = objects.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+
+        var parents = new Dictionary<string, string[]>(world.Parents, StringComparer.OrdinalIgnoreCase);
+        parents[newCommit] = parents.TryGetValue(state.HeadAddress, out var oldParents)
+            ? oldParents
+            : Array.Empty<string>();
+        world.Parents = parents;
+
+        MoveHead(world.Refs, state.HeadBranch, newCommit);
+        return $"以 {newCommit} 替换 HEAD 提交，旧提交失去 HEAD 引用";
+    }
+
+    private static string ApplyDeleteTag(WorldlineData world, string? tagName)
+    {
+        if (string.IsNullOrWhiteSpace(tagName))
+        {
+            return "未指定标签，世界线不变";
+        }
+
+        var key = "refs/tags/" + tagName;
+        if (!world.Refs.Remove(key))
+        {
+            return $"标签 {tagName} 不存在，世界线不变";
+        }
+
+        return $"删除标签 {tagName}，对象仍保留";
     }
 
     private static string ApplyDeleteBranch(WorldlineData world, string? branchName)
@@ -267,9 +330,20 @@ public static class CommandClassifier
         IDictionary<string, string> refs, string? headBranch, string target)
     {
         refs["HEAD"] = target;
-        if (!string.IsNullOrWhiteSpace(headBranch) && refs.ContainsKey(headBranch))
+        if (string.IsNullOrWhiteSpace(headBranch))
         {
-            refs[headBranch] = target;
+            return;
+        }
+
+        var shortName = headBranch
+            .Replace("refs/heads/", string.Empty)
+            .Replace("refs/remotes/", string.Empty);
+        foreach (var key in new[] { headBranch, shortName, "refs/heads/" + shortName })
+        {
+            if (refs.ContainsKey(key))
+            {
+                refs[key] = target;
+            }
         }
     }
 
@@ -307,6 +381,11 @@ public static class CommandClassifier
         foreach (var branch in snapshot.LocalBranches.Concat(snapshot.RemoteBranches))
         {
             refs[branch.Name] = branch.Address;
+        }
+
+        foreach (var tag in snapshot.Tags)
+        {
+            refs["refs/tags/" + tag.Name] = tag.Address;
         }
 
         var objects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -352,7 +431,8 @@ public static class CommandClassifier
             untracked,
             snapshot.LocalBranches.Select(branch => branch.Name).ToArray(),
             worktreePaths,
-            snapshot.Remotes.Select(remote => remote.Name).ToArray());
+            snapshot.Remotes.Select(remote => remote.Name).ToArray(),
+            snapshot.Tags.Select(tag => tag.Name).ToArray());
     }
 
     private sealed record RepoState(
@@ -363,5 +443,6 @@ public static class CommandClassifier
         IReadOnlySet<string> UntrackedHashes,
         IReadOnlyList<string> LocalBranches,
         IReadOnlyList<string> WorktreePaths,
-        IReadOnlyList<string> Remotes);
+        IReadOnlyList<string> Remotes,
+        IReadOnlyList<string> Tags);
 }
