@@ -1329,7 +1329,7 @@ public partial class MainWindow : Window
     {
         var grid = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
+            ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"),
             Margin = new Thickness(0, 6),
         };
 
@@ -1359,7 +1359,10 @@ public partial class MainWindow : Window
         Grid.SetColumn(commandPanel, 1);
 
         ComboBox? typeBox = null;
+        TextBox? scopeBox = null;
         TextBox? messageBox = null;
+        TextBox? pathBox = null;
+        ComboBox? branchBox = null;
 
         if (suggestion.Definition.SupportsCommitParameters)
         {
@@ -1374,15 +1377,67 @@ public partial class MainWindow : Window
 
             typeBox.SelectedIndex = 0;
             commandPanel.Children.Add(typeBox);
+
+            var openParen = this.Token("(");
+            var closeParen = this.Token(")");
+            openParen.IsVisible = false;
+            closeParen.IsVisible = false;
+            scopeBox = new TextBox
+            {
+                Width = 90,
+                PlaceholderText = "范围",
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            ToolTip.SetTip(scopeBox, "可选，例如 ui / parser");
+
+            scopeBox.TextChanged += (_, _) =>
+            {
+                var hasScope = !string.IsNullOrWhiteSpace(scopeBox.Text);
+                openParen.IsVisible = hasScope;
+                closeParen.IsVisible = hasScope;
+            };
+
+            commandPanel.Children.Add(openParen);
+            commandPanel.Children.Add(scopeBox);
+            commandPanel.Children.Add(closeParen);
             commandPanel.Children.Add(this.Token(": "));
+
             messageBox = new TextBox
             {
-                Width = 240,
+                Width = 220,
                 PlaceholderText = "说明",
                 VerticalAlignment = VerticalAlignment.Center,
             };
             commandPanel.Children.Add(messageBox);
             commandPanel.Children.Add(this.Token("\""));
+        }
+        else if (suggestion.Definition.SupportsPathParameter)
+        {
+            commandPanel.Children.Add(this.Token("git add "));
+            pathBox = new TextBox
+            {
+                Width = 220,
+                PlaceholderText = "路径",
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            commandPanel.Children.Add(pathBox);
+        }
+        else if (suggestion.Definition.SupportsBranchParameter)
+        {
+            var prefix = suggestion.CommandText.Replace("<name>", string.Empty).TrimEnd();
+            commandPanel.Children.Add(this.Token(prefix + " "));
+            branchBox = new ComboBox { Width = 180 };
+            foreach (var branch in suggestion.Options ?? Array.Empty<string>())
+            {
+                branchBox.Items.Add(new ComboBoxItem { Content = branch });
+            }
+
+            if (branchBox.ItemCount > 0)
+            {
+                branchBox.SelectedIndex = 0;
+            }
+
+            commandPanel.Children.Add(branchBox);
         }
         else
         {
@@ -1398,13 +1453,26 @@ public partial class MainWindow : Window
 
         grid.Children.Add(commandPanel);
 
+        var descriptionBlock = new TextBlock
+        {
+            Text = suggestion.Description,
+            Foreground = new SolidColorBrush(Color.Parse("#8AA4C8")),
+            FontSize = 11,
+            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+            MaxWidth = 220,
+            Margin = new Thickness(12, 0, 12, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(descriptionBlock, 2);
+        grid.Children.Add(descriptionBlock);
+
         var actions = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalAlignment = VerticalAlignment.Top,
         };
-        Grid.SetColumn(actions, 2);
+        Grid.SetColumn(actions, 3);
 
         var copy = new Button
         {
@@ -1431,9 +1499,15 @@ public partial class MainWindow : Window
         ToolTip.SetTip(terminal, depth == 1 ? "在仓库目录打开 cmd" : "当前执行深度不打开终端");
 
         copy.Click += async (_, _) => await this.RunCommandActionAsync(
-            suggestion, () => this.ComposeCommand(suggestion, typeBox, messageBox), false, copy);
+            suggestion,
+            () => this.ComposeCommand(suggestion, typeBox, scopeBox, messageBox, pathBox, branchBox),
+            false,
+            copy);
         terminal.Click += async (_, _) => await this.RunCommandActionAsync(
-            suggestion, () => this.ComposeCommand(suggestion, typeBox, messageBox), true, terminal);
+            suggestion,
+            () => this.ComposeCommand(suggestion, typeBox, scopeBox, messageBox, pathBox, branchBox),
+            true,
+            terminal);
 
         actions.Children.Add(copy);
         actions.Children.Add(terminal);
@@ -1442,7 +1516,6 @@ public partial class MainWindow : Window
         ToolTip.SetTip(grid, $"{suggestion.Description}\n{suggestion.Detail}");
         return grid;
     }
-
     private TextBlock Token(string text) =>
         new()
         {
@@ -1454,19 +1527,46 @@ public partial class MainWindow : Window
         };
 
     private string ComposeCommand(
-        CommandSuggestion suggestion, ComboBox? typeBox, TextBox? messageBox)
+        CommandSuggestion suggestion,
+        ComboBox? typeBox,
+        TextBox? scopeBox,
+        TextBox? messageBox,
+        TextBox? pathBox,
+        ComboBox? branchBox)
     {
-        if (!suggestion.Definition.SupportsCommitParameters)
+        if (suggestion.Definition.SupportsCommitParameters)
         {
-            return suggestion.CommandText;
+            var type = (typeBox?.SelectedItem as ComboBoxItem)?.Content as string ?? "feat";
+            var scope = scopeBox?.Text?.Trim() ?? string.Empty;
+            var message = (messageBox?.Text?.Trim() ?? string.Empty).Replace("\"", "\\\"");
+            var scopePart = scope.Length == 0 ? string.Empty : $"({scope})";
+            return $"git commit -m \"{type}{scopePart}: {message}\"";
         }
 
-        var type = (typeBox?.SelectedItem as ComboBoxItem)?.Content as string ?? "feat";
-        var message = messageBox?.Text?.Trim() ?? string.Empty;
-        message = message.Replace("\"", "\\\"");
-        return $"git commit -m \"{type}: {message}\"";
-    }
+        if (suggestion.Definition.SupportsPathParameter)
+        {
+            var path = pathBox?.Text?.Trim();
+            if (string.IsNullOrEmpty(path))
+            {
+                path = ".";
+            }
 
+            if (path.Any(char.IsWhiteSpace))
+            {
+                path = "\"" + path.Replace("\"", "\\\"") + "\"";
+            }
+
+            return $"git add {path}";
+        }
+
+        if (suggestion.Definition.SupportsBranchParameter)
+        {
+            var branch = (branchBox?.SelectedItem as ComboBoxItem)?.Content as string ?? "<name>";
+            return suggestion.CommandText.Replace("<name>", branch);
+        }
+
+        return suggestion.CommandText;
+    }
     private async Task RunCommandActionAsync(
         CommandSuggestion suggestion,
         Func<string> commandFactory,

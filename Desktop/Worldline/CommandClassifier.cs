@@ -12,6 +12,8 @@ namespace GitOrbita.Desktop.Worldline;
 public enum CommandKind
 {
     Commit,
+    AddPath,
+    SwitchBranch,
     DeleteBranch,
     ResetSoft,
     ResetHard,
@@ -34,7 +36,8 @@ public sealed record CommandSuggestion(
     string CommandText,
     string Description,
     string Verdict,
-    string Detail);
+    string Detail,
+    IReadOnlyList<string>? Options = null);
 
 /// <summary>
 /// Minimal C# adapter: build a symbolic world from the current repository,
@@ -57,9 +60,12 @@ public static class CommandClassifier
         var state = await ReadStateAsync(repositoryPath, ct);
         var suggestions = new List<CommandSuggestion>();
 
-        void Add(CommandDefinition definition)
+        void Add(CommandDefinition definition, IReadOnlyList<string>? options = null)
         {
-            var request = new CommandRequest(definition.Kind!.Value);
+            var branch = definition.SupportsBranchParameter && options is { Count: > 0 }
+                ? options[0]
+                : null;
+            var request = new CommandRequest(definition.Kind!.Value, branch);
             var result = ClassifyState(state, request);
             suggestions.Add(new CommandSuggestion(
                 definition,
@@ -67,10 +73,12 @@ public static class CommandClassifier
                 definition.CommandText,
                 definition.Description,
                 result.Verdict,
-                result.Detail));
+                result.Detail,
+                options));
         }
 
         Add(CommandCatalog.Get("commit"));
+        Add(CommandCatalog.Get("add"));
         Add(CommandCatalog.Get("clean"));
 
         var parent = state.HeadAddress is not null &&
@@ -87,6 +95,15 @@ public static class CommandClassifier
             Add(CommandCatalog.Get("reset-hard"));
         }
 
+        var branches = state.LocalBranches
+            .Where(name => !string.Equals(name, state.HeadBranch, StringComparison.Ordinal))
+            .ToArray();
+        if (branches.Length > 0)
+        {
+            Add(CommandCatalog.Get("switch"), branches);
+            Add(CommandCatalog.Get("branch-delete"), branches);
+        }
+
         return suggestions;
     }
 
@@ -100,6 +117,14 @@ public static class CommandClassifier
         {
             case CommandKind.Commit:
                 detail = ApplyCommit(after, state);
+                break;
+
+            case CommandKind.AddPath:
+                detail = "git add 只改暂存区，不改变世界线模型中的 G/Rec";
+                break;
+
+            case CommandKind.SwitchBranch:
+                detail = "切换分支不改变对象库与引用集合，世界线不变";
                 break;
 
             case CommandKind.DeleteBranch:

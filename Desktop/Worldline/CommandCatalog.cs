@@ -27,8 +27,12 @@ public sealed class CommandDefinition
 
     public CommandKind? Kind { get; init; }
 
-    /// <summary>Commit builder: type dropdown + message input.</summary>
+    /// <summary>Commit builder: type dropdown + optional scope + message input.</summary>
     public bool SupportsCommitParameters { get; init; }
+
+    public bool SupportsPathParameter { get; init; }
+
+    public bool SupportsBranchParameter { get; init; }
 
     public string Command => this.CommandText;
 
@@ -54,7 +58,15 @@ public static class CommandCatalog
     public static IReadOnlyList<CommandDefinition> All { get; } = new[]
     {
         Entry("status", "git status", "查看工作区与暂存区状态", "基础", "Advance"),
-        Entry("add", "git add <path>", "把文件改动加入暂存区", "提交", "Advance"),
+        Entry(
+            "add",
+            "git add <path>",
+            "把文件改动加入暂存区",
+            "提交",
+            "Advance",
+            buildable: true,
+            kind: CommandKind.AddPath,
+            pathParameter: true),
         Entry(
             "commit",
             "git commit -m \"type(scope): message\"",
@@ -67,9 +79,25 @@ public static class CommandCatalog
         Entry("log", "git log --oneline", "查看提交历史", "历史", "Advance"),
         Entry("diff", "git diff", "查看未暂存的改动", "历史", "Advance"),
         Entry("branch-list", "git branch", "列出本地分支", "分支", "Advance"),
-        Entry("switch", "git switch <branch>", "切换到另一个分支", "分支", "Advance"),
+        Entry(
+            "switch",
+            "git switch <branch>",
+            "切换到另一个分支",
+            "分支",
+            "Advance",
+            buildable: true,
+            kind: CommandKind.SwitchBranch,
+            branchParameter: true),
         Entry("branch-create", "git branch <name>", "创建分支", "分支", "Advance"),
-        Entry("branch-delete", "git branch -D <name>", "删除本地分支，旧提交变悬空", "分支", "Rewrite"),
+        Entry(
+            "branch-delete",
+            "git branch -D <name>",
+            "删除本地分支，旧提交变悬空",
+            "分支",
+            "Rewrite",
+            buildable: true,
+            kind: CommandKind.DeleteBranch,
+            branchParameter: true),
         Entry("merge", "git merge <branch>", "把另一个分支合并进来", "分支", "Advance"),
         Entry("rebase", "git rebase <branch>", "变基，旧提交失去引用", "分支", "Rewrite"),
         Entry(
@@ -119,7 +147,9 @@ public static class CommandCatalog
         string verdict,
         bool buildable = false,
         CommandKind? kind = null,
-        bool commitParameters = false) =>
+        bool commitParameters = false,
+        bool pathParameter = false,
+        bool branchParameter = false) =>
         new()
         {
             Id = id,
@@ -130,5 +160,7 @@ public static class CommandCatalog
             Buildable = buildable,
             Kind = kind,
             SupportsCommitParameters = commitParameters,
+            SupportsPathParameter = pathParameter,
+            SupportsBranchParameter = branchParameter,
         };
 }
