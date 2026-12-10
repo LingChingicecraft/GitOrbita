@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -360,7 +360,7 @@ internal static class StructuredRepositoryFacade
             Where(entry => entry != null).
             ToArray();
 
-        var treeRoot = new TreeRoot(commit.ContentAddress);
+        var treeRoot = new TreeRoot(commit.treeRoot);
         var children = await GetChildrenAsync(rootTree.Children, treeRoot);
         treeRoot.SetChildren(children);
 

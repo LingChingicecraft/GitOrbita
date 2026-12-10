@@ -27,6 +27,12 @@ public interface IRepositorySession : IAsyncDisposable
 
     ValueTask<IReadOnlyList<StashInfo>> ReadStashesAsync(CancellationToken ct = default);
 
+    /// <summary>遍历 tips 可达的提交树，返回所有 tree/blob 对象地址（不含 commit）。</summary>
+    ValueTask<IReadOnlyList<string>> ReadObjectClosureAsync(
+        IReadOnlyList<string> tips,
+        int? maxCommits = null,
+        CancellationToken ct = default);
+
     ValueTask<WorkingDirectoryStatus> ReadWorkingTreeAsync(CancellationToken ct = default);
 
     ValueTask<SyncState> ReadSyncAsync(string remoteName, CancellationToken ct = default);
@@ -218,6 +224,77 @@ internal sealed class RepositorySession : IRepositorySession
 
         return ValueTask.FromResult(remotes);
     }
+    public async ValueTask<IReadOnlyList<string>> ReadObjectClosureAsync(
+        IReadOnlyList<string> tips,
+        int? maxCommits = null,
+        CancellationToken ct = default)
+    {
+        var objects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var visitedCommits = new HashSet<ContentAddress>();
+        var visitedTrees = new HashSet<ContentAddress>();
+        var pending = new Stack<ContentAddress>();
+
+        foreach (var tip in tips)
+        {
+            if (ContentAddress.TryParse(tip, out var address))
+            {
+                pending.Push(address);
+            }
+        }
+
+        var limit = maxCommits ?? 5000;
+        var commits = 0;
+        while (pending.Count > 0 && commits < limit)
+        {
+            ct.ThrowIfCancellationRequested();
+            var commitAddress = pending.Pop();
+            if (!visitedCommits.Add(commitAddress))
+            {
+                continue;
+            }
+
+            var commit = await this.repository.GetCommitAsync(commitAddress);
+            if (commit is null)
+            {
+                continue;
+            }
+
+            commits++;
+            foreach (var parent in commit.Parents)
+            {
+                pending.Push(parent);
+            }
+
+            var root = await commit.GetTreeRootAsync(ct);
+            var trees = new Stack<(Tree Tree, TreeEntry[] Children)>();
+            trees.Push((root, root.Children));
+            while (trees.Count > 0)
+            {
+                var (tree, children) = trees.Pop();
+                if (!visitedTrees.Add(tree.ContentAddress))
+                {
+                    continue;
+                }
+
+                objects.Add(tree.ContentAddress.ToString());
+                foreach (var entry in children)
+                {
+                    switch (entry)
+                    {
+                        case TreeBlobEntry blob:
+                            objects.Add(blob.ContentAddress.ToString());
+                            break;
+                        case TreeDirectoryEntry directory:
+                            trees.Push((directory, directory.Children));
+                            break;
+                    }
+                }
+            }
+        }
+
+        return objects.ToArray();
+    }
+
     public async ValueTask<IReadOnlyList<StashInfo>> ReadStashesAsync(CancellationToken ct = default)
     {
         var entries = await RepositoryAccessor.ReadStashesAsync(this.repository, ct);

@@ -118,7 +118,7 @@ public sealed class CommandClassifierTests
             repo,
             new CommandRequest(CommandKind.PushForce, RemoteName: "origin"));
 
-        Assert.That(result.Verdict, Is.EqualTo("Rewrite"));
+        Assert.That(result.Verdict, Is.EqualTo("Rewrite"), $"cause={result.Cause}; witness={result.Witness}; detail={result.Detail}");
         Assert.That(result.GuaranteesMonotonic, Is.False);
         Assert.That(result.HoldingsMonotonic, Is.True);
         Assert.That(result.Cause, Is.EqualTo("RefGuaranteeChanged"));
@@ -189,7 +189,7 @@ public sealed class CommandClassifierTests
             repo,
             new CommandRequest(CommandKind.StashPop));
 
-        Assert.That(result.Verdict, Is.EqualTo("Rewrite"));
+        Assert.That(result.Verdict, Is.EqualTo("Rewrite"), $"cause={result.Cause}; witness={result.Witness}; detail={result.Detail}");
         Assert.That(result.Detail, Does.Contain("工作区"));
     }
 
@@ -229,7 +229,7 @@ public sealed class CommandClassifierTests
             repo,
             new CommandRequest(CommandKind.RemoveRemote, RemoteName: "origin"));
 
-        Assert.That(result.Verdict, Is.EqualTo("Rewrite"));
+        Assert.That(result.Verdict, Is.EqualTo("Rewrite"), $"cause={result.Cause}; witness={result.Witness}; detail={result.Detail}");
         Assert.That(result.Detail, Does.Contain("移除远端"));
     }
     private string CreateRepository()

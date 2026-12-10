@@ -960,18 +960,14 @@ public static class CommandClassifier
             }
         }
 
-        var contents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var address in refs.Values.Distinct(StringComparer.OrdinalIgnoreCase))
+        var contents = (await session.ReadObjectClosureAsync(
+                refs.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                MaxCommits,
+                ct))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var contentAddress in contents)
         {
-            var delta = await session.ReadTreeDeltaAsync(null, address, ct);
-            foreach (var entry in delta)
-            {
-                if (entry.NewAddress is { } contentAddress)
-                {
-                    contents.Add(contentAddress);
-                    objects.Add(contentAddress);
-                }
-            }
+            objects.Add(contentAddress);
         }
 
         foreach (var file in working.StagedFiles)

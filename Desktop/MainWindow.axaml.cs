@@ -2232,7 +2232,7 @@ public partial class MainWindow : Window
         CommandKind.PushForce => "远端真实状态未建模，只看本地远端跟踪引用。",
         CommandKind.RemovePath or CommandKind.RestorePath => "路径级内容按 path@hash token 推演。",
         CommandKind.AddPath or CommandKind.UnstagePath => "索引内容按 path@hash token 推演，blob 细节不展开。",
-        _ => "最小世界线模型：G=引用可达+快照内容+工作区+索引，Rec=对象库+工作区+索引；reflog/ORIG_HEAD 不计入 G。",
+        _ => "最小世界线模型：G=引用可达+全历史 tree/blob+工作区+索引，Rec=对象库+工作区+索引；reflog/ORIG_HEAD 不计入 G，闭包上限 5000 个提交。",
     };
     private void OnCommandCatalogSearchChanged(object? sender, TextChangedEventArgs e) =>
         this.BuildCatalogRows(this.CommandCatalogSearch.Text ?? string.Empty);
