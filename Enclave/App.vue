@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
 <template>
   <canvas ref="canvas" class="star-canvas"></canvas>
 
-  <button v-show="!drawerOpen" type="button" class="layout-toggle" :disabled="!layoutLoaded" @click="drawerOpen = true">
+  <button type="button" class="layout-toggle" :class="{ open: drawerOpen }" :disabled="!layoutLoaded" @click="drawerOpen = !drawerOpen">
     星图排布
   </button>
 
@@ -398,12 +398,9 @@ onBeforeUnmount(() => {
   <aside class="drawer" :class="{ open: drawerOpen }" aria-label="星图排布">
     <header class="drawer-head">
       <span>星图排布</span>
-      <div class="drawer-actions">
-        <button type="button" class="save-btn" :disabled="saving || !layoutLoaded" @click="saveLayout">
-          {{ saving ? '保存中…' : '保存' }}
-        </button>
-        <button type="button" class="close-btn" @click="drawerOpen = false">收起</button>
-      </div>
+      <button type="button" class="save-btn" :disabled="saving || !layoutLoaded" @click="saveLayout">
+        {{ saving ? '保存中…' : '保存' }}
+      </button>
     </header>
 
     <div class="drawer-body">
@@ -640,6 +637,10 @@ onBeforeUnmount(() => {
   border-color: var(--star-button-hover);
 }
 
+.layout-toggle.open {
+  right: 356px;
+}
+
 .hud {
   position: absolute;
   left: 16px;
@@ -708,26 +709,6 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--star-drawer-border);
   font: 14px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
   letter-spacing: 0.04em;
-}
-
-.drawer-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.close-btn {
-  padding: 7px 14px;
-  border: 1px solid var(--star-drawer-border);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--star-button-text);
-  font: 13px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
-  cursor: pointer;
-}
-
-.close-btn:hover {
-  border-color: var(--star-button-hover);
 }
 
 .section-title {

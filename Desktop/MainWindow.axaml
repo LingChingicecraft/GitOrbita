@@ -692,7 +692,7 @@
                                    FontFamily="Consolas, Cascadia Mono"
                                    TextWrapping="Wrap" />
                         <Button Grid.Column="1"
-                                Content="关闭"
+                                Content="收起"
                                 Click="OnCloseCommandDetail"
                                 Background="Transparent"
                                 Foreground="{DynamicResource TextMuted}"

@@ -2450,8 +2450,11 @@ public partial class MainWindow : Window
         this.commandDetailAnimationVersion++;
         if (!this.CommandDetailPanel.IsVisible)
         {
-            this.CommandDetailPanel.IsVisible = true;
+            // Position while hidden, then show and animate to zero. Setting the
+            // offset after IsVisible=true would animate 0 -> +width first and
+            // make the panel appear to slide the wrong way.
             this.commandDetailTransform.X = this.CommandDetailOffset();
+            this.CommandDetailPanel.IsVisible = true;
         }
 
         if (this.commandDetailTransform.X != 0)
