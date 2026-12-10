@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,6 +9,7 @@ using System.Threading.Tasks;
 using GitOrbita.Repository;
 using GitOrbita.Repository.Collections;
 using GitOrbita.Repository.Internal;
+using GitOrbita.Repository.Primitive;
 using GitOrbita.Repository.Structures;
 
 namespace GitOrbita.Repository.Session;
@@ -28,9 +30,13 @@ public interface IRepositorySession : IAsyncDisposable
     ValueTask<IReadOnlyList<StashInfo>> ReadStashesAsync(CancellationToken ct = default);
 
     /// <summary>遍历 tips 可达的提交树，返回所有 tree/blob 对象地址（不含 commit）。</summary>
-    ValueTask<IReadOnlyList<string>> ReadObjectClosureAsync(
+    ValueTask<ObjectClosureResult> ReadObjectClosureAsync(
         IReadOnlyList<string> tips,
         int? maxCommits = null,
+        CancellationToken ct = default);
+
+    ValueTask<ObjectClosureResult> ReadTreeClosureAsync(
+        IReadOnlyList<string> treeRoots,
         CancellationToken ct = default);
 
     ValueTask<WorkingDirectoryStatus> ReadWorkingTreeAsync(CancellationToken ct = default);
@@ -63,6 +69,12 @@ public sealed record RemoteRefInfo(string Name, string Url);
 
 public sealed record StashInfo(string Address, string Message);
 
+public sealed record ObjectClosureResult(
+    IReadOnlyList<string> Objects,
+    bool Complete,
+    int CommitsVisited,
+    int CommitLimit);
+
 public sealed record RefInfo(string Name, string Address);
 
 public enum TreeChangeKind
@@ -87,6 +99,7 @@ public enum CommitOrder
 public sealed record CommitRecord(
     string Sha,
     IReadOnlyList<string> Parents,
+    string TreeRoot,
     Signature Author,
     Signature Committer,
     string Subject,
@@ -224,15 +237,14 @@ internal sealed class RepositorySession : IRepositorySession
 
         return ValueTask.FromResult(remotes);
     }
-    public async ValueTask<IReadOnlyList<string>> ReadObjectClosureAsync(
+    public async ValueTask<ObjectClosureResult> ReadObjectClosureAsync(
         IReadOnlyList<string> tips,
         int? maxCommits = null,
         CancellationToken ct = default)
     {
-        var objects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var visitedCommits = new HashSet<ContentAddress>();
-        var visitedTrees = new HashSet<ContentAddress>();
         var pending = new Stack<ContentAddress>();
+        var roots = new HashSet<ContentAddress>();
 
         foreach (var tip in tips)
         {
@@ -242,7 +254,7 @@ internal sealed class RepositorySession : IRepositorySession
             }
         }
 
-        var limit = maxCommits ?? 5000;
+        var limit = maxCommits ?? 20000;
         var commits = 0;
         while (pending.Count > 0 && commits < limit)
         {
@@ -260,41 +272,114 @@ internal sealed class RepositorySession : IRepositorySession
             }
 
             commits++;
+            roots.Add(commit.treeRoot);
             foreach (var parent in commit.Parents)
             {
                 pending.Push(parent);
             }
+        }
 
-            var root = await commit.GetTreeRootAsync(ct);
-            var trees = new Stack<(Tree Tree, TreeEntry[] Children)>();
-            trees.Push((root, root.Children));
-            while (trees.Count > 0)
+        // 树按 hash 去重后分层并行读取；不再对每个 commit 递归加载整棵树。
+        var objects = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+        var visitedTrees = new ConcurrentDictionary<ContentAddress, byte>();
+        var current = roots.ToArray();
+        var options = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = 8,
+            CancellationToken = ct,
+        };
+
+        while (current.Length > 0)
+        {
+            var next = new ConcurrentBag<ContentAddress>();
+            await Parallel.ForEachAsync(current, options, async (treeAddress, token) =>
             {
-                var (tree, children) = trees.Pop();
-                if (!visitedTrees.Add(tree.ContentAddress))
+                if (!visitedTrees.TryAdd(treeAddress, 0))
                 {
-                    continue;
+                    return;
                 }
 
-                objects.Add(tree.ContentAddress.ToString());
-                foreach (var entry in children)
+                objects.TryAdd(treeAddress.ToString(), 0);
+                var tree = await RepositoryAccessor.ReadTreeAsync(this.repository, treeAddress, token);
+                foreach (var entry in tree.Children)
                 {
-                    switch (entry)
+                    switch (entry.SpecialModes)
                     {
-                        case TreeBlobEntry blob:
-                            objects.Add(blob.ContentAddress.ToString());
+                        case PrimitiveSpecialModes.Directory:
+                            next.Add(entry.ContentAddress);
                             break;
-                        case TreeDirectoryEntry directory:
-                            trees.Push((directory, directory.Children));
+                        case PrimitiveSpecialModes.Blob:
+                            objects.TryAdd(entry.ContentAddress.ToString(), 0);
                             break;
                     }
                 }
+            });
+
+            current = next
+                .Distinct()
+                .ToArray();
+        }
+
+        return new ObjectClosureResult(
+            objects.Keys.ToArray(),
+            pending.Count == 0,
+            commits,
+            limit);
+    }
+    public async ValueTask<ObjectClosureResult> ReadTreeClosureAsync(
+        IReadOnlyList<string> treeRoots,
+        CancellationToken ct = default)
+    {
+        var objects = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+        var visitedTrees = new ConcurrentDictionary<ContentAddress, byte>();
+        var rootList = new List<ContentAddress>();
+        foreach (var root in treeRoots)
+        {
+            if (ContentAddress.TryParse(root, out var address))
+            {
+                rootList.Add(address);
             }
         }
 
-        return objects.ToArray();
-    }
+        var roots = rootList.ToArray();
+        var current = roots;
+        var options = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = 8,
+            CancellationToken = ct,
+        };
 
+        while (current.Length > 0)
+        {
+            var next = new ConcurrentBag<ContentAddress>();
+            await Parallel.ForEachAsync(current, options, async (treeAddress, token) =>
+            {
+                if (!visitedTrees.TryAdd(treeAddress, 0))
+                {
+                    return;
+                }
+
+                objects.TryAdd(treeAddress.ToString(), 0);
+                var tree = await RepositoryAccessor.ReadTreeAsync(this.repository, treeAddress, token);
+                foreach (var entry in tree.Children)
+                {
+                    switch (entry.SpecialModes)
+                    {
+                        case PrimitiveSpecialModes.Directory:
+                            next.Add(entry.ContentAddress);
+                            break;
+                        case PrimitiveSpecialModes.Blob:
+                            objects.TryAdd(entry.ContentAddress.ToString(), 0);
+                            break;
+                    }
+                }
+            });
+
+            current = next.Distinct().ToArray();
+        }
+
+        return new ObjectClosureResult(objects.Keys.ToArray(), true, roots.Length, roots.Length);
+    }
     public async ValueTask<IReadOnlyList<StashInfo>> ReadStashesAsync(CancellationToken ct = default)
     {
         var entries = await RepositoryAccessor.ReadStashesAsync(this.repository, ct);
@@ -506,6 +591,7 @@ internal sealed class RepositorySession : IRepositorySession
     private static CommitRecord ToRecord(Commit commit, string sha) => new(
         sha,
         commit.Parents.Select(p => p.ToString()).ToArray(),
+        commit.treeRoot.ToString(),
         commit.Author,
         commit.Committer,
         commit.Subject,

@@ -1004,7 +1004,7 @@
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="5. 当前模型的边界" Foreground="#8FD0FF" FontSize="14" />
-                <TextBlock Text="索引、路径、rm/mv、pull、stash 内容、fetch 引用、全历史 tree/blob 内容已纳入模型；reflog/ORIG_HEAD、gc 清理与远端真实对象仍是边界，闭包最多覆盖 5000 个提交。遇到未建模的命令时，应把它当作「未建模」，不要把徽标当成完整 Git 语义。"
+                <TextBlock Text="索引、路径、rm/mv、pull、stash 内容、fetch 引用、全历史 tree/blob 内容已纳入模型；reflog/ORIG_HEAD、gc 清理与远端真实对象仍是边界，闭包最多覆盖 20000 个提交。遇到未建模的命令时，应把它当作「未建模」，不要把徽标当成完整 Git 语义。"
                            Foreground="#8AA4C8" FontSize="12" TextWrapping="Wrap" />
 
                 <TextBlock Text="6. 怎么读命令面板" Foreground="#8FD0FF" FontSize="14" />

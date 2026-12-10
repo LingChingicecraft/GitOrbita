@@ -1635,7 +1635,7 @@ public partial class MainWindow : Window
             rowBorder.Background = new SolidColorBrush(Color.Parse("#101C33"));
         }
 
-        ToolTip.SetTip(grid, $"{suggestion.Description}\n{suggestion.Detail}\n原因：{suggestion.Cause}\n证据：{suggestion.Witness}");
+        ToolTip.SetTip(grid, $"{suggestion.Description}\n{suggestion.Detail}\n原因：{suggestion.Cause}\n证据：{suggestion.Witness}" + (suggestion.ModelComplete ? string.Empty : "\n模型：内容闭包截断"));
         return new CommandRowBinding
         {
             View = rowBorder,
@@ -2202,7 +2202,13 @@ public partial class MainWindow : Window
         this.CommandDetailCause.Text = CauseLabel(suggestion.Cause);
         this.CommandDetailWitness.Text = suggestion.Witness;
         this.CommandDetailDelta.Text = suggestion.Detail;
-        this.CommandDetailBoundary.Text = CommandBoundary(suggestion.Definition);
+        var boundary = CommandBoundary(suggestion.Definition);
+        if (!suggestion.ModelComplete)
+        {
+            boundary += "\n内容闭包已截断：只覆盖有限提交，内容擦除判定可能不完整。";
+        }
+
+        this.CommandDetailBoundary.Text = boundary;
     }
 
     private void OnCloseCommandDetail(object? sender, RoutedEventArgs e) =>
@@ -2232,7 +2238,7 @@ public partial class MainWindow : Window
         CommandKind.PushForce => "远端真实状态未建模，只看本地远端跟踪引用。",
         CommandKind.RemovePath or CommandKind.RestorePath => "路径级内容按 path@hash token 推演。",
         CommandKind.AddPath or CommandKind.UnstagePath => "索引内容按 path@hash token 推演，blob 细节不展开。",
-        _ => "最小世界线模型：G=引用可达+全历史 tree/blob+工作区+索引，Rec=对象库+工作区+索引；reflog/ORIG_HEAD 不计入 G，闭包上限 5000 个提交。",
+        _ => "最小世界线模型：G=引用可达+全历史 tree/blob+工作区+索引，Rec=对象库+工作区+索引；reflog/ORIG_HEAD 不计入 G，闭包上限 20000 个提交。",
     };
     private void OnCommandCatalogSearchChanged(object? sender, TextChangedEventArgs e) =>
         this.BuildCatalogRows(this.CommandCatalogSearch.Text ?? string.Empty);

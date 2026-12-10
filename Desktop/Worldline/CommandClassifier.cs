@@ -51,7 +51,8 @@ public sealed record CommandClassification(
     bool HoldingsMonotonic,
     string Detail,
     string Cause,
-    string Witness);
+    string Witness,
+    bool ModelComplete);
 
 public sealed record CommandSuggestion(
     CommandDefinition Definition,
@@ -62,6 +63,7 @@ public sealed record CommandSuggestion(
     string Detail,
     string Cause,
     string Witness,
+    bool ModelComplete,
     IReadOnlyList<string>? Options = null);
 
 /// <summary>
@@ -70,7 +72,10 @@ public sealed record CommandSuggestion(
 /// </summary>
 public static class CommandClassifier
 {
-    private const int MaxCommits = 5000;
+    private const int MaxCommits = 20000;
+    private const int ClosureCacheCapacity = 4;
+    private static readonly object ClosureCacheGate = new();
+    private static readonly Dictionary<string, string[]> ClosureCache = new(StringComparer.Ordinal);
 
     public static async Task<CommandClassification> ClassifyAsync(
         string repositoryPath, CommandRequest request, CancellationToken ct = default)
@@ -137,6 +142,7 @@ public static class CommandClassifier
                 result.Detail,
                 result.Cause,
                 result.Witness,
+                result.ModelComplete,
                 options));
         }
 
@@ -383,7 +389,8 @@ public static class CommandClassifier
             result.HoldingsMonotonic,
             detail,
             cause,
-            witness);
+            witness,
+            state.ContentsComplete);
     }
 
     private static string ApplyCommit(WorldlineData world, RepoState state)
@@ -904,12 +911,23 @@ public static class CommandClassifier
 
         var objects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var parents = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        var treeRoots = new List<string>();
 
+        var commitsTruncated = false;
+        var commitsVisited = 0;
         await foreach (var record in session.ReadCommitsAsync(
-                           CommitOrder.TimeDescending, MaxCommits, ct))
+                           CommitOrder.TimeDescending, MaxCommits + 1, ct))
         {
+            if (commitsVisited >= MaxCommits)
+            {
+                commitsTruncated = true;
+                break;
+            }
+
+            commitsVisited++;
             objects.Add(record.Sha);
             parents[record.Sha] = record.Parents.ToArray();
+            treeRoots.Add(record.TreeRoot);
         }
 
         var stashes = await session.ReadStashesAsync(ct);
@@ -960,15 +978,41 @@ public static class CommandClassifier
             }
         }
 
-        var contents = (await session.ReadObjectClosureAsync(
-                refs.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
-                MaxCommits,
-                ct))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var closureKey = string.Join(
+            "|",
+            refs.Values.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(value => value, StringComparer.Ordinal))
+            + "#" + MaxCommits;
+        string[] contentsArray;
+        lock (ClosureCacheGate)
+        {
+            if (!ClosureCache.TryGetValue(closureKey, out contentsArray!))
+            {
+                contentsArray = Array.Empty<string>();
+            }
+        }
+
+        if (contentsArray.Length == 0)
+        {
+            var closure = await session.ReadTreeClosureAsync(treeRoots, ct);
+            contentsArray = closure.Objects.ToArray();
+            lock (ClosureCacheGate)
+            {
+                if (ClosureCache.Count >= ClosureCacheCapacity)
+                {
+                    ClosureCache.Remove(ClosureCache.Keys.First());
+                }
+
+                ClosureCache[closureKey] = contentsArray;
+            }
+        }
+
+        var contents = contentsArray.ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var contentAddress in contents)
         {
             objects.Add(contentAddress);
         }
+
+        var contentsComplete = !commitsTruncated;
 
         foreach (var file in working.StagedFiles)
         {
@@ -1009,6 +1053,7 @@ public static class CommandClassifier
             stashes.Count,
             snapshot.LocalBranches.Select(branch => branch.Name).ToArray(),
             worktreePaths,
+            contentsComplete,
             remoteRefs,
             snapshot.Remotes.Select(remote => remote.Name).ToArray(),
             snapshot.Tags.Select(tag => tag.Name).ToArray(),
@@ -1029,6 +1074,7 @@ public static class CommandClassifier
         int StashCount,
         IReadOnlyList<string> LocalBranches,
         IReadOnlyList<string> WorktreePaths,
+        bool ContentsComplete,
         IReadOnlyDictionary<string, string> RemoteRefs,
         IReadOnlyList<string> Remotes,
         IReadOnlyList<string> Tags,
