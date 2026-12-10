@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using GitOrbita.Desktop.History;
+using GitOrbita.Desktop.Theme;
 
 namespace GitOrbita.Desktop.Controls;
 
@@ -20,24 +21,31 @@ public sealed class TrackView : Control
 {
     private const double TrackWidth = 240;
 
-    private static readonly Color[] TrackColors =
+    private static Color[] TrackColors = CreateTrackColors();
+
+    static TrackView()
+    {
+        ThemeManager.Changed += (_, _) => TrackColors = CreateTrackColors();
+    }
+
+    private static Color[] CreateTrackColors() =>
     [
-        Color.Parse("#8FD0FF"),
-        Color.Parse("#F0C674"),
-        Color.Parse("#7EE787"),
-        Color.Parse("#FF9B9B"),
-        Color.Parse("#C792EA"),
-        Color.Parse("#79C0FF"),
-        Color.Parse("#FFA657"),
-        Color.Parse("#56D364"),
+        ThemeManager.GetColor("Branch1"),
+        ThemeManager.GetColor("Branch2"),
+        ThemeManager.GetColor("Branch3"),
+        ThemeManager.GetColor("Branch4"),
+        ThemeManager.GetColor("Branch5"),
+        ThemeManager.GetColor("Branch6"),
+        ThemeManager.GetColor("Branch7"),
+        ThemeManager.GetColor("Branch8"),
     ];
 
-    private static readonly IBrush StationTextBrush = new SolidColorBrush(Color.Parse("#CFE3FF"));
-    private static readonly IBrush StationSubTextBrush = new SolidColorBrush(Color.Parse("#5E7899"));
-    private static readonly IBrush LabelBackBrush = new SolidColorBrush(Color.Parse("#05070C"));
-    private static readonly IBrush HoverBackBrush = new SolidColorBrush(Color.Parse("#0F1B30"));
-    private static readonly IBrush CardBackBrush = new SolidColorBrush(Color.Parse("#0B1730"));
-    private static readonly IBrush CardBorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F"));
+    private static IBrush StationTextBrush => ThemeManager.Brush("TextPrimary");
+    private static IBrush StationSubTextBrush => ThemeManager.Brush("TextSubtle");
+    private static IBrush LabelBackBrush => ThemeManager.Brush("AppBackground");
+    private static IBrush HoverBackBrush => ThemeManager.Brush("SurfaceHover");
+    private static IBrush CardBackBrush => ThemeManager.Brush("SurfaceAlt");
+    private static IBrush CardBorderBrush => ThemeManager.Brush("BorderStrong");
     private static readonly Typeface Mono = new(new FontFamily("Cascadia Mono, Consolas"));
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
@@ -262,7 +270,7 @@ public sealed class TrackView : Control
 
                 context.DrawEllipse(
                     new SolidColorBrush(isSelected ? Colors.White : color),
-                    new Pen(new SolidColorBrush(Color.Parse("#05070C")), 2),
+                    new Pen(ThemeManager.Brush("AppBackground"), 2),
                     new Point(x, station.Y),
                     5.0,
                     5.0);

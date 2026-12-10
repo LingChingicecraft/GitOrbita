@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using GitOrbita.Desktop.History;
+using GitOrbita.Desktop.Theme;
 
 namespace GitOrbita.Desktop.Controls;
 
@@ -17,18 +18,18 @@ namespace GitOrbita.Desktop.Controls;
 /// </summary>
 public sealed class DiffView : Control
 {
-    private static readonly IBrush DefaultBrush = new SolidColorBrush(Color.Parse("#CFE3FF"));
-    private static readonly IBrush GutterBrush = new SolidColorBrush(Color.Parse("#4E6A8C"));
-    private static readonly IBrush KeywordBrush = new SolidColorBrush(Color.Parse("#C792EA"));
-    private static readonly IBrush StringBrush = new SolidColorBrush(Color.Parse("#7EE787"));
-    private static readonly IBrush CommentBrush = new SolidColorBrush(Color.Parse("#5E7899"));
-    private static readonly IBrush NumberBrush = new SolidColorBrush(Color.Parse("#F0C674"));
-    private static readonly IBrush AddedBrush = new SolidColorBrush(Color.Parse("#7EE787"));
-    private static readonly IBrush RemovedBrush = new SolidColorBrush(Color.Parse("#FF9B9B"));
-    private static readonly IBrush AddedBackground = new SolidColorBrush(Color.Parse("#0E2A18"));
-    private static readonly IBrush RemovedBackground = new SolidColorBrush(Color.Parse("#2A1212"));
-    private static readonly IBrush HunkBackground = new SolidColorBrush(Color.Parse("#101A2B"));
-    private static readonly IBrush HunkHoverBackground = new SolidColorBrush(Color.Parse("#1B2A44"));
+    private static IBrush DefaultBrush => ThemeManager.Brush("TextPrimary");
+    private static IBrush GutterBrush => ThemeManager.Brush("DiffGutter");
+    private static IBrush KeywordBrush => ThemeManager.Brush("Keyword");
+    private static IBrush StringBrush => ThemeManager.Brush("DiffAdded");
+    private static IBrush CommentBrush => ThemeManager.Brush("TextSubtle");
+    private static IBrush NumberBrush => ThemeManager.Brush("Ref");
+    private static IBrush AddedBrush => ThemeManager.Brush("DiffAdded");
+    private static IBrush RemovedBrush => ThemeManager.Brush("DiffRemoved");
+    private static IBrush AddedBackground => ThemeManager.Brush("DiffAddedBg");
+    private static IBrush RemovedBackground => ThemeManager.Brush("DiffRemovedBg");
+    private static IBrush HunkBackground => ThemeManager.Brush("DiffHunkBg");
+    private static IBrush HunkHoverBackground => ThemeManager.Brush("Border");
     private static readonly Typeface Mono = new(new FontFamily("Cascadia Mono, Consolas"));
 
     private readonly Dictionary<long, FormattedText> cache = new();
@@ -43,6 +44,12 @@ public sealed class DiffView : Control
     private static readonly Cursor ArrowCursor = new(StandardCursorType.Arrow);
 
     public double RowHeight { get; set; } = 18;
+
+    public void RefreshTheme()
+    {
+        this.cache.Clear();
+        this.InvalidateVisual();
+    }
 
     public void SetDocument(DiffDocument? newDocument, string path)
     {
@@ -369,9 +376,9 @@ internal static class SyntaxTokenizer
         return tokens;
     }
 
-    private static readonly IBrush DefaultBrush = new SolidColorBrush(Color.Parse("#CFE3FF"));
-    private static readonly IBrush KeywordBrush = new SolidColorBrush(Color.Parse("#C792EA"));
-    private static readonly IBrush StringBrush = new SolidColorBrush(Color.Parse("#7EE787"));
-    private static readonly IBrush CommentBrush = new SolidColorBrush(Color.Parse("#5E7899"));
-    private static readonly IBrush NumberBrush = new SolidColorBrush(Color.Parse("#F0C674"));
+    private static IBrush DefaultBrush => ThemeManager.Brush("TextPrimary");
+    private static IBrush KeywordBrush => ThemeManager.Brush("Keyword");
+    private static IBrush StringBrush => ThemeManager.Brush("DiffAdded");
+    private static IBrush CommentBrush => ThemeManager.Brush("TextSubtle");
+    private static IBrush NumberBrush => ThemeManager.Brush("Ref");
 }

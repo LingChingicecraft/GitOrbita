@@ -13,12 +13,14 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using GitOrbita.Desktop.Diagnostics;
 using GitOrbita.Desktop.Worldline;
 using GitOrbita.Desktop.History;
 using GitOrbita.Desktop.Remote;
+using GitOrbita.Desktop.Theme;
 
 namespace GitOrbita.Desktop;
 
@@ -86,6 +88,22 @@ public partial class MainWindow : Window
         this.DiagRemoteBox.Text = string.IsNullOrWhiteSpace(this.settings.DiagnosticRemote)
             ? "origin"
             : this.settings.DiagnosticRemote;
+        this.ThemeBox.SelectedIndex = Math.Max(
+            0,
+            ThemeManager.All.Select((theme, index) => (theme, index))
+                .FirstOrDefault(item => string.Equals(item.theme.Key, this.settings.Theme, StringComparison.Ordinal))
+                .index);
+        this.RequestedThemeVariant = ThemeManager.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
+        ThemeManager.Changed += (_, _) =>
+        {
+            this.RequestedThemeVariant = ThemeManager.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
+            this.Swimlane.InvalidateVisual();
+            this.TrackCanvas.InvalidateVisual();
+            this.SwimlaneDetail.RefreshTheme();
+            this.TrackDetail.RefreshTheme();
+            this.SwimlaneDetail.RefreshTheme();
+            this.TrackDetail.RefreshTheme();
+        };
         this.BuildCatalogRows(string.Empty);
 
         var bridge = App.Bridge;
@@ -621,13 +639,13 @@ public partial class MainWindow : Window
 
     private void ApplyDiagTabStyle(Button button, TextBlock label, bool active)
     {
-        button.Background = new SolidColorBrush(Color.Parse(active ? "#11305A" : "#00000000"));
-        button.Foreground = new SolidColorBrush(Color.Parse(active ? "#CFE3FF" : "#8AA4C8"));
-        button.BorderBrush = new SolidColorBrush(Color.Parse(active ? "#2A5D8F" : "#1B2A44"));
-        label.Foreground = new SolidColorBrush(Color.Parse(active ? "#CFE3FF" : "#8AA4C8"));
+        button.Background = active ? ThemeManager.Brush("Accent") : Brushes.Transparent;
+        button.Foreground = ThemeManager.Brush(active ? "TextPrimary" : "TextMuted");
+        button.BorderBrush = ThemeManager.Brush(active ? "BorderStrong" : "Border");
+        label.Foreground = ThemeManager.Brush(active ? "TextPrimary" : "TextMuted");
     }
 
-    private void SetDiagDot(int index, string color)
+    private void SetDiagDot(int index, string token)
     {
         var dot = index switch
         {
@@ -636,18 +654,18 @@ public partial class MainWindow : Window
             2 => this.DiagDotSync,
             _ => this.DiagDotEvo,
         };
-        dot.Fill = new SolidColorBrush(Color.Parse(color));
+        dot.Fill = ThemeManager.Brush(token);
     }
 
     private void SetDiagResultDot(int index, DiagnosticResult result)
     {
         var color = result.Applicability switch
         {
-            DiagnosticApplicability.Error => "#FF6B6B",
-            DiagnosticApplicability.NotApplicable => "#5E7899",
-            DiagnosticApplicability.Unknown => "#5E7899",
-            _ when result.Warnings > 0 => "#FFD166",
-            _ => "#7EE787",
+            DiagnosticApplicability.Error => "BadgeError",
+            DiagnosticApplicability.NotApplicable => "TextSubtle",
+            DiagnosticApplicability.Unknown => "TextSubtle",
+            _ when result.Warnings > 0 => "BadgeRewrite",
+            _ => "BadgeAdvance",
         };
         this.SetDiagDot(index, color);
     }
@@ -764,7 +782,7 @@ public partial class MainWindow : Window
         var generation = ++this.timeDiagGeneration;
         this.RunDiagButton.IsEnabled = false;
         this.TimeDiagStatus.Begin("正在诊断提交时间…");
-        this.SetDiagDot(1, "#3FA9FF");
+        this.SetDiagDot(1, "AccentBright");
         this.TimeDiagFindings.ItemsSource = null;
 
         try
@@ -791,7 +809,7 @@ public partial class MainWindow : Window
             }
 
             this.TimeDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
-            this.SetDiagDot(1, "#FF6B6B");
+            this.SetDiagDot(1, "BadgeError");
         }
         finally
         {
@@ -839,7 +857,7 @@ public partial class MainWindow : Window
         var generation = ++this.worktreeDiagGeneration;
         this.RunDiagButton.IsEnabled = false;
         this.WorktreeDiagStatus.Begin("正在诊断工作区…");
-        this.SetDiagDot(0, "#3FA9FF");
+        this.SetDiagDot(0, "AccentBright");
         this.WorktreeDiagFindings.ItemsSource = null;
 
         try
@@ -865,7 +883,7 @@ public partial class MainWindow : Window
             }
 
             this.WorktreeDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
-            this.SetDiagDot(0, "#FF6B6B");
+            this.SetDiagDot(0, "BadgeError");
         }
         finally
         {
@@ -922,7 +940,7 @@ public partial class MainWindow : Window
         var generation = ++this.syncDiagGeneration;
         this.RunDiagButton.IsEnabled = false;
         this.SyncDiagStatus.Begin("正在探测远端…");
-        this.SetDiagDot(2, "#3FA9FF");
+        this.SetDiagDot(2, "AccentBright");
         this.SyncDiagFindings.ItemsSource = null;
 
         try
@@ -949,7 +967,7 @@ public partial class MainWindow : Window
             }
 
             this.SyncDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
-            this.SetDiagDot(2, "#FF6B6B");
+            this.SetDiagDot(2, "BadgeError");
         }
         finally
         {
@@ -1162,7 +1180,7 @@ public partial class MainWindow : Window
         var generation = ++this.evoDiagGeneration;
         this.RunDiagButton.IsEnabled = false;
         this.EvoDiagStatus.Begin("正在探测并比较历史…");
-        this.SetDiagDot(3, "#3FA9FF");
+        this.SetDiagDot(3, "AccentBright");
         this.EvoDiagFindings.ItemsSource = null;
 
         try
@@ -1189,7 +1207,7 @@ public partial class MainWindow : Window
             }
 
             this.EvoDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
-            this.SetDiagDot(3, "#FF6B6B");
+            this.SetDiagDot(3, "BadgeError");
         }
         finally
         {
@@ -1582,6 +1600,19 @@ public partial class MainWindow : Window
         });
     }
 
+    private void OnThemeChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (this.ThemeBox.SelectedIndex < 0 || this.ThemeBox.SelectedIndex >= ThemeManager.All.Count)
+        {
+            return;
+        }
+
+        var palette = ThemeManager.All[this.ThemeBox.SelectedIndex];
+        ThemeManager.Apply(palette.Key);
+        this.RequestedThemeVariant = ThemeManager.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
+        this.settings.Theme = palette.Key;
+        SettingsStore.Save(this.settings);
+    }
     private void OnCommandDepthChanged(object? sender, SelectionChangedEventArgs e)
     {
         var depth = this.CommandDepthBox.SelectedIndex + 1;
@@ -1675,10 +1706,10 @@ public partial class MainWindow : Window
 
     private static IBrush BadgeBrushFor(string verdict) => verdict switch
     {
-        "Advance" => new SolidColorBrush(Color.Parse("#7EE787")),
-        "Rewrite" => new SolidColorBrush(Color.Parse("#FFD166")),
-        "Erase" => new SolidColorBrush(Color.Parse("#FF6B6B")),
-        _ => new SolidColorBrush(Color.Parse("#8AA4C8")),
+        "Advance" => ThemeManager.Brush("BadgeAdvance"),
+        "Rewrite" => ThemeManager.Brush("BadgeRewrite"),
+        "Erase" => ThemeManager.Brush("BadgeErase"),
+        _ => ThemeManager.Brush("TextMuted"),
     };
     private CommandRowBinding BuildCommandRow(CommandSuggestion suggestion, int depth)
     {
@@ -1700,7 +1731,7 @@ public partial class MainWindow : Window
             Child = new TextBlock
             {
                 Text = BadgeTextFor(suggestion.Verdict),
-                Foreground = new SolidColorBrush(Color.Parse("#05070C")),
+                Foreground = ThemeManager.Brush("BadgeText"),
                 FontSize = 11,
                 FontWeight = Avalonia.Media.FontWeight.SemiBold,
             },
@@ -1742,7 +1773,7 @@ public partial class MainWindow : Window
         var descriptionBlock = new TextBlock
         {
             Text = suggestion.Description,
-            Foreground = new SolidColorBrush(Color.Parse("#8AA4C8")),
+            Foreground = ThemeManager.Brush("TextMuted"),
             FontSize = 11,
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             MaxWidth = 220,
@@ -1764,9 +1795,9 @@ public partial class MainWindow : Window
         {
             Content = "复制",
             IsEnabled = depth <= 2,
-            Background = new SolidColorBrush(Color.Parse("#11305A")),
-            Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
-            BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+            Background = ThemeManager.Brush("Accent"),
+            Foreground = ThemeManager.Brush("TextPrimary"),
+            BorderBrush = ThemeManager.Brush("BorderStrong"),
             Padding = new Thickness(10, 3),
             Height = 28,
             FontSize = 11,
@@ -1777,9 +1808,9 @@ public partial class MainWindow : Window
         {
             Content = "打开终端",
             IsEnabled = depth == 1,
-            Background = new SolidColorBrush(Color.Parse("#11305A")),
-            Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
-            BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+            Background = ThemeManager.Brush("Accent"),
+            Foreground = ThemeManager.Brush("TextPrimary"),
+            BorderBrush = ThemeManager.Brush("BorderStrong"),
             Padding = new Thickness(10, 3),
             Height = 28,
             FontSize = 11,
@@ -1797,9 +1828,9 @@ public partial class MainWindow : Window
         var detail = new Button
         {
             Content = "详情",
-            Background = new SolidColorBrush(Color.Parse("#11305A")),
-            Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
-            BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+            Background = ThemeManager.Brush("Accent"),
+            Foreground = ThemeManager.Brush("TextPrimary"),
+            BorderBrush = ThemeManager.Brush("BorderStrong"),
             Padding = new Thickness(10, 3),
             Height = 28,
             FontSize = 11,
@@ -1822,7 +1853,7 @@ public partial class MainWindow : Window
 
         if (this.pendingCommandFocus?.Contains(suggestion.Definition.Id) == true)
         {
-            rowBorder.Background = new SolidColorBrush(Color.Parse("#101C33"));
+            rowBorder.Background = ThemeManager.Brush("SurfaceRow");
         }
 
         ToolTip.SetTip(grid, $"{suggestion.Description}\n{suggestion.Detail}\n原因：{suggestion.Cause}\n证据：{suggestion.Witness}" + (suggestion.ModelComplete ? string.Empty : "\n模型：内容闭包截断"));
@@ -1928,9 +1959,9 @@ public partial class MainWindow : Window
                 var browse = new Button
                 {
                     Content = "选择…",
-                    Background = new SolidColorBrush(Color.Parse("#11305A")),
-                    Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
-                    BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+                    Background = ThemeManager.Brush("Accent"),
+                    Foreground = ThemeManager.Brush("TextPrimary"),
+                    BorderBrush = ThemeManager.Brush("BorderStrong"),
                     Padding = new Thickness(8, 2),
                     Height = 28,
                     FontSize = 11,
@@ -1958,9 +1989,9 @@ public partial class MainWindow : Window
                 var browseDirectory = new Button
                 {
                     Content = "目录…",
-                    Background = new SolidColorBrush(Color.Parse("#11305A")),
-                    Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
-                    BorderBrush = new SolidColorBrush(Color.Parse("#2A5D8F")),
+                    Background = ThemeManager.Brush("Accent"),
+                    Foreground = ThemeManager.Brush("TextPrimary"),
+                    BorderBrush = ThemeManager.Brush("BorderStrong"),
                     Padding = new Thickness(8, 2),
                     Height = 28,
                     FontSize = 11,
@@ -2052,7 +2083,7 @@ public partial class MainWindow : Window
         new()
         {
             Text = text,
-            Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+            Foreground = ThemeManager.Brush("TextPrimary"),
             FontFamily = new FontFamily("Consolas, Cascadia Mono"),
             FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
@@ -2179,11 +2210,11 @@ public partial class MainWindow : Window
 
             if (i == this.commandSelectionIndex)
             {
-                border.Background = new SolidColorBrush(Color.Parse("#1A2C4A"));
+                border.Background = ThemeManager.Brush("SurfaceSelection");
             }
             else if (this.commandRows[i].IsFocusHighlighted)
             {
-                border.Background = new SolidColorBrush(Color.Parse("#101C33"));
+                border.Background = ThemeManager.Brush("SurfaceRow");
             }
             else
             {
@@ -2351,20 +2382,20 @@ public partial class MainWindow : Window
     {
         var buttons = new (Button Button, string Verdict, string Color)[]
         {
-            (this.CommandFilterAll, string.Empty, "#CFE3FF"),
-            (this.CommandFilterAdvance, "Advance", "#7EE787"),
-            (this.CommandFilterRewrite, "Rewrite", "#FFD166"),
-            (this.CommandFilterErase, "Erase", "#FF6B6B"),
+            (this.CommandFilterAll, string.Empty, "TextPrimary"),
+            (this.CommandFilterAdvance, "Advance", "BadgeAdvance"),
+            (this.CommandFilterRewrite, "Rewrite", "BadgeRewrite"),
+            (this.CommandFilterErase, "Erase", "BadgeErase"),
         };
 
         foreach (var (button, verdict, color) in buttons)
         {
             var active = string.Equals(this.commandVerdictFilter, verdict, StringComparison.Ordinal);
             button.Background = active
-                ? new SolidColorBrush(Color.Parse("#1A2C4A"))
+                ? ThemeManager.Brush("SurfaceSelection")
                 : new SolidColorBrush(Colors.Transparent);
-            button.Foreground = new SolidColorBrush(Color.Parse(active ? color : "#5E7899"));
-            button.BorderBrush = new SolidColorBrush(Color.Parse(active ? color : "#1B2A44"));
+            button.Foreground = ThemeManager.Brush(active ? color : "TextSubtle");
+            button.BorderBrush = ThemeManager.Brush(active ? color : "Border");
             button.FontWeight = active
                 ? Avalonia.Media.FontWeight.SemiBold
                 : Avalonia.Media.FontWeight.Normal;
@@ -2453,7 +2484,7 @@ public partial class MainWindow : Window
             this.CommandCatalogRows.Children.Add(new TextBlock
             {
                 Text = "没有匹配的命令。",
-                Foreground = new SolidColorBrush(Color.Parse("#5E7899")),
+                Foreground = ThemeManager.Brush("TextSubtle"),
                 FontSize = 12,
             });
             return;
@@ -2464,7 +2495,7 @@ public partial class MainWindow : Window
             this.CommandCatalogRows.Children.Add(new TextBlock
             {
                 Text = group.Key,
-                Foreground = new SolidColorBrush(Color.Parse("#8FD0FF")),
+                Foreground = ThemeManager.Brush("AccentSoft"),
                 FontSize = 11,
                 FontWeight = Avalonia.Media.FontWeight.SemiBold,
                 Margin = new Thickness(0, 10, 0, 2),
@@ -2495,7 +2526,7 @@ public partial class MainWindow : Window
             Child = new TextBlock
             {
                 Text = definition.Badge,
-                Foreground = new SolidColorBrush(Color.Parse("#05070C")),
+                Foreground = ThemeManager.Brush("BadgeText"),
                 FontSize = 11,
                 FontWeight = Avalonia.Media.FontWeight.SemiBold,
             },
@@ -2507,7 +2538,7 @@ public partial class MainWindow : Window
         text.Children.Add(new TextBlock
         {
             Text = definition.Command,
-            Foreground = new SolidColorBrush(Color.Parse("#CFE3FF")),
+            Foreground = ThemeManager.Brush("TextPrimary"),
             FontFamily = new FontFamily("Consolas, Cascadia Mono"),
             FontSize = 12,
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
@@ -2515,7 +2546,7 @@ public partial class MainWindow : Window
         text.Children.Add(new TextBlock
         {
             Text = definition.Description,
-            Foreground = new SolidColorBrush(Color.Parse("#8AA4C8")),
+            Foreground = ThemeManager.Brush("TextMuted"),
             FontSize = 11,
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
         });
@@ -2524,7 +2555,7 @@ public partial class MainWindow : Window
         var category = new TextBlock
         {
             Text = definition.Category,
-            Foreground = new SolidColorBrush(Color.Parse("#5E7899")),
+            Foreground = ThemeManager.Brush("TextSubtle"),
             FontSize = 10,
             Margin = new Thickness(12, 0, 0, 0),
         };

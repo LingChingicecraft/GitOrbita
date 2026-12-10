@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using GitOrbita.Desktop.History;
+using GitOrbita.Desktop.Theme;
 
 namespace GitOrbita.Desktop.Controls;
 
@@ -15,26 +16,37 @@ namespace GitOrbita.Desktop.Controls;
 /// </summary>
 public sealed class SwimlaneView : Control
 {
-    private static readonly Color[] LaneColors =
-    [
-        Color.Parse("#8FD0FF"),
-        Color.Parse("#F0C674"),
-        Color.Parse("#7EE787"),
-        Color.Parse("#FF9B9B"),
-        Color.Parse("#C792EA"),
-        Color.Parse("#79C0FF"),
-        Color.Parse("#FFA657"),
-        Color.Parse("#56D364"),
-    ];
+    private static Color[] LaneColors = CreateLaneColors();
+    private static IBrush[] LaneBrushes = CreateBrushes();
+    private static IPen[] LanePens = CreatePens();
 
-    private static readonly IBrush[] LaneBrushes = CreateBrushes();
-    private static readonly IPen[] LanePens = CreatePens();
-    private static readonly IBrush SubjectBrush = new SolidColorBrush(Color.Parse("#CFE3FF"));
-    private static readonly IBrush ShaBrush = new SolidColorBrush(Color.Parse("#79C0FF"));
-    private static readonly IBrush MutedBrush = new SolidColorBrush(Color.Parse("#8AA4C8"));
+    static SwimlaneView()
+    {
+        ThemeManager.Changed += (_, _) =>
+        {
+            LaneColors = CreateLaneColors();
+            LaneBrushes = CreateBrushes();
+            LanePens = CreatePens();
+        };
+    }
+
+    private static Color[] CreateLaneColors() =>
+    [
+        ThemeManager.GetColor("Branch1"),
+        ThemeManager.GetColor("Branch2"),
+        ThemeManager.GetColor("Branch3"),
+        ThemeManager.GetColor("Branch4"),
+        ThemeManager.GetColor("Branch5"),
+        ThemeManager.GetColor("Branch6"),
+        ThemeManager.GetColor("Branch7"),
+        ThemeManager.GetColor("Branch8"),
+    ];
+    private static IBrush SubjectBrush => ThemeManager.Brush("TextPrimary");
+    private static IBrush ShaBrush => ThemeManager.Brush("Sha");
+    private static IBrush MutedBrush => ThemeManager.Brush("TextMuted");
     private static readonly Typeface Mono = new(new FontFamily("Cascadia Mono, Consolas"));
 
-    private static readonly IBrush SelectionBrush = new SolidColorBrush(Color.Parse("#14233B"));
+    private static IBrush SelectionBrush => ThemeManager.Brush("Selection");
 
     private IReadOnlyList<GraphRow> rows = Array.Empty<GraphRow>();
     private int maxLanes;

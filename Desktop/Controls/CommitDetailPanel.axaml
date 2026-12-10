@@ -1,22 +1,22 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:GitOrbita.Desktop.Controls"
              x:Class="GitOrbita.Desktop.Controls.CommitDetailPanel">
-  <Border Background="#080E1A"
-          BorderBrush="#1B2A44"
+  <Border Background="{DynamicResource AppBackground}"
+          BorderBrush="{DynamicResource Border}"
           BorderThickness="1,0,0,0"
           Padding="12">
     <Grid x:Name="DetailContent">
       <Grid RowDefinitions="Auto,Auto,*">
         <StackPanel Grid.Row="0" Spacing="6">
-          <TextBlock x:Name="DetailTitle" Text="提交详情" Foreground="#CFE3FF" FontSize="14" />
-          <TextBlock x:Name="DetailSubject" Foreground="#CFE3FF" FontSize="13" TextWrapping="Wrap" />
-          <TextBlock x:Name="DetailSha" Foreground="#79C0FF" FontSize="11" TextWrapping="Wrap" />
-          <TextBlock x:Name="DetailAuthor" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-          <TextBlock x:Name="DetailCommitter" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-          <TextBlock x:Name="DetailParents" Foreground="#8AA4C8" FontSize="11" TextWrapping="Wrap" />
-          <TextBlock x:Name="DetailRefs" Foreground="#F0C674" FontSize="11" TextWrapping="Wrap" />
-          <TextBlock x:Name="DetailBody" Foreground="#CFE3FF" FontSize="11" TextWrapping="Wrap" MaxHeight="80" />
+          <TextBlock x:Name="DetailTitle" Text="提交详情" Foreground="{DynamicResource TextPrimary}" FontSize="14" />
+          <TextBlock x:Name="DetailSubject" Foreground="{DynamicResource TextPrimary}" FontSize="13" TextWrapping="Wrap" />
+          <TextBlock x:Name="DetailSha" Foreground="{DynamicResource Sha}" FontSize="11" TextWrapping="Wrap" />
+          <TextBlock x:Name="DetailAuthor" Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap" />
+          <TextBlock x:Name="DetailCommitter" Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap" />
+          <TextBlock x:Name="DetailParents" Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap" />
+          <TextBlock x:Name="DetailRefs" Foreground="{DynamicResource Ref}" FontSize="11" TextWrapping="Wrap" />
+          <TextBlock x:Name="DetailBody" Foreground="{DynamicResource TextPrimary}" FontSize="11" TextWrapping="Wrap" MaxHeight="80" />
         </StackPanel>
 
         <ListBox Grid.Row="1"
@@ -39,14 +39,14 @@
 
       <Grid x:Name="DiffLayer"
             Margin="0,540,0,0"
-            Background="#05070C">
+            Background="{DynamicResource AppBackground}">
         <Grid.RowDefinitions>
           <RowDefinition Height="21" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="#0B1730">
+        <Border Grid.Row="0" Background="{DynamicResource SurfaceAlt}">
           <Border x:Name="DiffTopHandle"
                   Width="84"
                   Height="21"
@@ -59,20 +59,20 @@
                   PointerReleased="OnDiffTopReleased">
             <Border Width="84"
                     Height="3"
-                    Background="#2A5D8F"
+                    Background="{DynamicResource BorderStrong}"
                     VerticalAlignment="Center" />
           </Border>
         </Border>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,6,0,6">
-          <TextBlock Text="diff" Foreground="#5E7899" FontSize="11" VerticalAlignment="Center" />
+          <TextBlock Text="diff" Foreground="{DynamicResource TextSubtle}" FontSize="11" VerticalAlignment="Center" />
           <Button Grid.Column="1"
                   x:Name="CopyDiffButton"
                   Content="复制"
                   Click="OnCopyDiffClick"
-                  Background="#11305A"
-                  Foreground="#CFE3FF"
-                  BorderBrush="#2A5D8F"
+                  Background="{DynamicResource Accent}"
+                  Foreground="{DynamicResource TextPrimary}"
+                  BorderBrush="{DynamicResource BorderStrong}"
                   Padding="10,2"
                   FontSize="11" />
         </Grid>
@@ -80,7 +80,7 @@
         <ScrollViewer Grid.Row="2"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Auto"
-                      Background="#05070C">
+                      Background="{DynamicResource AppBackground}">
           <controls:DiffView x:Name="DiffViewer" />
         </ScrollViewer>
       </Grid>

@@ -32,6 +32,11 @@ public partial class CommitDetailPanel : UserControl
 
     public string? CurrentSha => this.row?.Sha;
 
+    public void RefreshTheme()
+    {
+        this.DiffViewer.RefreshTheme();
+    }
+
     public void Clear()
     {
         this.row = null;

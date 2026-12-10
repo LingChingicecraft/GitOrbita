@@ -15,6 +15,9 @@ public sealed class AppSettings
 
     public string? DiagnosticRemote { get; set; }
 
+    /// <summary>主题键：dai-lan / shuang-bai / ai-lv / tao-yao。</summary>
+    public string Theme { get; set; } = "dai-lan";
+
     /// <summary>远端主机：用户选择过“不再询问”。</summary>
     public List<string> SuppressedProbeHosts { get; set; } = new();
 

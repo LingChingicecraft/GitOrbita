@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
+using GitOrbita.Desktop.Theme;
 
 namespace GitOrbita.Desktop.Controls;
 
@@ -13,9 +14,6 @@ namespace GitOrbita.Desktop.Controls;
 /// </summary>
 public sealed class LoopingLoadingBar : Control
 {
-    private static readonly Color ElectricBlue = Color.Parse("#3FA9FF");
-    private static readonly Color TrackColor = Color.Parse("#14243D");
-
     private readonly DispatcherTimer timer;
     private double phase;
 
@@ -60,7 +58,7 @@ public sealed class LoopingLoadingBar : Control
 
         var radius = height / 2;
         context.DrawRectangle(
-            new SolidColorBrush(TrackColor),
+            new SolidColorBrush(ThemeManager.GetColor("LoadingTrack")),
             null,
             new Rect(0, 0, width, height),
             radius,
@@ -78,7 +76,7 @@ public sealed class LoopingLoadingBar : Control
         var segmentRect = new Rect(left, 0, right - left, height);
         var segmentRadius = Math.Min(radius, segmentRect.Width / 2);
         context.DrawRectangle(
-            new SolidColorBrush(ElectricBlue),
+            new SolidColorBrush(ThemeManager.GetColor("LoadingSweep")),
             null,
             segmentRect,
             segmentRadius,

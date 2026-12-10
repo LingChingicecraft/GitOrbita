@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using GitOrbita.Desktop.Theme;
 
 namespace GitOrbita.Desktop.Controls;
 
@@ -24,7 +25,7 @@ public sealed class LoadingStatus : UserControl
     {
         this.textBlock = new TextBlock
         {
-            Foreground = new SolidColorBrush(Color.Parse("#8AA4C8")),
+            Foreground = ThemeManager.Brush("TextMuted"),
             FontSize = 11,
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center,
@@ -47,6 +48,11 @@ public sealed class LoadingStatus : UserControl
             {
                 this.bar.IsVisible = true;
             }
+        };
+
+        ThemeManager.Changed += (_, _) =>
+        {
+            this.textBlock.Foreground = ThemeManager.Brush("TextMuted");
         };
 
         this.Content = new StackPanel

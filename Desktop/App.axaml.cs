@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using GitOrbita.Desktop.Theme;
 
 namespace GitOrbita.Desktop;
 
@@ -25,6 +26,7 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            ThemeManager.Apply(SettingsStore.Load().Theme);
             desktop.MainWindow = new MainWindow();
         }
 
