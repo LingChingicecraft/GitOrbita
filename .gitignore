@@ -1,4 +1,4 @@
-﻿# Build outputs
+# Build outputs
 bin/
 obj/
 .vs/
@@ -20,3 +20,6 @@ desktop.ini
 # Web enclave
 node_modules/
 Enclave/dist/
+
+# Packaged portable builds
+/artifacts/
