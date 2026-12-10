@@ -106,6 +106,7 @@ public partial class MainWindow : Window
                 this.RebuildCommandEntries();
             }
 
+            this.BuildCatalogRows(this.CommandCatalogSearch.Text ?? string.Empty);
             this.RefreshObservationsUi();
             this.ReloadStarMap();
             this.SwimlaneDetail.RefreshTheme();
@@ -115,6 +116,7 @@ public partial class MainWindow : Window
                 this.RebuildCommandEntries();
             }
 
+            this.BuildCatalogRows(this.CommandCatalogSearch.Text ?? string.Empty);
             this.RefreshObservationsUi();
             this.ReloadStarMap();
         };
