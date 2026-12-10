@@ -107,6 +107,7 @@ public partial class MainWindow : Window
             }
 
             this.RefreshObservationsUi();
+            this.ReloadStarMap();
             this.SwimlaneDetail.RefreshTheme();
             this.TrackDetail.RefreshTheme();
             if (this.commandsLoaded)
@@ -115,6 +116,7 @@ public partial class MainWindow : Window
             }
 
             this.RefreshObservationsUi();
+            this.ReloadStarMap();
         };
         this.BuildCatalogRows(string.Empty);
 
@@ -2672,6 +2674,11 @@ public partial class MainWindow : Window
         this.ReloadStarMap();
     }
 
+    private string StarMapUrlWithTheme(string pageUrl)
+    {
+        var separator = pageUrl.Contains('?') ? "&" : "?";
+        return pageUrl + separator + "theme=" + Uri.EscapeDataString(ThemeManager.Current.Key);
+    }
     private void ReloadStarMap()
     {
         var pageUrl = App.Bridge?.PageUrl;
@@ -2685,7 +2692,7 @@ public partial class MainWindow : Window
         // 换仓库后重新加载页面，WebSocket 会重新连接并拉取新图。
         var separator = pageUrl.Contains('?') ? "&" : "?";
         this.StarMapView.Source = new Uri(
-            pageUrl + separator + "r=" + DateTimeOffset.Now.ToUnixTimeMilliseconds());
+            this.StarMapUrlWithTheme(pageUrl) + separator + "r=" + DateTimeOffset.Now.ToUnixTimeMilliseconds());
     }
 
     private void OnOpenEnclaveClick(object? sender, RoutedEventArgs e)
