@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -61,7 +61,7 @@ internal sealed class DeltaDecodedStream : Stream
 
     private const int preloadBufferSize = 65536;
 
-    private MemoizedStream baseObjectStream;
+    private MemoizedStream baseContentStream;
     private Stream deltaStream;
     private BufferPoolBuffer deltaBuffer;
     private int deltaBufferIndex;
@@ -70,15 +70,15 @@ internal sealed class DeltaDecodedStream : Stream
     private State? state;
 
     private DeltaDecodedStream(
-        MemoizedStream baseObjectStream, Stream deltaStream,
-        DetachedBufferPoolBuffer preloadBuffer, int preloadIndex, int preloadCount, long decodedObjectLength)
+        MemoizedStream baseContentStream, Stream deltaStream,
+        DetachedBufferPoolBuffer preloadBuffer, int preloadIndex, int preloadCount, long decodedContentLength)
     {
-        this.baseObjectStream = baseObjectStream;
+        this.baseContentStream = baseContentStream;
         this.deltaStream = deltaStream;
         this.deltaBuffer = preloadBuffer;
         this.deltaBufferIndex = preloadIndex;
         this.deltaBufferCount = preloadCount;
-        this.Length = decodedObjectLength;
+        this.Length = decodedContentLength;
     }
 
     public override long Length { get; }
@@ -92,9 +92,9 @@ internal sealed class DeltaDecodedStream : Stream
 
     public override void Close()
     {
-        if (Interlocked.Exchange(ref this.baseObjectStream, null!) is { } baseObjectStream)
+        if (Interlocked.Exchange(ref this.baseContentStream, null!) is { } baseContentStream)
         {
-            baseObjectStream.Dispose();
+            baseContentStream.Dispose();
         }
         if (Interlocked.Exchange(ref this.deltaStream, null!) is { } deltaStream)
         {
@@ -147,8 +147,8 @@ internal sealed class DeltaDecodedStream : Stream
                 // Copy opcode
                 if ((opcode & 0x80) != 0)
                 {
-                    var baseObjectOffset = 0U;
-                    var baseObjectSize = 0U;
+                    var baseOffset = 0U;
+                    var baseSize = 0U;
 
                     // offset1
                     if ((opcode & 0x01) != 0)
@@ -161,7 +161,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=1");
                             }
                         }
-                        baseObjectOffset |= this.deltaBuffer[this.deltaBufferIndex++];
+                        baseOffset |= this.deltaBuffer[this.deltaBufferIndex++];
                     }
                     // offset2
                     if ((opcode & 0x02) != 0)
@@ -174,7 +174,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=2");
                             }
                         }
-                        baseObjectOffset |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 8;
+                        baseOffset |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 8;
                     }
                     // offset3
                     if ((opcode & 0x04) != 0)
@@ -187,7 +187,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=3");
                             }
                         }
-                        baseObjectOffset |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 16;
+                        baseOffset |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 16;
                     }
                     // offset4
                     if ((opcode & 0x08) != 0)
@@ -200,7 +200,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=4");
                             }
                         }
-                        baseObjectOffset |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 24;
+                        baseOffset |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 24;
                     }
                     // size1
                     if ((opcode & 0x10) != 0)
@@ -213,7 +213,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=5");
                             }
                         }
-                        baseObjectSize |= this.deltaBuffer[this.deltaBufferIndex++];
+                        baseSize |= this.deltaBuffer[this.deltaBufferIndex++];
                     }
                     // size2
                     if ((opcode & 0x20) != 0)
@@ -226,7 +226,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=6");
                             }
                         }
-                        baseObjectSize |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 8;
+                        baseSize |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 8;
                     }
                     // size3
                     if ((opcode & 0x40) != 0)
@@ -239,18 +239,18 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=7");
                             }
                         }
-                        baseObjectSize |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 16;
+                        baseSize |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 16;
                     }
                     // Adjust size when its zero
-                    if (baseObjectSize == 0)
+                    if (baseSize == 0)
                     {
-                        baseObjectSize = 0x10000U;
+                        baseSize = 0x10000U;
                     }
 
-                    this.baseObjectStream.Seek(
-                        baseObjectOffset, SeekOrigin.Begin);
+                    this.baseContentStream.Seek(
+                        baseOffset, SeekOrigin.Begin);
 
-                    this.state = new CopyState(baseObjectOffset, baseObjectSize);
+                    this.state = new CopyState(baseOffset, baseSize);
                 }
                 // Insert opcode
                 else
@@ -264,13 +264,13 @@ internal sealed class DeltaDecodedStream : Stream
 
             if (this.state is CopyState copyState)
             {
-                var baseObjectRemains =
+                var baseRemains =
                     copyState.Size - copyState.Position;
-                Debug.Assert(baseObjectRemains >= 1);
+                Debug.Assert(baseRemains >= 1);
 
-                var length = Math.Min(baseObjectRemains, count);
+                var length = Math.Min(baseRemains, count);
 
-                var r = this.baseObjectStream.Read(
+                var r = this.baseContentStream.Read(
                     buffer, offset, (int)length);
 
                 if (r == 0)
@@ -283,9 +283,9 @@ internal sealed class DeltaDecodedStream : Stream
                 read += r;
 
                 copyState.Position += (uint)r;
-                baseObjectRemains -= (uint)r;
+                baseRemains -= (uint)r;
 
-                if (baseObjectRemains <= 0)
+                if (baseRemains <= 0)
                 {
                     this.state = null;
                 }
@@ -379,8 +379,8 @@ internal sealed class DeltaDecodedStream : Stream
                 // Copy opcode
                 if ((opcode & 0x80) != 0)
                 {
-                    var baseObjectOffset = 0U;
-                    var baseObjectSize = 0U;
+                    var baseOffset = 0U;
+                    var baseSize = 0U;
 
                     // offset1
                     if ((opcode & 0x01) != 0)
@@ -393,7 +393,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=1");
                             }
                         }
-                        baseObjectOffset |= this.deltaBuffer[this.deltaBufferIndex++];
+                        baseOffset |= this.deltaBuffer[this.deltaBufferIndex++];
                     }
                     // offset2
                     if ((opcode & 0x02) != 0)
@@ -406,7 +406,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=2");
                             }
                         }
-                        baseObjectOffset |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 8;
+                        baseOffset |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 8;
                     }
                     // offset3
                     if ((opcode & 0x04) != 0)
@@ -419,7 +419,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=3");
                             }
                         }
-                        baseObjectOffset |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 16;
+                        baseOffset |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 16;
                     }
                     // offset4
                     if ((opcode & 0x08) != 0)
@@ -432,7 +432,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=4");
                             }
                         }
-                        baseObjectOffset |= (uint)deltaBuffer[deltaBufferIndex++] << 24;
+                        baseOffset |= (uint)deltaBuffer[deltaBufferIndex++] << 24;
                     }
                     // size1
                     if ((opcode & 0x10) != 0)
@@ -445,7 +445,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=5");
                             }
                         }
-                        baseObjectSize |= this.deltaBuffer[this.deltaBufferIndex++];
+                        baseSize |= this.deltaBuffer[this.deltaBufferIndex++];
                     }
                     // size2
                     if ((opcode & 0x20) != 0)
@@ -458,7 +458,7 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=6");
                             }
                         }
-                        baseObjectSize |= (uint)deltaBuffer[this.deltaBufferIndex++] << 8;
+                        baseSize |= (uint)deltaBuffer[this.deltaBufferIndex++] << 8;
                     }
                     // size3
                     if ((opcode & 0x40) != 0)
@@ -471,18 +471,18 @@ internal sealed class DeltaDecodedStream : Stream
                                     "Broken deltified stream: Step=7");
                             }
                         }
-                        baseObjectSize |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 16;
+                        baseSize |= (uint)this.deltaBuffer[this.deltaBufferIndex++] << 16;
                     }
                     // Adjust size when its zero
-                    if (baseObjectSize == 0)
+                    if (baseSize == 0)
                     {
-                        baseObjectSize = 0x10000U;
+                        baseSize = 0x10000U;
                     }
 
-                    await this.baseObjectStream.SeekValueTaskAsync(
-                        baseObjectOffset, SeekOrigin.Begin, ct);
+                    await this.baseContentStream.SeekValueTaskAsync(
+                        baseOffset, SeekOrigin.Begin, ct);
 
-                    this.state = new CopyState(baseObjectOffset, baseObjectSize);
+                    this.state = new CopyState(baseOffset, baseSize);
                 }
                 // Insert opcode
                 else
@@ -496,15 +496,15 @@ internal sealed class DeltaDecodedStream : Stream
 
             if (this.state is CopyState copyState)
             {
-                var baseObjectRemains =
+                var baseRemains =
                     copyState.Size - copyState.Position;
-                Debug.Assert(baseObjectRemains >= 1);
+                Debug.Assert(baseRemains >= 1);
 
-                var length = Math.Min(baseObjectRemains, count);
+                var length = Math.Min(baseRemains, count);
 
                 Debug.Assert(length <= uint.MaxValue);
 
-                var r = await this.baseObjectStream.ReadValueTaskAsync(
+                var r = await this.baseContentStream.ReadValueTaskAsync(
                     buffer, offset, (int)length, ct);
                 if (r == 0)
                 {
@@ -516,9 +516,9 @@ internal sealed class DeltaDecodedStream : Stream
                 read += r;
 
                 copyState.Position += (uint)r;
-                baseObjectRemains -= (uint)r;
+                baseRemains -= (uint)r;
 
-                if (baseObjectRemains <= 0)
+                if (baseRemains <= 0)
                 {
                     this.state = null;
                 }
@@ -600,7 +600,7 @@ internal sealed class DeltaDecodedStream : Stream
         throw new NotImplementedException();
 
     public static async ValueTask<DeltaDecodedStream> CreateAsync(
-        Stream baseObjectStream, Stream deltaStream,
+        Stream baseContentStream, Stream deltaStream,
         BufferPool pool, IFileSystem fileSystem,
         CancellationToken ct)
     {
@@ -618,28 +618,28 @@ internal sealed class DeltaDecodedStream : Stream
         }
 
         if (!ContentReader.TryGetVariableSize(
-            preloadBuffer, read, ref preloadIndex, out var baseObjectLength, 7))
+            preloadBuffer, read, ref preloadIndex, out var baseLength, 7))
         {
             Throw(2);
         }
-        if (baseObjectLength > long.MaxValue)
+        if (baseLength > long.MaxValue)
         {
             Throw(3);
         }
 
         if (!ContentReader.TryGetVariableSize(
-            preloadBuffer, read, ref preloadIndex, out var decodedObjectLength, 7))
+            preloadBuffer, read, ref preloadIndex, out var decodedContentLength, 7))
         {
             Throw(3);
         }
-        if (decodedObjectLength > long.MaxValue)
+        if (decodedContentLength > long.MaxValue)
         {
             Throw(3);
         }
 
         return new(
-            await MemoizedStream.CreateAsync(baseObjectStream, (long)baseObjectLength, pool, fileSystem, ct),
+            await MemoizedStream.CreateAsync(baseContentStream, (long)baseLength, pool, fileSystem, ct),
             deltaStream,
-            preloadBuffer.Detach(), preloadIndex, read, (long)decodedObjectLength);
+            preloadBuffer.Detach(), preloadIndex, read, (long)decodedContentLength);
     }
 }

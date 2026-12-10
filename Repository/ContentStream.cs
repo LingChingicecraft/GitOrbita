@@ -53,5 +53,5 @@ public readonly struct ContentStream : IDisposable
     /// </summary>
     /// <returns>A string representation of the object stream result.</returns>
     public override string ToString() =>
-        $"ObjectStream: Type={this.Type}";
+        $"ContentStream: Type={this.Type}";
 }

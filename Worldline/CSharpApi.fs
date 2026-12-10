@@ -6,7 +6,7 @@ open System.Collections.Generic
 /// C#-friendly snapshot of a world state. The F# core stays hidden behind this DTO.
 /// </summary>
 type WorldData() =
-    member val Objects: string[] = [||] with get, set
+    member val ContentStore: string[] = [||] with get, set
     member val Refs: IDictionary<string, string> = Dictionary<string, string>() with get, set
     member val Parents: IDictionary<string, string[]> = Dictionary<string, string[]>() with get, set
     member val Worktree: string[] = [||] with get, set
@@ -23,7 +23,7 @@ type ClassificationResult(verdict: string, guaranteesMonotonic: bool, holdingsMo
 [<AbstractClass; Sealed>]
 type CSharpApi =
     static member private ToWorld(data: WorldData) : World =
-        { Objects = data.Objects |> Set.ofArray
+        { ContentStore = data.ContentStore |> Set.ofArray
           Refs =
             data.Refs
             |> Seq.map (fun pair -> pair.Key, pair.Value)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -64,13 +64,13 @@ public static class TreeClosureCache
         }
 
         var closure = await session.ReadTreeClosureAsync(treeRoots, ct);
-        var result = closure.Objects.ToArray();
+        var result = closure.ContentAddresses.ToArray();
         Remember(key, result);
         TryWrite(file, result);
         return result;
     }
 
-    private static void Remember(string key, string[] objects)
+    private static void Remember(string key, string[] addresses)
     {
         lock (Gate)
         {
@@ -79,17 +79,17 @@ public static class TreeClosureCache
                 Memory.Remove(Memory.Keys.First());
             }
 
-            Memory[key] = objects;
+            Memory[key] = addresses;
         }
     }
 
-    private static void TryWrite(string file, string[] objects)
+    private static void TryWrite(string file, string[] addresses)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             var temp = file + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(objects, JsonOptions));
+            File.WriteAllText(temp, JsonSerializer.Serialize(addresses, JsonOptions));
             File.Move(temp, file, overwrite: true);
             Prune();
         }

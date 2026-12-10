@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -50,7 +50,7 @@ internal sealed class ContentReader : IDisposable
     private readonly IConcurrentScope concurrentScope;
     private readonly IFileSystem fileSystem;
     private readonly FileStreamCache fileStreamCache;
-    private readonly string objectsBasePath;
+    private readonly string contentBasePath;
     private readonly string packedBasePath;
     private readonly AsyncLock locker = new();
     private readonly Dictionary<string, IndexEntry> indexCache = new();
@@ -72,11 +72,11 @@ internal sealed class ContentReader : IDisposable
         this.concurrentScope = concurrentScope;
         this.fileSystem = fileSystem;
         this.fileStreamCache = fileStreamCache;
-        this.objectsBasePath = fileSystem.Combine(
+        this.contentBasePath = fileSystem.Combine(
             gitPath,
             "objects");
         this.packedBasePath = fileSystem.Combine(
-            this.objectsBasePath,
+            this.contentBasePath,
             "pack");
         this.streamLRUCacheExhaustTimer =
             new(this.ExhaustStreamCache, null,
@@ -115,14 +115,14 @@ internal sealed class ContentReader : IDisposable
 
     //////////////////////////////////////////////////////////////////////////
 
-    private async ValueTask<ContentStream?> OpenFromObjectFileAsync(
-        string objectPath, ContentAddress ContentAddress, CancellationToken ct)
+    private async ValueTask<ContentStream?> OpenLooseContentAsync(
+        string contentPath, ContentAddress ContentAddress, CancellationToken ct)
     {
         void Throw(int step) =>
             throw new InvalidDataException(
                 $"Could not parse the object. ContentAddress={ContentAddress}, Step={step}");
 
-        var fs = await this.fileStreamCache.OpenAsync(objectPath, ct);
+        var fs = await this.fileStreamCache.OpenAsync(contentPath, ct);
 
         try
         {
@@ -197,13 +197,13 @@ internal sealed class ContentReader : IDisposable
     private sealed class IndexEntry
     {
         public readonly string BaseFileName;
-        public readonly Dictionary<ContentAddress, ObjectEntry> ObjectEntries;
+        public readonly Dictionary<ContentAddress, PackIndexEntry> Entries;
 
         public IndexEntry(
-            string baseFileName, Dictionary<ContentAddress, ObjectEntry> entries)
+            string baseFileName, Dictionary<ContentAddress, PackIndexEntry> entries)
         {
             this.BaseFileName = baseFileName;
-            this.ObjectEntries = entries;
+            this.Entries = entries;
         }
     }
 
@@ -461,11 +461,11 @@ internal sealed class ContentReader : IDisposable
 
             var preloadIndex = 0;
             if (!TryGetVariableSize(
-                preloadBuffer, read, ref preloadIndex, out var objectSize, 4))
+                preloadBuffer, read, ref preloadIndex, out var contentSize, 4))
             {
                 Throw(2);
             }
-            if (objectSize > long.MaxValue)
+            if (contentSize > long.MaxValue)
             {
                 // Couldn't seek over ceil of int64 on .NET
                 Throw(3);
@@ -491,30 +491,30 @@ internal sealed class ContentReader : IDisposable
                             new PreloadedStream(preloadBuffer.Detach(), preloadIndex, read),
                             fs);
 
-                        var (zlibStream, objectEntry) = await this.concurrentScope.Join(
+                        var (zlibStream, packEntry) = await this.concurrentScope.Join(
                             ZLibStream.CreateAsync(stream, this.pool, ct),
                             this.OpenFromPackedFileAsync(packedFilePath, referenceOffset, disableCaching, ct));
 
                         try
                         {
                             var deltaDecodedStream = await DeltaDecodedStream.CreateAsync(
-                                objectEntry.Stream,
-                                new RangedStream(zlibStream, (long)objectSize),
+                                packEntry.Stream,
+                                new RangedStream(zlibStream, (long)contentSize),
                                 this.pool,
                                 this.fileSystem,
                                 ct);
 
                             var wrappedStream = this.AddToCache(
-                                packedFilePath, offset, objectEntry.Type,
+                                packedFilePath, offset, packEntry.Type,
                                 await MemoizedStream.CreateAsync(deltaDecodedStream, -1, this.pool, this.fileSystem, ct),
                                 disableCaching);
 
-                            return new(wrappedStream, objectEntry.Type);
+                            return new(wrappedStream, packEntry.Type);
                         }
                         catch
                         {
                             zlibStream.Dispose();
-                            objectEntry.Stream.Dispose();
+                            packEntry.Stream.Dispose();
                             throw;
                         }
                     }
@@ -535,20 +535,20 @@ internal sealed class ContentReader : IDisposable
                             new PreloadedStream(preloadBuffer.Detach(), preloadIndex, read),
                             fs);
 
-                        var (zlibStream, objectEntry) = await this.concurrentScope.Join(
+                        var (zlibStream, packEntry) = await this.concurrentScope.Join(
                             ZLibStream.CreateAsync(stream, this.pool, ct),
                             this.OpenAsync(referenceHash, disableCaching, ct));
 
                         try
                         {
-                            if (objectEntry is not { } oe)
+                            if (packEntry is not { } oe)
                             {
                                 throw new InvalidDataException();
                             }
 
                             var deltaDecodedStream = await DeltaDecodedStream.CreateAsync(
                                 oe.Stream,
-                                new RangedStream(zlibStream, (long)objectSize),
+                                new RangedStream(zlibStream, (long)contentSize),
                                 this.pool,
                                 this.fileSystem,
                                 ct);
@@ -563,7 +563,7 @@ internal sealed class ContentReader : IDisposable
                         catch
                         {
                             zlibStream.Dispose();
-                            objectEntry?.Stream.Dispose();
+                            packEntry?.Stream.Dispose();
                             throw;
                         }
                     }
@@ -578,14 +578,14 @@ internal sealed class ContentReader : IDisposable
                             fs);
 
                         var zlibStream = await ZLibStream.CreateAsync(stream, this.pool, ct);
-                        var objectType = (ContentKind)(int)type;
+                        var contentKind = (ContentKind)(int)type;
 
                         var wrappedStream = this.AddToCache(
-                            packedFilePath, offset, objectType,
-                            await MemoizedStream.CreateAsync(zlibStream, (long)objectSize, this.pool, this.fileSystem, ct),
+                            packedFilePath, offset, contentKind,
+                            await MemoizedStream.CreateAsync(zlibStream, (long)contentSize, this.pool, this.fileSystem, ct),
                             disableCaching);
 
-                        return new(wrappedStream, objectType);
+                        return new(wrappedStream, contentKind);
                     }
 
                 default:
@@ -610,8 +610,8 @@ internal sealed class ContentReader : IDisposable
                 this.GetOrCacheIndexEntryAsync(indexFilePath.Substring(this.packedBasePath.Length + 1), ct)));
 
         if (entries.Select(indexEntry =>
-            indexEntry.ObjectEntries.TryGetValue(ContentAddress, out var objectEntry) ?
-            new { indexEntry.BaseFileName, ObjectEntry = objectEntry } : null).
+            indexEntry.Entries.TryGetValue(ContentAddress, out var packEntry) ?
+            new { indexEntry.BaseFileName, PackIndexEntry = packEntry } : null).
             FirstOrDefault(entry => entry != null) is not { } entry)
         {
             return null;
@@ -625,7 +625,7 @@ internal sealed class ContentReader : IDisposable
             throw new InvalidDataException(
                 $"Could not parse the object. ContentAddress={ContentAddress}, File={packedFilePath}, Step={step}");
 
-        if (entry.ObjectEntry.Offset > long.MaxValue)
+        if (entry.PackIndexEntry.Offset > long.MaxValue)
         {
             Throw(1);
         }
@@ -636,7 +636,7 @@ internal sealed class ContentReader : IDisposable
         }
 
         return await this.OpenFromPackedFileAsync(
-            packedFilePath, entry.ObjectEntry.Offset, disableCaching, ct);
+            packedFilePath, entry.PackIndexEntry.Offset, disableCaching, ct);
     }
 
     //////////////////////////////////////////////////////////////////////////
@@ -644,14 +644,14 @@ internal sealed class ContentReader : IDisposable
     public async ValueTask<ContentStream?> OpenAsync(
         ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
     {
-        var objectPath = this.fileSystem.Combine(
-            this.objectsBasePath,
+        var contentPath = this.fileSystem.Combine(
+            this.contentBasePath,
             BitConverter.ToString(ContentAddress.HashCode, 0, 1).ToLowerInvariant(),
             BitConverter.ToString(ContentAddress.HashCode, 1).Replace("-", string.Empty).ToLowerInvariant());
 
-        if (await this.fileSystem.IsFileExistsAsync(objectPath, ct))
+        if (await this.fileSystem.IsFileExistsAsync(contentPath, ct))
         {
-            return await this.OpenFromObjectFileAsync(objectPath, ContentAddress, ct);
+            return await this.OpenLooseContentAsync(contentPath, ContentAddress, ct);
         }
         else
         {

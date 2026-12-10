@@ -10,7 +10,7 @@ type RefName = string
 /// A world state W = (O, R, X) plus the commit graph needed to compute reachability.
 /// </summary>
 type World =
-    { Objects: Set<Hash>
+    { ContentStore: Set<Hash>
       Refs: Map<RefName, Hash>
       Commits: Map<Hash, Hash list>
       Worktree: Set<Hash>
@@ -57,6 +57,6 @@ module World =
 
     /// <summary>Rec(W): every object in the database plus worktree/index content.</summary>
     let holdings (world: World) : Set<Hash> =
-        world.Objects
+        world.ContentStore
         |> Set.union world.Worktree
         |> Set.union world.Index

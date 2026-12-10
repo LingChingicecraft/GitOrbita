@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -61,15 +61,15 @@ public static class RepositoryExtension
     /// Opens a raw object stream for the specified object ID.
     /// </summary>
     /// <param name="repository">The repository to access.</param>
-    /// <param name="objectId">The ContentAddress of the object to open.</param>
+    /// <param name="address">The ContentAddress of the object to open.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that returns an ContentStream containing the stream and object type.</returns>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     public static Task<ContentStream> OpenRawContentStreamAsync(
         this Repository repository,
-        ContentAddress objectId,
+        ContentAddress address,
         CancellationToken ct = default) =>
-        RepositoryAccessor.OpenRawContentStreamAsync(repository, objectId, ct).AsTask();
+        RepositoryAccessor.OpenRawContentStreamAsync(repository, address, ct).AsTask();
 
     /// <summary>
     /// Deconstructs a ContentAddress into its byte array representation.

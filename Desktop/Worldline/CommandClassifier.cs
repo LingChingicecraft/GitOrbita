@@ -394,9 +394,9 @@ public static class CommandClassifier
     private static string ApplyCommit(WorldlineData world, RepoState state)
     {
         var newCommit = "commit:new";
-        var objects = world.Objects.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        objects.Add(newCommit);
-        world.Objects = objects.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var contentStore = world.ContentStore.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        contentStore.Add(newCommit);
+        world.ContentStore = contentStore.OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
         var parents = new Dictionary<string, string[]>(world.Parents, StringComparer.OrdinalIgnoreCase);
         var head = state.HeadAddress;
@@ -416,9 +416,9 @@ public static class CommandClassifier
         }
 
         var newCommit = "commit:amend";
-        var objects = world.Objects.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        objects.Add(newCommit);
-        world.Objects = objects.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var contentStore = world.ContentStore.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        contentStore.Add(newCommit);
+        world.ContentStore = contentStore.OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
         var parents = new Dictionary<string, string[]>(world.Parents, StringComparer.OrdinalIgnoreCase);
         parents[newCommit] = parents.TryGetValue(state.HeadAddress, out var oldParents)
@@ -741,9 +741,9 @@ public static class CommandClassifier
         }
 
         var refsAdded = 0;
-        var objectsAdded = 0;
+        var contentAdded = 0;
         var refs = new Dictionary<string, string>(world.Refs, StringComparer.Ordinal);
-        var objects = world.Objects.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var contentStore = world.ContentStore.ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, address) in candidates)
         {
             if (!refs.ContainsKey(name))
@@ -752,15 +752,15 @@ public static class CommandClassifier
                 refsAdded++;
             }
 
-            if (objects.Add(address))
+            if (contentStore.Add(address))
             {
-                objectsAdded++;
+                contentAdded++;
             }
         }
 
         world.Refs = refs;
-        world.Objects = objects.OrderBy(item => item, StringComparer.Ordinal).ToArray();
-        return $"远端引用 {candidates.Length} 个；新增 {refsAdded} 个引用、{objectsAdded} 个对象";
+        world.ContentStore = contentStore.OrderBy(item => item, StringComparer.Ordinal).ToArray();
+        return $"远端引用 {candidates.Length} 个；新增 {refsAdded} 个引用、{contentAdded} 项内容";
     }
 
     private static string ApplyPullMerge(WorldlineData world, RepoState state, string? remote)
@@ -784,9 +784,9 @@ public static class CommandClassifier
         }
 
         var merge = "commit:pull";
-        var objects = world.Objects.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        objects.Add(merge);
-        world.Objects = objects.OrderBy(item => item, StringComparer.Ordinal).ToArray();
+        var contentStore = world.ContentStore.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        contentStore.Add(merge);
+        world.ContentStore = contentStore.OrderBy(item => item, StringComparer.Ordinal).ToArray();
 
         var parents = new Dictionary<string, string[]>(world.Parents, StringComparer.OrdinalIgnoreCase);
         parents[merge] = new[] { state.HeadAddress, remoteTip };
@@ -861,7 +861,7 @@ public static class CommandClassifier
     private static WorldlineData Clone(WorldlineData source) =>
         new()
         {
-            Objects = source.Objects.ToArray(),
+            ContentStore = source.ContentStore.ToArray(),
             Refs = new Dictionary<string, string>(source.Refs, StringComparer.Ordinal),
             Parents = source.Parents.ToDictionary(
                 pair => pair.Key,
@@ -907,7 +907,7 @@ public static class CommandClassifier
             refs["refs/tags/" + tag.Name] = tag.Address;
         }
 
-        var objects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var contentStore = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var parents = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
         var treeRoots = new List<string>();
 
@@ -924,7 +924,7 @@ public static class CommandClassifier
             }
 
             commitsVisited++;
-            objects.Add(record.Sha);
+            contentStore.Add(record.Sha);
             parents[record.Sha] = record.Parents.ToArray();
             treeRoots.Add(record.TreeRoot);
         }
@@ -959,7 +959,7 @@ public static class CommandClassifier
         {
             var newestStash = stashes[0];
             refs["refs/stash"] = newestStash.Address;
-            objects.Add(newestStash.Address);
+            contentStore.Add(newestStash.Address);
             var stashCommit = await session.ReadCommitAsync(newestStash.Address, ct);
             parents[newestStash.Address] = stashCommit?.Parents.ToArray() ?? Array.Empty<string>();
             if (stashCommit is not null)
@@ -971,7 +971,7 @@ public static class CommandClassifier
                     if (entry.NewAddress is { } address)
                     {
                         stashTokens.Add(ContentToken(entry.Path, address));
-                        objects.Add(address);
+                        contentStore.Add(address);
                     }
                 }
             }
@@ -987,7 +987,7 @@ public static class CommandClassifier
         var contents = contentsArray.ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var contentAddress in contents)
         {
-            objects.Add(contentAddress);
+            contentStore.Add(contentAddress);
         }
 
         var contentsComplete = !commitsTruncated;
@@ -997,7 +997,7 @@ public static class CommandClassifier
         {
             if (file.IndexHash is { } stagedHash)
             {
-                objects.Add(stagedHash.ToString());
+                contentStore.Add(stagedHash.ToString());
             }
         }
 
@@ -1013,7 +1013,7 @@ public static class CommandClassifier
 
         var world = new WorldlineData
         {
-            Objects = objects.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+            ContentStore = contentStore.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             Refs = refs,
             Parents = parents,
             Worktree = worktreeTokens.ToArray(),

@@ -62,10 +62,10 @@ public sealed class WorkingDirectoryStatusTests
                 File.Move(packFile, Path.Combine(holdingPath, "loose-" + fileName.Substring("pack-".Length)));
             }
 
-            var commitObjectPath = Path.Combine(gitPath, "gitreader-test-commit.txt");
-            await TestUtilities.WriteAllTextAsync(commitObjectPath, commitBody);
+            var commitPath = Path.Combine(gitPath, "gitreader-test-commit.txt");
+            await TestUtilities.WriteAllTextAsync(commitPath, commitBody);
             await TestUtilities.RunGitCommandAsync(testPath, "hash-object -t commit -w .git/gitreader-test-commit.txt");
-            File.Delete(commitObjectPath);
+            File.Delete(commitPath);
 
             foreach (var heldPackFile in Directory.GetFiles(holdingPath, "loose-*.*"))
             {

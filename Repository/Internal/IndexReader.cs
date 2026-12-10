@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -16,12 +16,12 @@ using System.Threading.Tasks;
 
 namespace GitOrbita.Repository.Internal;
 
-internal readonly struct ObjectEntry
+internal readonly struct PackIndexEntry
 {
     public readonly ulong Offset;
     public readonly uint Crc32;
 
-    public ObjectEntry(ulong offset, uint crc32)
+    public PackIndexEntry(ulong offset, uint crc32)
     {
         this.Offset = offset;
         this.Crc32 = crc32;
@@ -32,7 +32,7 @@ internal static class IndexReader
 {
     private const int hashTableBufferCount = 65536;
 
-    public static async ValueTask<Dictionary<ContentAddress, ObjectEntry>> ReadIndexAsync(
+    public static async ValueTask<Dictionary<ContentAddress, PackIndexEntry>> ReadIndexAsync(
         string indexPath, IFileSystem fileSystem, BufferPool pool, CancellationToken ct)
     {
         void Throw(int step) =>
@@ -73,23 +73,23 @@ internal static class IndexReader
 
         // Take object count from last fanout entry.
         Utilities.MakeBigEndian(fanoutTableBuffer, 255 * 4, 4);
-        var objectCount = BitConverter.ToUInt32(fanoutTableBuffer, 255 * 4);
-        if (objectCount == 0)
+        var entryCount = BitConverter.ToUInt32(fanoutTableBuffer, 255 * 4);
+        if (entryCount == 0)
         {
             return new();
         }
-        if (objectCount >= int.MaxValue)
+        if (entryCount >= int.MaxValue)
         {
             Throw(5);
         }
 
         // Read ContentAddress table.
-        var sha1List = new ContentAddress[objectCount];
+        var sha1List = new ContentAddress[entryCount];
         using var hashTableBuffer = pool.Take(hashTableBufferCount * ContentAddress.Size);
 
-        for (var index = 0; index < objectCount; )
+        for (var index = 0; index < entryCount; )
         {
-            var request = (int)Math.Min((objectCount - index) * ContentAddress.Size, hashTableBuffer.Length);
+            var request = (int)Math.Min((entryCount - index) * ContentAddress.Size, hashTableBuffer.Length);
             read = await fs.ReadAsync(hashTableBuffer, 0, request, ct);
             if (read != request)
             {
@@ -108,7 +108,7 @@ internal static class IndexReader
         }
 
         // Read CRC32 table.
-        using var crc32TableBuffer = pool.Take((int)objectCount * 4);
+        using var crc32TableBuffer = pool.Take((int)entryCount * 4);
         read = await fs.ReadAsync(crc32TableBuffer, 0, crc32TableBuffer.Length, ct);
         if (read != crc32TableBuffer.Length)
         {
@@ -116,17 +116,17 @@ internal static class IndexReader
         }
 
         // Read offset table.
-        using var offsetTableBuffer = pool.Take((int)objectCount * 4);
+        using var offsetTableBuffer = pool.Take((int)entryCount * 4);
         read = await fs.ReadAsync(offsetTableBuffer, 0, offsetTableBuffer.Length, ct);
         if (read != offsetTableBuffer.Length)
         {
             Throw(8);
         }
 
-        var dict = new Dictionary<ContentAddress, ObjectEntry>((int)objectCount);
+        var dict = new Dictionary<ContentAddress, PackIndexEntry>((int)entryCount);
         var largeOffsetOffset = new List<KeyValuePair<int, uint>>();
 
-        for (var index = 0; index < objectCount; index++)
+        for (var index = 0; index < entryCount; index++)
         {
             Utilities.MakeBigEndian(offsetTableBuffer, index * 4, 4);
             var offset = BitConverter.ToUInt32(offsetTableBuffer, index * 4);

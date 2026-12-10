@@ -1,4 +1,4 @@
-////////////////////////////////////////////////////////////////////////////
+﻿////////////////////////////////////////////////////////////////////////////
 //
 // GitReader - Lightweight Git local repository traversal library.
 // Copyright (c) Kouji Matsui (@kozy_kekyo, @kekyo@mi.kekyo.net)
@@ -702,7 +702,7 @@ internal static class RepositoryAccessor
 
     //////////////////////////////////////////////////////////////////////////
 
-    private static ContentReader GetObjectAccessor(
+    private static ContentReader GetContentReader(
         Repository repository)
     {
         if (repository.ContentReader == null)
@@ -713,14 +713,14 @@ internal static class RepositoryAccessor
         return repository.ContentReader;
     }
 
-    private static async ValueTask<string?> ParseObjectBodyAsync(
+    private static async ValueTask<string?> ParseContentBodyAsync(
         Repository repository,
         ContentAddress ContentAddress,
         Func<ContentKind, bool> validateType,
         Action<string, string> gotLine,
         CancellationToken ct)
     {
-        var accessor = GetObjectAccessor(repository);
+        var accessor = GetContentReader(repository);
         if (await accessor.OpenAsync(ContentAddress, false, ct) is not { } streamResult)
         {
             return null;
@@ -792,7 +792,7 @@ internal static class RepositoryAccessor
         var author = default(Signature?);
         var committer = default(Signature?);
 
-        if (await ParseObjectBodyAsync(
+        if (await ParseContentBodyAsync(
             repository,
             ContentAddress,
             type => type switch
@@ -841,11 +841,11 @@ internal static class RepositoryAccessor
         CancellationToken ct)
     {
         var obj = default(ContentAddress?);
-        var objectType = default(ContentKind?);
+        var contentKind = default(ContentKind?);
         var tagName = default(string);
         var tagger = default(Signature?);
 
-        if (await ParseObjectBodyAsync(
+        if (await ParseContentBodyAsync(
             repository,
             ContentAddress,
             type => type switch
@@ -863,7 +863,7 @@ internal static class RepositoryAccessor
                         obj = ContentAddress.Parse(operand);
                         break;
                     case "type":
-                        objectType = Utilities.TryParse<ContentKind>(operand, true, out var ot_) ?
+                        contentKind = Utilities.TryParse<ContentKind>(operand, true, out var ot_) ?
                             ot_ : throw new InvalidDataException(
                                 $"Invalid tag type: {operand}");
                         break;
@@ -880,7 +880,7 @@ internal static class RepositoryAccessor
             return null;
         }
 
-        if (obj is { } o && objectType is { } ot && tagName is { } tn)
+        if (obj is { } o && contentKind is { } ot && tagName is { } tn)
         {
             return new(o, ot, tn, tagger, message);
         }
@@ -896,7 +896,7 @@ internal static class RepositoryAccessor
         ContentAddress ContentAddress,
         CancellationToken ct)
     {
-        var accessor = GetObjectAccessor(repository);
+        var accessor = GetContentReader(repository);
 
         // Since it is unlikely that the internally used `Stream` will be
         // reused during tree process, stream caching is disabled.
@@ -1000,7 +1000,7 @@ internal static class RepositoryAccessor
         ContentAddress ContentAddress,
         CancellationToken ct)
     {
-        var accessor = GetObjectAccessor(repository);
+        var accessor = GetContentReader(repository);
         if (await accessor.OpenAsync(ContentAddress, true, ct) is not { } streamResult)
         {
             throw new InvalidDataException(
@@ -1026,14 +1026,14 @@ internal static class RepositoryAccessor
 
     public static async ValueTask<ContentStream> OpenRawContentStreamAsync(
         Repository repository,
-        ContentAddress objectId,
+        ContentAddress address,
         CancellationToken ct)
     {
-        var accessor = GetObjectAccessor(repository);
-        if (await accessor.OpenAsync(objectId, true, ct) is not { } streamResult)
+        var accessor = GetContentReader(repository);
+        if (await accessor.OpenAsync(address, true, ct) is not { } streamResult)
         {
             throw new InvalidDataException(
-                $"Couldn't find an object: {objectId}");
+                $"Couldn't find an object: {address}");
         }
 
         return streamResult;

@@ -50,9 +50,9 @@ public sealed class CommandClassifierTests
 
         Git(repo, "reset", "--hard", "HEAD~1");
         var head = Git(repo, "rev-parse", "HEAD").Trim();
-        var closure = await session.ReadObjectClosureAsync(new[] { head });
+        var closure = await session.ReadContentClosureAsync(new[] { head });
 
-        Assert.That(closure.Objects, Does.Not.Contain(reflogCommit!.TreeRoot));
+        Assert.That(closure.ContentAddresses, Does.Not.Contain(reflogCommit!.TreeRoot));
     }
     [Test]
     public async Task FiftyThousandCommitClosureIsMarkedIncomplete()

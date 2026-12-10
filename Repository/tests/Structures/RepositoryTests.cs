@@ -35,16 +35,16 @@ public sealed class RepositoryTests
             .Distinct()
             .ToArray();
 
-        var closure = await session.ReadObjectClosureAsync(tips);
+        var closure = await session.ReadContentClosureAsync(tips);
         var commitHashes = new HashSet<string>();
         await foreach (var commit in session.ReadCommitsAsync(CommitOrder.TimeDescending, 20000))
         {
             commitHashes.Add(commit.Sha);
         }
 
-        Assert.That(closure.Objects, Is.Not.Empty);
+        Assert.That(closure.ContentAddresses, Is.Not.Empty);
         Assert.That(closure.Complete, Is.True);
-        Assert.That(closure.Objects.Where(commitHashes.Contains), Is.Empty);
+        Assert.That(closure.ContentAddresses.Where(commitHashes.Contains), Is.Empty);
     }
 
     [Test]
@@ -64,7 +64,7 @@ public sealed class RepositoryTests
             .Distinct()
             .ToArray();
 
-        var closure = await session.ReadObjectClosureAsync(tips, maxCommits: 1);
+        var closure = await session.ReadContentClosureAsync(tips, maxCommits: 1);
 
         Assert.That(closure.Complete, Is.False);
         Assert.That(closure.CommitLimit, Is.EqualTo(1));

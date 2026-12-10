@@ -24,13 +24,13 @@ module private Generators =
             smallList (Gen.zip hashGen (smallList hashGen |> Gen.map List.distinct))
             |> Gen.map Map.ofList
         gen {
-            let! objects = setGen
+            let! contentStore = setGen
             let! refs = refsGen
             let! commits = commitsGen
             let! worktree = setGen
             let! index = setGen
             return
-                { Objects = objects
+                { ContentStore = contentStore
                   Refs = refs
                   Commits = commits
                   Worktree = worktree
@@ -55,7 +55,7 @@ type ClassificationTests() =
     [<Test>]
     member _.``reachable includes ancestors of every ref``() =
         let world =
-            { Objects = set [ "c0"; "c1"; "c2" ]
+            { ContentStore = set [ "c0"; "c1"; "c2" ]
               Refs = Map.ofList [ "HEAD", "c2" ]
               Commits = Map.ofList [ "c2", [ "c1" ]; "c1", [ "c0" ]; "c0", [] ]
               Worktree = Set.empty; Index = Set.empty; Stash = Set.empty; Contents = Set.empty }
@@ -106,7 +106,7 @@ type ClassificationTests() =
     [<Test>]
     member _.``adding a ref is advance``() =
         let before =
-            { Objects = set [ "c0"; "c1" ]
+            { ContentStore = set [ "c0"; "c1" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
               Worktree = Set.empty; Index = Set.empty; Stash = Set.empty; Contents = Set.empty }
@@ -118,7 +118,7 @@ type ClassificationTests() =
     [<Test>]
     member _.``deleting a ref with the object still present is rewrite``() =
         let before =
-            { Objects = set [ "c0"; "c1" ]
+            { ContentStore = set [ "c0"; "c1" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
               Worktree = Set.empty; Index = Set.empty; Stash = Set.empty; Contents = Set.empty }
@@ -130,12 +130,12 @@ type ClassificationTests() =
     [<Test>]
     member _.``pruning a dangling object keeps guarantees but loses holdings``() =
         let before =
-            { Objects = set [ "c0"; "c1"; "dangling" ]
+            { ContentStore = set [ "c0"; "c1"; "dangling" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
               Worktree = Set.empty; Index = Set.empty; Stash = Set.empty; Contents = Set.empty }
 
-        let after = { before with Objects = set [ "c0"; "c1" ] }
+        let after = { before with ContentStore = set [ "c0"; "c1" ] }
 
         Assert.That(Classification.guaranteesMonotonic before after, Is.True)
         Assert.That(Classification.holdingsMonotonic before after, Is.False)
@@ -144,7 +144,7 @@ type ClassificationTests() =
     [<Test>]
     member _.``discarding uncommitted worktree content is erase``() =
         let before =
-            { Objects = set [ "c0" ]
+            { ContentStore = set [ "c0" ]
               Refs = Map.ofList [ "HEAD", "c0" ]
               Commits = Map.ofList [ "c0", [] ]
               Worktree = set [ "dirty" ]; Index = Set.empty; Stash = Set.empty; Contents = Set.empty }
@@ -158,7 +158,7 @@ type ClassificationTests() =
     [<Test>]
     member _.``all four predicate combinations are reachable``() =
         let baseWorld =
-            { Objects = set [ "c0"; "c1" ]
+            { ContentStore = set [ "c0"; "c1" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [ "c0" ]; "c0", [] ]
               Worktree = Set.empty; Index = Set.empty; Stash = Set.empty; Contents = Set.empty }
@@ -174,9 +174,9 @@ type ClassificationTests() =
         // Gmon ∧ ¬RecMon
         let prune =
             { baseWorld with
-                Objects = set [ "c0"; "c1"; "dangling" ] }
+                ContentStore = set [ "c0"; "c1"; "dangling" ] }
 
-        let pruned = { prune with Objects = set [ "c0"; "c1" ] }
+        let pruned = { prune with ContentStore = set [ "c0"; "c1" ] }
         Assert.That(Classification.classify prune pruned, Is.EqualTo(Erase))
 
         // ¬Gmon ∧ ¬RecMon
@@ -186,7 +186,7 @@ type ClassificationTests() =
     [<Test>]
     member _.``index content is guaranteed and held``() =
         let world =
-            { Objects = set [ "c0" ]
+            { ContentStore = set [ "c0" ]
               Refs = Map.ofList [ "HEAD", "c0" ]
               Commits = Map.ofList [ "c0", [] ]
               Worktree = Set.empty
@@ -198,7 +198,7 @@ type ClassificationTests() =
     [<Test>]
     member _.``snapshot contents enter the guarantee set``() =
         let world =
-            { Objects = set [ "c0" ]
+            { ContentStore = set [ "c0" ]
               Refs = Map.ofList [ "HEAD", "c0" ]
               Commits = Map.ofList [ "c0", [] ]
               Worktree = Set.empty
@@ -210,7 +210,7 @@ type ClassificationTests() =
     [<Test>]
     member _.``v3 guaranteed set is the union of modeled sources``() =
         let world =
-            { Objects = set [ "c1"; "tree"; "blob"; "stash"; "object" ]
+            { ContentStore = set [ "c1"; "tree"; "blob"; "stash"; "object" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [] ]
               Worktree = set [ "worktree" ]
@@ -223,9 +223,9 @@ type ClassificationTests() =
             Is.EquivalentTo(set [ "c1"; "tree"; "blob"; "worktree"; "index"; "stash" ]))
 
     [<Test>]
-    member _.``v3 holdings set is objects plus worktree and index``() =
+    member _.``v3 holdings set is content store plus worktree and index``() =
         let world =
-            { Objects = set [ "c1"; "tree"; "blob"; "stash"; "object" ]
+            { ContentStore = set [ "c1"; "tree"; "blob"; "stash"; "object" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [] ]
               Worktree = set [ "worktree" ]
@@ -240,7 +240,7 @@ type ClassificationTests() =
     [<Test>]
     member _.``v3 coherent snapshot keeps guarantees inside holdings``() =
         let world =
-            { Objects = set [ "c1"; "tree"; "blob"; "stash"; "object" ]
+            { ContentStore = set [ "c1"; "tree"; "blob"; "stash"; "object" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [] ]
               Worktree = set [ "worktree" ]
@@ -253,7 +253,7 @@ type ClassificationTests() =
     [<Test>]
     member _.``v3 contents are not commits``() =
         let world =
-            { Objects = set [ "c1"; "tree"; "blob" ]
+            { ContentStore = set [ "c1"; "tree"; "blob" ]
               Refs = Map.ofList [ "HEAD", "c1" ]
               Commits = Map.ofList [ "c1", [] ]
               Worktree = Set.empty
