@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -20,6 +21,8 @@ public static class TreeClosureCache
     private const int MemoryCapacity = 4;
     private static readonly object Gate = new();
     private static readonly Dictionary<string, string[]> Memory = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, Task<string[]>> InFlight =
+        new(StringComparer.Ordinal);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -29,7 +32,7 @@ public static class TreeClosureCache
     private static string CacheDirectory =>
         Path.Combine(AppContext.BaseDirectory, "data", "tree-cache");
 
-    public static async Task<string[]> ReadAsync(
+    public static Task<string[]> ReadAsync(
         IRepositorySession session,
         IReadOnlyList<string> treeRoots,
         string keyMaterial,
@@ -40,10 +43,49 @@ public static class TreeClosureCache
         {
             if (Memory.TryGetValue(key, out var memoryHit))
             {
-                return memoryHit;
+                return Task.FromResult(memoryHit);
             }
         }
 
+        var task = InFlight.GetOrAdd(
+            key,
+            _ => LoadAsync(key, session, treeRoots, ct));
+        return AwaitAndReleaseAsync(key, task, ct);
+    }
+
+    private static async Task<string[]> AwaitAndReleaseAsync(
+        string key,
+        Task<string[]> task,
+        CancellationToken ct)
+    {
+        try
+        {
+            return await task.WaitAsync(ct);
+        }
+        finally
+        {
+            if (task.IsCompleted)
+            {
+                InFlight.TryRemove(key, out _);
+            }
+            else
+            {
+                _ = task.ContinueWith(
+                    completed =>
+                    {
+                        InFlight.TryRemove(key, out _);
+                    },
+                    TaskScheduler.Default);
+            }
+        }
+    }
+
+    private static async Task<string[]> LoadAsync(
+        string key,
+        IRepositorySession session,
+        IReadOnlyList<string> treeRoots,
+        CancellationToken ct)
+    {
         var file = Path.Combine(CacheDirectory, key + ".json");
         if (File.Exists(file))
         {

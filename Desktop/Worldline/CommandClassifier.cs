@@ -977,10 +977,7 @@ public static class CommandClassifier
             }
         }
 
-        var closureKey = string.Join(
-            "|",
-            refs.Values.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(value => value, StringComparer.Ordinal))
-            + "#" + MaxCommits;
+        var closureKey = ContentClosureKey.Build(snapshot, stashes, MaxCommits);
         var contentsArray = await TreeClosureCache.ReadAsync(
             session, treeRoots, closureKey, ct);
 

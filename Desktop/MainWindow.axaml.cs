@@ -150,6 +150,7 @@ public partial class MainWindow : Window
             // The native WebView is created lazily: only when the star-map tab is selected.
             this.MainTabs.SelectionChanged += (_, _) =>
             {
+                this.WarmCurrentTab();
                 this.TryAttachStarMap();
                 this.TryLoadTracks();
                 this.TryLoadCommands();
@@ -161,6 +162,8 @@ public partial class MainWindow : Window
             };
         }
 
+        this.CommandTab.PointerEntered += (_, _) => this.WarmCommandTab();
+        this.StarMapTab.PointerEntered += (_, _) => this.WarmStarMapTab();
         this.Swimlane.RowSelected += (_, row) => this.ShowDetail(row);
         this.TrackScroll.ScrollChanged += (_, _) => this.UpdateHScroll();
         this.TrackScroll.SizeChanged += (_, _) => this.UpdateHScroll();
@@ -291,6 +294,7 @@ public partial class MainWindow : Window
         {
             this.SwimlaneStatus.Begin("正在读取流式图…");
             var graph = await Task.Run(() => CommitGraphBuilder.BuildAsync(path));
+            PrewarmService.BeginRepository(path);
             this.Swimlane.SetRows(graph.Rows, graph.MaxLanes);
             this.swimlaneRows = graph.Rows;
             this.swimlaneRepoPath = path;
@@ -345,6 +349,42 @@ public partial class MainWindow : Window
         await this.MaybeScreenshotAsync();
     }
 
+    private void WarmCurrentTab()
+    {
+        switch ((MainTab)this.MainTabs.SelectedIndex)
+        {
+            case MainTab.Command:
+                this.WarmCommandTab();
+                break;
+            case MainTab.StarMap:
+                this.WarmStarMapTab();
+                break;
+        }
+    }
+
+    private void WarmCommandTab()
+    {
+        var path = this.swimlaneRepoPath;
+        if (!string.IsNullOrEmpty(path))
+        {
+            PrewarmService.WarmForCommand(path);
+        }
+    }
+
+    private void WarmStarMapTab()
+    {
+        var path = this.swimlaneRepoPath;
+        if (!string.IsNullOrEmpty(path))
+        {
+            PrewarmService.WarmForStarMap(path);
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        PrewarmService.Cancel();
+        base.OnClosed(e);
+    }
     private void ShowDetail(GraphRow row)
     {
         this.selectedRow = row;

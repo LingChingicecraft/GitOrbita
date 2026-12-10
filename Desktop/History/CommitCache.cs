@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -23,6 +24,8 @@ public static class CommitCache
     private static readonly object Gate = new();
     private static readonly Dictionary<string, IReadOnlyList<CommitRecord>> Memory =
         new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, Task<IReadOnlyList<CommitRecord>>> InFlight =
+        new(StringComparer.Ordinal);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -32,7 +35,7 @@ public static class CommitCache
     private static string CacheDirectory =>
         Path.Combine(AppContext.BaseDirectory, "data", "commit-cache");
 
-    public static async Task<IReadOnlyList<CommitRecord>> ReadAsync(
+    public static Task<IReadOnlyList<CommitRecord>> ReadAsync(
         string repositoryPath,
         IRepositorySession session,
         RepoSnapshot snapshot,
@@ -44,10 +47,49 @@ public static class CommitCache
         {
             if (Memory.TryGetValue(key, out var memoryHit))
             {
-                return memoryHit;
+                return Task.FromResult(memoryHit);
             }
         }
 
+        var task = InFlight.GetOrAdd(
+            key,
+            _ => LoadAsync(key, session, maxCount, ct));
+        return AwaitAndReleaseAsync(key, task, ct);
+    }
+
+    private static async Task<IReadOnlyList<CommitRecord>> AwaitAndReleaseAsync(
+        string key,
+        Task<IReadOnlyList<CommitRecord>> task,
+        CancellationToken ct)
+    {
+        try
+        {
+            return await task.WaitAsync(ct);
+        }
+        finally
+        {
+            if (task.IsCompleted)
+            {
+                InFlight.TryRemove(key, out _);
+            }
+            else
+            {
+                _ = task.ContinueWith(
+                    completed =>
+                    {
+                        InFlight.TryRemove(key, out _);
+                    },
+                    TaskScheduler.Default);
+            }
+        }
+    }
+
+    private static async Task<IReadOnlyList<CommitRecord>> LoadAsync(
+        string key,
+        IRepositorySession session,
+        int maxCount,
+        CancellationToken ct)
+    {
         var file = CacheFile(key);
         if (File.Exists(file))
         {

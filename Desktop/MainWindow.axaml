@@ -509,7 +509,7 @@
           </Grid>
         </Grid>
       </TabItem>
-      <TabItem Header="星图">
+      <TabItem x:Name="StarMapTab" Header="星图">
         <Grid RowDefinitions="Auto,*">
           <Border Grid.Row="0"
                   Padding="16,8"
@@ -580,7 +580,7 @@
         </Grid>
       </TabItem>
 
-      <TabItem Header="命令">
+      <TabItem x:Name="CommandTab" Header="命令">
         <Border Padding="24">
           <Grid RowDefinitions="Auto,*,Auto">
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
