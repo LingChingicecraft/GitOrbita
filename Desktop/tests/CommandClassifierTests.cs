@@ -2,8 +2,10 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using GitOrbita.Desktop.Worldline;
+using GitOrbita.Repository.Session;
 using NUnit.Framework;
 
 namespace GitOrbita.Desktop.Tests;
@@ -31,6 +33,37 @@ public sealed class CommandClassifierTests
         this.tempDirectories.Clear();
     }
 
+    [Test]
+    public async Task ReflogOnlyCommitDoesNotEnterContentsClosure()
+    {
+        var repo = this.CreateRepository();
+        File.WriteAllText(Path.Combine(repo, "reflog-only.txt"), "only in reflog\n");
+        Git(repo, "add", "reflog-only.txt");
+        Git(repo, "commit", "-q", "-m", "reflog only");
+        var reflogSha = Git(repo, "rev-parse", "HEAD").Trim();
+
+        var opened = await RepositorySessions.OpenAsync(repo);
+        Assert.That(opened.Succeeded, Is.True, opened.Error?.Message);
+        await using var session = opened.Session!;
+        var reflogCommit = await session.ReadCommitAsync(reflogSha);
+        Assert.That(reflogCommit, Is.Not.Null);
+
+        Git(repo, "reset", "--hard", "HEAD~1");
+        var head = Git(repo, "rev-parse", "HEAD").Trim();
+        var closure = await session.ReadObjectClosureAsync(new[] { head });
+
+        Assert.That(closure.Objects, Does.Not.Contain(reflogCommit!.TreeRoot));
+    }
+    [Test]
+    public async Task TwentyThousandCommitClosureIsMarkedIncomplete()
+    {
+        var repo = this.CreateRepositoryWithEmptyCommits(20001);
+        var result = await CommandClassifier.ClassifyAsync(
+            repo,
+            new CommandRequest(CommandKind.ResetMixed));
+
+        Assert.That(result.ModelComplete, Is.False);
+    }
     [Test]
     public async Task AddPathKeepsGuarantees()
     {
@@ -274,6 +307,55 @@ public sealed class CommandClassifierTests
         return (repo, remote);
     }
 
+    private string CreateRepositoryWithEmptyCommits(int count)
+    {
+        var repo = this.CreateRepository();
+        var stream = new StringBuilder();
+        for (var i = 0; i < count; i++)
+        {
+            stream.Append("commit refs/heads/bench\n");
+            stream.Append("committer GitOrbita Tests <tests@example.com> ")
+                .Append(1700000000 + i)
+                .Append(" +0000\n");
+            stream.Append("data 0\n");
+            stream.Append("deleteall\n\n");
+        }
+
+        GitWithInput(repo, stream.ToString(), "fast-import");
+        Git(repo, "symbolic-ref", "HEAD", "refs/heads/bench");
+        return repo;
+    }
+
+    private static void GitWithInput(string workingDirectory, string input, params string[] arguments)
+    {
+        var info = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+
+        foreach (var argument in arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
+
+        info.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        using var process = Process.Start(info)!;
+        process.StandardInput.Write(input);
+        process.StandardInput.Close();
+        var stdout = process.StandardOutput.ReadToEnd();
+        var stderr = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException(
+                $"git {string.Join(' ', arguments)} failed ({process.ExitCode}): {stderr}{stdout}");
+        }
+    }
     private static string Git(string workingDirectory, params string[] arguments)
     {
         var info = new ProcessStartInfo("git")
