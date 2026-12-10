@@ -245,6 +245,21 @@ internal sealed class BridgeHost : IAsyncDisposable
         {
             await SendGraphAsync(socket, graph, sent, ct, true);
         }
+        else
+        {
+            // The preview already contained the complete node set, but its chunks
+            // were sent with isFinal=false. Without a final marker the WebView
+            // would stay on "接收中..." forever for small repositories.
+            await SendAsync(
+                socket,
+                new ChunkMessage(
+                    ProtocolJson.Version, "chunk", graph.RepoId, 0, true,
+                    Array.Empty<StarNode>(), Array.Empty<StarEdge>()),
+                sent,
+                ct);
+            Console.WriteLine($"FINAL_MARKER nodes={graph.Nodes.Length}");
+            Console.Out.Flush();
+        }
 
         Console.WriteLine($"CHUNKS_DONE bytes={sent.Value}");
         Console.Out.Flush();
