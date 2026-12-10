@@ -1419,7 +1419,9 @@ public partial class MainWindow : Window
 
         try
         {
-            this.StarMapView.Source = new Uri(pageUrl);
+            var starMapUrl = this.StarMapUrlWithTheme(pageUrl)
+                + "&r=" + DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            this.StarMapView.Source = new Uri(starMapUrl);
         }
         catch (Exception ex)
         {
@@ -2703,7 +2705,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo(this.StarMapUrlWithTheme(url)) { UseShellExecute = true });
     }
     private sealed class CommandRowBinding
     {
