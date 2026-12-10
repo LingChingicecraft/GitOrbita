@@ -39,6 +39,19 @@ public partial class MainWindow : Window
     private IReadOnlyList<GraphRow> swimlaneRows = Array.Empty<GraphRow>();
     private string? swimlaneRepoPath;
     private IReadOnlyList<ObservationFileInfo> observationFiles = Array.Empty<ObservationFileInfo>();
+    private enum MainTab
+    {
+        Flow = 0,
+        Track = 1,
+        Diagnostics = 2,
+        StarMap = 3,
+        Command = 4,
+        Guide = 5,
+        About = 6,
+        Options = 7,
+    }
+
+    private int diagTabIndex;
     private bool commandsLoaded;
     private bool commandsLoading;
     private CancellationTokenSource? commandLoadCts;
@@ -138,10 +151,10 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrEmpty(detected))
         {
-            this.TimeRepoPath.Text = detected;
-            this.WorkRepoPath.Text = detected;
-            this.SyncRepoPath.Text = detected;
-            this.EvoRepoPath.Text = detected;
+            this.DiagRepoPath.Text = detected;
+            this.DiagRepoPath.Text = detected;
+            this.DiagRepoPath.Text = detected;
+            this.DiagRepoPath.Text = detected;
             this.StarRepoPath.Text = detected;
         }
 
@@ -240,24 +253,9 @@ public partial class MainWindow : Window
                 $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道");
             this.settings.SwimlaneRepo = path;
             SettingsStore.Save(this.settings);
-            if (string.IsNullOrEmpty(this.TimeRepoPath.Text))
+            if (string.IsNullOrEmpty(this.DiagRepoPath.Text))
             {
-                this.TimeRepoPath.Text = path;
-            }
-
-            if (string.IsNullOrEmpty(this.WorkRepoPath.Text))
-            {
-                this.WorkRepoPath.Text = path;
-            }
-
-            if (string.IsNullOrEmpty(this.SyncRepoPath.Text))
-            {
-                this.SyncRepoPath.Text = path;
-            }
-
-            if (string.IsNullOrEmpty(this.EvoRepoPath.Text))
-            {
-                this.EvoRepoPath.Text = path;
+                this.DiagRepoPath.Text = path;
             }
 
             if (string.IsNullOrEmpty(this.StarRepoPath.Text))
@@ -271,7 +269,7 @@ public partial class MainWindow : Window
             {
                 this.TrackRepoPath.Text = path;
                 this.trackLoaded = false;
-                if (this.MainTabs.SelectedIndex == 1)
+                if (this.MainTabs.SelectedIndex == (int)MainTab.Track)
                 {
                     _ = this.LoadTracksAsync(path);
                 }
@@ -352,7 +350,7 @@ public partial class MainWindow : Window
 
     private void TryLoadTracks()
     {
-        if (this.trackLoaded || this.MainTabs.SelectedIndex != 1)
+        if (this.trackLoaded || this.MainTabs.SelectedIndex != (int)MainTab.Track)
         {
             return;
         }
@@ -602,7 +600,7 @@ public partial class MainWindow : Window
         var path = folders[0].TryGetLocalPath();
         if (!string.IsNullOrEmpty(path))
         {
-            this.TimeRepoPath.Text = path;
+            this.DiagRepoPath.Text = path;
         }
     }
 
@@ -614,12 +612,94 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnDiagTabClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is not string tag || !int.TryParse(tag, out var index))
+        {
+            return;
+        }
+
+        this.SelectDiagTab(index);
+    }
+
+    private void SelectDiagTab(int index)
+    {
+        if (index is < 0 or > 3)
+        {
+            return;
+        }
+
+        this.diagTabIndex = index;
+        this.WorktreeDiagPanel.IsVisible = index == 0;
+        this.TimeDiagPanel.IsVisible = index == 1;
+        this.SyncDiagPanel.IsVisible = index == 2;
+        this.EvoDiagPanel.IsVisible = index == 3;
+
+        this.ApplyDiagTabStyle(this.DiagTabWork, index == 0);
+        this.ApplyDiagTabStyle(this.DiagTabTime, index == 1);
+        this.ApplyDiagTabStyle(this.DiagTabSync, index == 2);
+        this.ApplyDiagTabStyle(this.DiagTabEvo, index == 3);
+    }
+
+    private void ApplyDiagTabStyle(Button button, bool active)
+    {
+        button.Background = new SolidColorBrush(Color.Parse(active ? "#11305A" : "#00000000"));
+        button.Foreground = new SolidColorBrush(Color.Parse(active ? "#CFE3FF" : "#8AA4C8"));
+        button.BorderBrush = new SolidColorBrush(Color.Parse(active ? "#2A5D8F" : "#1B2A44"));
+    }
+
+    private async void OnRunSelectedDiagnosticClick(object? sender, RoutedEventArgs e)
+    {
+        switch (this.diagTabIndex)
+        {
+            case 0:
+                await this.RunWorktreeDiagnosticAsync();
+                break;
+            case 1:
+                await this.RunTimeDiagnosticAsync();
+                break;
+            case 2:
+                await this.RunSyncDiagnosticAsync();
+                break;
+            case 3:
+                await this.RunEvolutionDiagnosticAsync();
+                break;
+        }
+    }
+
+    private async void OnOpenDiagRepoClick(object? sender, RoutedEventArgs e)
+    {
+        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "选择 Git 仓库目录",
+            AllowMultiple = false,
+        });
+
+        if (folders.Count == 0)
+        {
+            return;
+        }
+
+        var path = folders[0].TryGetLocalPath();
+        if (!string.IsNullOrEmpty(path))
+        {
+            this.DiagRepoPath.Text = path;
+        }
+    }
+
+    private void OnDiagRepoPathKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+        }
+    }
     private async void OnRunTimeDiagnosticClick(object? sender, RoutedEventArgs e) =>
         await this.RunTimeDiagnosticAsync();
 
     private async Task RunTimeDiagnosticAsync()
     {
-        var path = this.TimeRepoPath.Text?.Trim();
+        var path = this.DiagRepoPath.Text?.Trim();
         if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
         {
             this.TimeDiagStatus.Text = "路径不存在：" + path;
@@ -631,7 +711,7 @@ public partial class MainWindow : Window
         var cts = new CancellationTokenSource();
         this.timeDiagCts = cts;
         var generation = ++this.timeDiagGeneration;
-        this.RunTimeDiagButton.IsEnabled = false;
+        this.RunDiagButton.IsEnabled = false;
         this.TimeDiagStatus.Begin("正在诊断提交时间…");
         this.TimeDiagFindings.ItemsSource = null;
 
@@ -664,7 +744,7 @@ public partial class MainWindow : Window
         {
             if (generation == this.timeDiagGeneration)
             {
-                this.RunTimeDiagButton.IsEnabled = true;
+                this.RunDiagButton.IsEnabled = true;
             }
         }
     }
@@ -682,7 +762,7 @@ public partial class MainWindow : Window
         this.TimeDiagStatus.Complete(summary);
 
         this.TimeDiagFindings.ItemsSource = result.Findings
-            .Select(f => new FindingItem(f, this.TimeRepoPath.Text?.Trim() ?? string.Empty))
+            .Select(f => new FindingItem(f, this.DiagRepoPath.Text?.Trim() ?? string.Empty))
             .ToList();
     }
 
@@ -702,7 +782,7 @@ public partial class MainWindow : Window
         var path = folders[0].TryGetLocalPath();
         if (!string.IsNullOrEmpty(path))
         {
-            this.WorkRepoPath.Text = path;
+            this.DiagRepoPath.Text = path;
         }
     }
 
@@ -719,7 +799,7 @@ public partial class MainWindow : Window
 
     private async Task RunWorktreeDiagnosticAsync()
     {
-        var path = this.WorkRepoPath.Text?.Trim();
+        var path = this.DiagRepoPath.Text?.Trim();
         if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
         {
             this.WorktreeDiagStatus.Text = "路径不存在：" + path;
@@ -731,7 +811,7 @@ public partial class MainWindow : Window
         var cts = new CancellationTokenSource();
         this.worktreeDiagCts = cts;
         var generation = ++this.worktreeDiagGeneration;
-        this.RunWorktreeDiagButton.IsEnabled = false;
+        this.RunDiagButton.IsEnabled = false;
         this.WorktreeDiagStatus.Begin("正在诊断工作区…");
         this.WorktreeDiagFindings.ItemsSource = null;
 
@@ -763,7 +843,7 @@ public partial class MainWindow : Window
         {
             if (generation == this.worktreeDiagGeneration)
             {
-                this.RunWorktreeDiagButton.IsEnabled = true;
+                this.RunDiagButton.IsEnabled = true;
             }
         }
     }
@@ -781,7 +861,7 @@ public partial class MainWindow : Window
         this.WorktreeDiagStatus.Complete(summary);
 
         this.WorktreeDiagFindings.ItemsSource = result.Findings
-            .Select(f => new FindingItem(f, this.WorkRepoPath.Text?.Trim() ?? string.Empty))
+            .Select(f => new FindingItem(f, this.DiagRepoPath.Text?.Trim() ?? string.Empty))
             .ToList();
     }
 
@@ -801,7 +881,7 @@ public partial class MainWindow : Window
         var path = folders[0].TryGetLocalPath();
         if (!string.IsNullOrEmpty(path))
         {
-            this.SyncRepoPath.Text = path;
+            this.DiagRepoPath.Text = path;
         }
     }
 
@@ -813,8 +893,8 @@ public partial class MainWindow : Window
         string? remoteOverride = null,
         bool allowCredential = false)
     {
-        var path = pathOverride ?? this.SyncRepoPath.Text?.Trim();
-        var remote = remoteOverride ?? this.SyncRemoteBox.Text?.Trim();
+        var path = pathOverride ?? this.DiagRepoPath.Text?.Trim();
+        var remote = remoteOverride ?? this.DiagRemoteBox.Text?.Trim();
         if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
         {
             this.SyncDiagStatus.Text = "路径不存在：" + path;
@@ -832,7 +912,7 @@ public partial class MainWindow : Window
         var cts = new CancellationTokenSource();
         this.syncDiagCts = cts;
         var generation = ++this.syncDiagGeneration;
-        this.RunSyncDiagButton.IsEnabled = false;
+        this.RunDiagButton.IsEnabled = false;
         this.SyncDiagStatus.Begin("正在探测远端…");
         this.SyncDiagFindings.ItemsSource = null;
 
@@ -865,7 +945,7 @@ public partial class MainWindow : Window
         {
             if (generation == this.syncDiagGeneration)
             {
-                this.RunSyncDiagButton.IsEnabled = true;
+                this.RunDiagButton.IsEnabled = true;
             }
         }
     }
@@ -889,7 +969,7 @@ public partial class MainWindow : Window
         this.SyncDiagStatus.Complete(summary);
 
         this.SyncDiagFindings.ItemsSource = result.Findings
-            .Select(f => new FindingItem(f, this.SyncRepoPath.Text?.Trim() ?? string.Empty))
+            .Select(f => new FindingItem(f, this.DiagRepoPath.Text?.Trim() ?? string.Empty))
             .ToList();
 
         this.SyncConsentBanner.IsVisible = false;
@@ -1062,7 +1142,7 @@ public partial class MainWindow : Window
         var path = folders[0].TryGetLocalPath();
         if (!string.IsNullOrEmpty(path))
         {
-            this.EvoRepoPath.Text = path;
+            this.DiagRepoPath.Text = path;
         }
     }
 
@@ -1071,8 +1151,8 @@ public partial class MainWindow : Window
 
     private async Task RunEvolutionDiagnosticAsync()
     {
-        var path = this.EvoRepoPath.Text?.Trim();
-        var remote = this.EvoRemoteBox.Text?.Trim();
+        var path = this.DiagRepoPath.Text?.Trim();
+        var remote = this.DiagRemoteBox.Text?.Trim();
         if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
         {
             this.EvoDiagStatus.Text = "路径不存在：" + path;
@@ -1090,7 +1170,7 @@ public partial class MainWindow : Window
         var cts = new CancellationTokenSource();
         this.evoDiagCts = cts;
         var generation = ++this.evoDiagGeneration;
-        this.RunEvoDiagButton.IsEnabled = false;
+        this.RunDiagButton.IsEnabled = false;
         this.EvoDiagStatus.Begin("正在探测并比较历史…");
         this.EvoDiagFindings.ItemsSource = null;
 
@@ -1123,7 +1203,7 @@ public partial class MainWindow : Window
         {
             if (generation == this.evoDiagGeneration)
             {
-                this.RunEvoDiagButton.IsEnabled = true;
+                this.RunDiagButton.IsEnabled = true;
             }
         }
     }
@@ -1141,7 +1221,7 @@ public partial class MainWindow : Window
         this.EvoDiagStatus.Complete(summary);
 
         this.EvoDiagFindings.ItemsSource = result.Findings
-            .Select(f => new FindingItem(f, this.EvoRepoPath.Text?.Trim() ?? string.Empty))
+            .Select(f => new FindingItem(f, this.DiagRepoPath.Text?.Trim() ?? string.Empty))
             .ToList();
     }
 
@@ -1153,7 +1233,7 @@ public partial class MainWindow : Window
         }
 
         this.pendingCommandFocus = item.CommandIds;
-        this.MainTabs.SelectedIndex = 7;
+        this.MainTabs.SelectedIndex = (int)MainTab.Command;
         if (this.commandsLoaded)
         {
             this.RebuildCommandEntries();
@@ -1216,7 +1296,7 @@ public partial class MainWindow : Window
     }
     private async Task NavigateToCommitAsync(string repositoryPath, string sha)
     {
-        this.MainTabs.SelectedIndex = 0;
+        this.MainTabs.SelectedIndex = (int)MainTab.Flow;
 
         if (!string.Equals(this.swimlaneRepoPath, repositoryPath, StringComparison.OrdinalIgnoreCase))
         {
@@ -1297,7 +1377,7 @@ public partial class MainWindow : Window
 
     private void TryAttachStarMap()
     {
-        if (this.starMapAttached || this.MainTabs.SelectedIndex != 6)
+        if (this.starMapAttached || this.MainTabs.SelectedIndex != (int)MainTab.StarMap)
         {
             return;
         }
@@ -1349,14 +1429,10 @@ public partial class MainWindow : Window
         this.StarMapLoadingHost.IsVisible = false;
     }
 
-    private void OnDiagnoseClick(object? sender, RoutedEventArgs e)
-    {
-        this.StatusDiag.Text = "诊断：占位（未实现）";
-    }
 
     private async void TryLoadCommands()
     {
-        if (this.MainTabs.SelectedIndex != 7)
+        if (this.MainTabs.SelectedIndex != (int)MainTab.Command)
         {
             return;
         }
@@ -2140,7 +2216,7 @@ public partial class MainWindow : Window
 
     private async void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        if (this.MainTabs.SelectedIndex != 7)
+        if (this.MainTabs.SelectedIndex != (int)MainTab.Command)
         {
             return;
         }
@@ -2508,7 +2584,7 @@ public partial class MainWindow : Window
     }
     private void OnOpenCommandDepthOptions(object? sender, RoutedEventArgs e)
     {
-        this.MainTabs.SelectedIndex = 10;
+        this.MainTabs.SelectedIndex = (int)MainTab.Options;
     }
     private async void OnOpenStarRepoClick(object? sender, RoutedEventArgs e)
     {

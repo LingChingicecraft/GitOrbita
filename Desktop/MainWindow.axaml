@@ -92,14 +92,7 @@
           <TextBlock Text="GitOrbita" Foreground="#CFE3FF" FontSize="16" />
           <TextBlock Text="只读 Git 健康中心" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
         </StackPanel>
-        <Button Grid.Column="1"
-                x:Name="DiagnoseButton"
-                Content="开始 / 更新诊断"
-                Click="OnDiagnoseClick"
-                Background="#11305A"
-                Foreground="#CFE3FF"
-                BorderBrush="#2A5D8F"
-                Padding="14,6" />
+
       </Grid>
     </Border>
 
@@ -307,112 +300,8 @@
         </Grid>
       </TabItem>
 
-      <TabItem Header="共时 · 内部">
+      <TabItem Header="诊断">
         <Grid RowDefinitions="Auto,Auto,*">
-          <Border Grid.Row="0"
-                  Padding="16,8"
-                  Background="#0A1020"
-                  BorderBrush="#1B2A44"
-                  BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-              <TextBlock Text="仓库" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
-              <TextBox x:Name="WorkRepoPath"
-                       Grid.Column="1"
-                       Margin="10,0"
-                       FontSize="12"
-                       Background="#0A1020"
-                       Foreground="#CFE3FF"
-                       BorderBrush="#1B2A44"
-                       KeyDown="OnWorkRepoPathKeyDown" />
-              <Button Grid.Column="2"
-                      Content="打开"
-                      Click="OnOpenWorkRepoClick"
-                      Background="#11305A"
-                      Foreground="#CFE3FF"
-                      BorderBrush="#2A5D8F"
-                      Padding="14,4"
-                      FontSize="12" />
-              <Button Grid.Column="3"
-                      x:Name="RunWorktreeDiagButton"
-                      Content="开始诊断"
-                      Click="OnRunWorktreeDiagnosticClick"
-                      Margin="8,0,0,0"
-                      Background="#11305A"
-                      Foreground="#CFE3FF"
-                      BorderBrush="#2A5D8F"
-                      Padding="14,4"
-                      FontSize="12" />
-            </Grid>
-          </Border>
-
-          <Border Grid.Row="1" Padding="16,4" Background="#05070C">
-<controls:LoadingStatus x:Name="WorktreeDiagStatus" Text="未诊断" />
-          </Border>
-
-          <ListBox Grid.Row="2"
-                   x:Name="WorktreeDiagFindings" ItemTemplate="{StaticResource FindingItemTemplate}"
-                   Margin="16,6"
-                   Background="Transparent"
-                   BorderThickness="0"
-                   FontFamily="Cascadia Mono, Consolas"
-                   FontSize="11" />
-        </Grid>
-      </TabItem>
-
-      <TabItem Header="历时 · 内部">
-        <Grid RowDefinitions="Auto,Auto,*">
-          <Border Grid.Row="0"
-                  Padding="16,8"
-                  Background="#0A1020"
-                  BorderBrush="#1B2A44"
-                  BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-              <TextBlock Text="仓库" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
-              <TextBox x:Name="TimeRepoPath"
-                       Grid.Column="1"
-                       Margin="10,0"
-                       FontSize="12"
-                       Background="#0A1020"
-                       Foreground="#CFE3FF"
-                       BorderBrush="#1B2A44"
-                       KeyDown="OnTimeRepoPathKeyDown" />
-              <Button Grid.Column="2"
-                      Content="打开"
-                      Click="OnOpenTimeRepoClick"
-                      Background="#11305A"
-                      Foreground="#CFE3FF"
-                      BorderBrush="#2A5D8F"
-                      Padding="14,4"
-                      FontSize="12" />
-              <Button Grid.Column="3"
-                      x:Name="RunTimeDiagButton"
-                      Content="开始诊断"
-                      Click="OnRunTimeDiagnosticClick"
-                      Margin="8,0,0,0"
-                      Background="#11305A"
-                      Foreground="#CFE3FF"
-                      BorderBrush="#2A5D8F"
-                      Padding="14,4"
-                      FontSize="12" />
-            </Grid>
-          </Border>
-
-          <Border Grid.Row="1" Padding="16,4" Background="#05070C">
-<controls:LoadingStatus x:Name="TimeDiagStatus" Text="未诊断" />
-          </Border>
-
-          <ListBox Grid.Row="2"
-                   x:Name="TimeDiagFindings" ItemTemplate="{StaticResource FindingItemTemplate}"
-                   Margin="16,6"
-                   Background="Transparent"
-                   BorderThickness="0"
-                   FontFamily="Cascadia Mono, Consolas"
-                   FontSize="11" />
-        </Grid>
-      </TabItem>
-
-      <TabItem Header="共时 · 外部">
-        <Grid RowDefinitions="Auto,Auto,Auto,*">
           <Border Grid.Row="0"
                   Padding="16,8"
                   Background="#0A1020"
@@ -420,16 +309,26 @@
                   BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
               <TextBlock Text="仓库" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
-              <TextBox x:Name="SyncRepoPath"
+              <TextBox x:Name="DiagRepoPath"
                        Grid.Column="1"
+                       MinWidth="0"
                        Margin="10,0"
                        FontSize="12"
                        Background="#0A1020"
                        Foreground="#CFE3FF"
-                       BorderBrush="#1B2A44" />
-              <TextBlock Grid.Column="2" Text="远端" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
-              <TextBox x:Name="SyncRemoteBox"
-                       Grid.Column="3"
+                       BorderBrush="#1B2A44"
+                       KeyDown="OnDiagRepoPathKeyDown" />
+              <Button Grid.Column="2"
+                      Content="打开"
+                      Click="OnOpenDiagRepoClick"
+                      Background="#11305A"
+                      Foreground="#CFE3FF"
+                      BorderBrush="#2A5D8F"
+                      Padding="14,4"
+                      FontSize="12" />
+              <TextBlock Grid.Column="3" Text="远端" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
+              <TextBox x:Name="DiagRemoteBox"
+                       Grid.Column="4"
                        Width="110"
                        Margin="8,0"
                        Text="origin"
@@ -437,18 +336,10 @@
                        Background="#0A1020"
                        Foreground="#CFE3FF"
                        BorderBrush="#1B2A44" />
-              <Button Grid.Column="4"
-                      Content="打开"
-                      Click="OnOpenSyncRepoClick"
-                      Background="#11305A"
-                      Foreground="#CFE3FF"
-                      BorderBrush="#2A5D8F"
-                      Padding="14,4"
-                      FontSize="12" />
               <Button Grid.Column="5"
-                      x:Name="RunSyncDiagButton"
+                      x:Name="RunDiagButton"
                       Content="开始诊断"
-                      Click="OnRunSyncDiagnosticClick"
+                      Click="OnRunSelectedDiagnosticClick"
                       Margin="8,0,0,0"
                       Background="#11305A"
                       Foreground="#CFE3FF"
@@ -458,124 +349,148 @@
             </Grid>
           </Border>
 
-          <Border Grid.Row="1" Padding="16,4" Background="#05070C">
-<controls:LoadingStatus x:Name="SyncDiagStatus" Text="未诊断" />
-          </Border>
-
-          <Border Grid.Row="2"
-                  x:Name="SyncConsentBanner"
-                  IsVisible="False"
-                  Background="#1A2438"
-                  BorderBrush="#2A5D8F"
-                  BorderThickness="0,0,0,1"
-                  Padding="16,8">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
-              <TextBlock x:Name="SyncConsentText"
-                         Foreground="#CFE3FF"
-                         FontSize="12"
-                         TextWrapping="Wrap"
-                         VerticalAlignment="Center" />
-              <Button Grid.Column="1"
-                      Content="使用系统凭据重试"
-                      Click="OnSyncConsentRetry"
-                      Margin="8,0,0,0"
+          <Border Grid.Row="1"
+                  Padding="16,6"
+                  Background="#05070C"
+                  BorderBrush="#1B2A44"
+                  BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Button x:Name="DiagTabWork"
+                      Content="共时 · 内部"
+                      Tag="0"
+                      Click="OnDiagTabClick"
                       Background="#11305A"
                       Foreground="#CFE3FF"
                       BorderBrush="#2A5D8F"
-                      Padding="10,3"
-                      FontSize="11" />
-              <Button Grid.Column="2"
-                      Content="仅用本地数据"
-                      Click="OnSyncConsentLocalOnly"
-                      Margin="8,0,0,0"
-                      Background="Transparent"
-                      Foreground="#CFE3FF"
-                      BorderBrush="#2A5D8F"
-                      Padding="10,3"
-                      FontSize="11" />
-              <Button Grid.Column="3"
-                      Content="不再询问此主机"
-                      Click="OnSyncConsentSuppress"
-                      Margin="8,0,0,0"
+                      Padding="14,4"
+                      FontSize="12" />
+              <Button x:Name="DiagTabTime"
+                      Content="历时 · 内部"
+                      Tag="1"
+                      Click="OnDiagTabClick"
                       Background="Transparent"
                       Foreground="#8AA4C8"
                       BorderBrush="#1B2A44"
-                      Padding="10,3"
-                      FontSize="11" />
-            </Grid>
-          </Border>
-
-          <ListBox Grid.Row="3"
-                   x:Name="SyncDiagFindings" ItemTemplate="{StaticResource FindingItemTemplate}"
-                   Margin="16,6"
-                   Background="Transparent"
-                   BorderThickness="0"
-                   FontFamily="Cascadia Mono, Consolas"
-                   FontSize="11" />
-        </Grid>
-      </TabItem>
-
-      <TabItem Header="历时 · 外部">
-        <Grid RowDefinitions="Auto,Auto,*">
-          <Border Grid.Row="0"
-                  Padding="16,8"
-                  Background="#0A1020"
-                  BorderBrush="#1B2A44"
-                  BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
-              <TextBlock Text="仓库" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
-              <TextBox x:Name="EvoRepoPath"
-                       Grid.Column="1"
-                       Margin="10,0"
-                       FontSize="12"
-                       Background="#0A1020"
-                       Foreground="#CFE3FF"
-                       BorderBrush="#1B2A44" />
-              <TextBlock Grid.Column="2" Text="远端" Foreground="#5E7899" FontSize="12" VerticalAlignment="Center" />
-              <TextBox x:Name="EvoRemoteBox"
-                       Grid.Column="3"
-                       Width="110"
-                       Margin="8,0"
-                       Text="origin"
-                       FontSize="12"
-                       Background="#0A1020"
-                       Foreground="#CFE3FF"
-                       BorderBrush="#1B2A44" />
-              <Button Grid.Column="4"
-                      Content="打开"
-                      Click="OnOpenEvoRepoClick"
-                      Background="#11305A"
-                      Foreground="#CFE3FF"
-                      BorderBrush="#2A5D8F"
                       Padding="14,4"
                       FontSize="12" />
-              <Button Grid.Column="5"
-                      x:Name="RunEvoDiagButton"
-                      Content="开始诊断"
-                      Click="OnRunEvolutionDiagnosticClick"
-                      Margin="8,0,0,0"
-                      Background="#11305A"
-                      Foreground="#CFE3FF"
-                      BorderBrush="#2A5D8F"
+              <Button x:Name="DiagTabSync"
+                      Content="共时 · 外部"
+                      Tag="2"
+                      Click="OnDiagTabClick"
+                      Background="Transparent"
+                      Foreground="#8AA4C8"
+                      BorderBrush="#1B2A44"
                       Padding="14,4"
                       FontSize="12" />
+              <Button x:Name="DiagTabEvo"
+                      Content="历时 · 外部"
+                      Tag="3"
+                      Click="OnDiagTabClick"
+                      Background="Transparent"
+                      Foreground="#8AA4C8"
+                      BorderBrush="#1B2A44"
+                      Padding="14,4"
+                      FontSize="12" />
+            </StackPanel>
+          </Border>
+
+          <Grid Grid.Row="2">
+            <Grid x:Name="WorktreeDiagPanel" RowDefinitions="Auto,*">
+              <Border Grid.Row="0" Padding="16,4" Background="#05070C">
+                <controls:LoadingStatus x:Name="WorktreeDiagStatus" Text="未诊断" />
+              </Border>
+              <ListBox Grid.Row="1"
+                       x:Name="WorktreeDiagFindings" ItemTemplate="{StaticResource FindingItemTemplate}"
+                       Margin="16,6"
+                       Background="Transparent"
+                       BorderThickness="0"
+                       FontFamily="Cascadia Mono, Consolas"
+                       FontSize="11" />
             </Grid>
-          </Border>
 
-          <Border Grid.Row="1" Padding="16,4" Background="#05070C">
-<controls:LoadingStatus x:Name="EvoDiagStatus" Text="未诊断" />
-          </Border>
+            <Grid x:Name="TimeDiagPanel" RowDefinitions="Auto,*" IsVisible="False">
+              <Border Grid.Row="0" Padding="16,4" Background="#05070C">
+                <controls:LoadingStatus x:Name="TimeDiagStatus" Text="未诊断" />
+              </Border>
+              <ListBox Grid.Row="1"
+                       x:Name="TimeDiagFindings" ItemTemplate="{StaticResource FindingItemTemplate}"
+                       Margin="16,6"
+                       Background="Transparent"
+                       BorderThickness="0"
+                       FontFamily="Cascadia Mono, Consolas"
+                       FontSize="11" />
+            </Grid>
 
-          <ListBox Grid.Row="2"
-                   x:Name="EvoDiagFindings" ItemTemplate="{StaticResource FindingItemTemplate}"
-                   Margin="16,6"
-                   Background="Transparent"
-                   BorderThickness="0"
-                   FontFamily="Cascadia Mono, Consolas"
-                   FontSize="11" />
+            <Grid x:Name="SyncDiagPanel" RowDefinitions="Auto,Auto,*" IsVisible="False">
+              <Border Grid.Row="0" Padding="16,4" Background="#05070C">
+                <controls:LoadingStatus x:Name="SyncDiagStatus" Text="未诊断" />
+              </Border>
+              <Border Grid.Row="1"
+                      x:Name="SyncConsentBanner"
+                      IsVisible="False"
+                      Background="#1A2438"
+                      BorderBrush="#2A5D8F"
+                      BorderThickness="0,0,0,1"
+                      Padding="16,8">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                  <TextBlock x:Name="SyncConsentText"
+                             Foreground="#CFE3FF"
+                             FontSize="12"
+                             TextWrapping="Wrap"
+                             VerticalAlignment="Center" />
+                  <Button Grid.Column="1"
+                          Content="使用系统凭据重试"
+                          Click="OnSyncConsentRetry"
+                          Margin="8,0,0,0"
+                          Background="#11305A"
+                          Foreground="#CFE3FF"
+                          BorderBrush="#2A5D8F"
+                          Padding="10,3"
+                          FontSize="11" />
+                  <Button Grid.Column="2"
+                          Content="仅用本地数据"
+                          Click="OnSyncConsentLocalOnly"
+                          Margin="8,0,0,0"
+                          Background="Transparent"
+                          Foreground="#CFE3FF"
+                          BorderBrush="#2A5D8F"
+                          Padding="10,3"
+                          FontSize="11" />
+                  <Button Grid.Column="3"
+                          Content="不再询问此主机"
+                          Click="OnSyncConsentSuppress"
+                          Margin="8,0,0,0"
+                          Background="Transparent"
+                          Foreground="#8AA4C8"
+                          BorderBrush="#1B2A44"
+                          Padding="10,3"
+                          FontSize="11" />
+                </Grid>
+              </Border>
+              <ListBox Grid.Row="2"
+                       x:Name="SyncDiagFindings" ItemTemplate="{StaticResource FindingItemTemplate}"
+                       Margin="16,6"
+                       Background="Transparent"
+                       BorderThickness="0"
+                       FontFamily="Cascadia Mono, Consolas"
+                       FontSize="11" />
+            </Grid>
+
+            <Grid x:Name="EvoDiagPanel" RowDefinitions="Auto,*" IsVisible="False">
+              <Border Grid.Row="0" Padding="16,4" Background="#05070C">
+                <controls:LoadingStatus x:Name="EvoDiagStatus" Text="未诊断" />
+              </Border>
+              <ListBox Grid.Row="1"
+                       x:Name="EvoDiagFindings" ItemTemplate="{StaticResource FindingItemTemplate}"
+                       Margin="16,6"
+                       Background="Transparent"
+                       BorderThickness="0"
+                       FontFamily="Cascadia Mono, Consolas"
+                       FontSize="11" />
+            </Grid>
+          </Grid>
         </Grid>
       </TabItem>
-
       <TabItem Header="星图">
         <Grid RowDefinitions="Auto,*">
           <Border Grid.Row="0"
@@ -1117,7 +1032,7 @@
       <StackPanel Orientation="Horizontal" Spacing="20">
         <TextBlock x:Name="StatusWrite" Text="写盘：应用目录" Foreground="#5E7899" FontSize="12" />
         <TextBlock x:Name="StatusNet" Text="联网：关闭" Foreground="#5E7899" FontSize="12" />
-        <TextBlock x:Name="StatusDiag" Text="诊断：未运行" Foreground="#5E7899" FontSize="12" />
+        <TextBlock x:Name="StatusDiag" Text="诊断：页内独立" Foreground="#5E7899" FontSize="12" />
         <TextBlock x:Name="StatusRepo" Text="仓库：未打开" Foreground="#5E7899" FontSize="12" />
         <TextBlock x:Name="StatusBridge" Text="桥接：未启动" Foreground="#5E7899" FontSize="12" />
       </StackPanel>
