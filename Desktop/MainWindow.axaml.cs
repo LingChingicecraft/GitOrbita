@@ -43,6 +43,14 @@ public partial class MainWindow : Window
     private bool commandsLoading;
     private CancellationTokenSource? commandLoadCts;
     private int commandLoadGeneration;
+    private CancellationTokenSource? timeDiagCts;
+    private int timeDiagGeneration;
+    private CancellationTokenSource? worktreeDiagCts;
+    private int worktreeDiagGeneration;
+    private CancellationTokenSource? syncDiagCts;
+    private int syncDiagGeneration;
+    private CancellationTokenSource? evoDiagCts;
+    private int evoDiagGeneration;
     private string? commandsRepoPath;
     private IReadOnlyList<CommandSuggestion> commandSuggestions = Array.Empty<CommandSuggestion>();
     private IReadOnlyList<string>? pendingCommandFocus;
@@ -93,6 +101,7 @@ public partial class MainWindow : Window
         this.TrackScroll.SizeChanged += (_, _) => this.UpdateHScroll();
         this.TrackHScroll.SizeChanged += (_, _) => this.UpdateHScroll();
         this.KeyDown += this.OnWindowKeyDown;
+        this.StarMapView.NavigationCompleted += (_, _) => this.CompleteStarMapLoading();
 
         this.TrackCanvas.StationSelected += async (_, station) =>
         {
@@ -617,22 +626,46 @@ public partial class MainWindow : Window
             return;
         }
 
+        this.timeDiagCts?.Cancel();
+        this.timeDiagCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        this.timeDiagCts = cts;
+        var generation = ++this.timeDiagGeneration;
         this.RunTimeDiagButton.IsEnabled = false;
         this.TimeDiagStatus.Begin("正在诊断提交时间…");
         this.TimeDiagFindings.ItemsSource = null;
 
         try
         {
-            var result = await Task.Run(() => TimeHygieneDiagnostic.RunAsync(path, CancellationToken.None));
+            var result = await Task.Run(
+                () => TimeHygieneDiagnostic.RunAsync(path, cts.Token),
+                cts.Token);
+            if (cts.IsCancellationRequested || generation != this.timeDiagGeneration)
+            {
+                return;
+            }
+
             this.ShowTimeDiagnostic(result);
+        }
+        catch (OperationCanceledException)
+        {
+            // Newer diagnostic owns the status.
         }
         catch (Exception ex)
         {
+            if (generation != this.timeDiagGeneration)
+            {
+                return;
+            }
+
             this.TimeDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
         }
         finally
         {
-            this.RunTimeDiagButton.IsEnabled = true;
+            if (generation == this.timeDiagGeneration)
+            {
+                this.RunTimeDiagButton.IsEnabled = true;
+            }
         }
     }
 
@@ -693,22 +726,45 @@ public partial class MainWindow : Window
             return;
         }
 
+        this.worktreeDiagCts?.Cancel();
+        this.worktreeDiagCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        this.worktreeDiagCts = cts;
+        var generation = ++this.worktreeDiagGeneration;
         this.RunWorktreeDiagButton.IsEnabled = false;
         this.WorktreeDiagStatus.Begin("正在诊断工作区…");
         this.WorktreeDiagFindings.ItemsSource = null;
 
         try
         {
-            var result = await Task.Run(() => WorkingTreeDiagnostic.RunAsync(path, CancellationToken.None));
+            var result = await Task.Run(
+                () => WorkingTreeDiagnostic.RunAsync(path, cts.Token),
+                cts.Token);
+            if (cts.IsCancellationRequested || generation != this.worktreeDiagGeneration)
+            {
+                return;
+            }
+
             this.ShowWorktreeDiagnostic(result);
+        }
+        catch (OperationCanceledException)
+        {
         }
         catch (Exception ex)
         {
+            if (generation != this.worktreeDiagGeneration)
+            {
+                return;
+            }
+
             this.WorktreeDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
         }
         finally
         {
-            this.RunWorktreeDiagButton.IsEnabled = true;
+            if (generation == this.worktreeDiagGeneration)
+            {
+                this.RunWorktreeDiagButton.IsEnabled = true;
+            }
         }
     }
 
@@ -771,23 +827,46 @@ public partial class MainWindow : Window
             return;
         }
 
+        this.syncDiagCts?.Cancel();
+        this.syncDiagCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        this.syncDiagCts = cts;
+        var generation = ++this.syncDiagGeneration;
         this.RunSyncDiagButton.IsEnabled = false;
         this.SyncDiagStatus.Begin("正在探测远端…");
         this.SyncDiagFindings.ItemsSource = null;
 
         try
         {
-            var outcome = await Task.Run(() => SyncDiagnostic.RunAsync(
-                path, remote, allowCredential, CancellationToken.None));
+            var outcome = await Task.Run(
+                () => SyncDiagnostic.RunAsync(
+                    path, remote, allowCredential, cts.Token),
+                cts.Token);
+            if (cts.IsCancellationRequested || generation != this.syncDiagGeneration)
+            {
+                return;
+            }
+
             this.ShowSyncDiagnostic(outcome.Result, path, remote, outcome.Probe, allowCredential);
+        }
+        catch (OperationCanceledException)
+        {
         }
         catch (Exception ex)
         {
+            if (generation != this.syncDiagGeneration)
+            {
+                return;
+            }
+
             this.SyncDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
         }
         finally
         {
-            this.RunSyncDiagButton.IsEnabled = true;
+            if (generation == this.syncDiagGeneration)
+            {
+                this.RunSyncDiagButton.IsEnabled = true;
+            }
         }
     }
 
@@ -1006,24 +1085,46 @@ public partial class MainWindow : Window
             return;
         }
 
+        this.evoDiagCts?.Cancel();
+        this.evoDiagCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        this.evoDiagCts = cts;
+        var generation = ++this.evoDiagGeneration;
         this.RunEvoDiagButton.IsEnabled = false;
         this.EvoDiagStatus.Begin("正在探测并比较历史…");
         this.EvoDiagFindings.ItemsSource = null;
 
         try
         {
-            var result = await Task.Run(() => EvolutionDiagnostic.RunAsync(
-                path, remote, CancellationToken.None));
+            var result = await Task.Run(
+                () => EvolutionDiagnostic.RunAsync(path, remote, cts.Token),
+                cts.Token);
+            if (cts.IsCancellationRequested || generation != this.evoDiagGeneration)
+            {
+                return;
+            }
+
             this.ShowEvolutionDiagnostic(result);
             this.RefreshObservationsUi();
         }
+        catch (OperationCanceledException)
+        {
+        }
         catch (Exception ex)
         {
+            if (generation != this.evoDiagGeneration)
+            {
+                return;
+            }
+
             this.EvoDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
         }
         finally
         {
-            this.RunEvoDiagButton.IsEnabled = true;
+            if (generation == this.evoDiagGeneration)
+            {
+                this.RunEvoDiagButton.IsEnabled = true;
+            }
         }
     }
 
@@ -1207,6 +1308,8 @@ public partial class MainWindow : Window
             return;
         }
 
+        this.BeginStarMapLoading();
+
         this.starMapAttached = true;
 
         try
@@ -1225,6 +1328,25 @@ public partial class MainWindow : Window
         this.StarMapView.IsVisible = false;
         this.StarMapFallbackText.Text = message;
         this.StarMapFallback.IsVisible = true;
+        this.StarMapStatus.Fail(message);
+        this.StarMapLoadingHost.IsVisible = false;
+    }
+
+    private void BeginStarMapLoading()
+    {
+        this.StarMapLoadingHost.IsVisible = true;
+        this.StarMapStatus.Begin("正在加载星图…");
+    }
+
+    private void CompleteStarMapLoading()
+    {
+        if (!this.StarMapStatus.IsLoading)
+        {
+            return;
+        }
+
+        this.StarMapStatus.Complete("星图已加载");
+        this.StarMapLoadingHost.IsVisible = false;
     }
 
     private void OnDiagnoseClick(object? sender, RoutedEventArgs e)
@@ -1241,7 +1363,7 @@ public partial class MainWindow : Window
 
         if (this.commandsLoaded)
         {
-            this.CommandLoadingBar.IsVisible = false;
+            this.CommandStatus.Complete(this.CommandStatus.Text);
             if (this.pendingCommandFocus is not null)
             {
                 this.RebuildCommandEntries();
@@ -1263,7 +1385,7 @@ public partial class MainWindow : Window
 
         if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
         {
-            this.CommandLoadingBar.IsVisible = false;
+            this.CommandStatus.Complete(this.CommandStatus.Text);
             this.CommandStatus.Text = "请先打开仓库";
             return;
         }
@@ -1274,7 +1396,7 @@ public partial class MainWindow : Window
         if (Math.Clamp(this.settings.CommandDepth, 1, 4) == 4)
         {
             this.commandsLoaded = true;
-            this.CommandLoadingBar.IsVisible = false;
+            this.CommandStatus.Complete(this.CommandStatus.Text);
             this.RebuildCommandEntries();
             return;
         }
@@ -1285,8 +1407,7 @@ public partial class MainWindow : Window
         var generation = ++this.commandLoadGeneration;
 
         this.commandsLoading = true;
-        this.CommandStatus.Text = "正在分类…";
-        this.CommandLoadingBar.IsVisible = true;
+        this.CommandStatus.Begin("正在分类…");
 
         try
         {
@@ -1315,15 +1436,15 @@ public partial class MainWindow : Window
 
             this.commandsLoaded = false;
             this.commandSuggestions = Array.Empty<CommandSuggestion>();
-            this.CommandStatus.Text = "分类失败：" + ex.Message;
             this.RebuildCommandEntries();
+            this.CommandStatus.Fail("分类失败：" + ex.Message);
         }
         finally
         {
             if (generation == this.commandLoadGeneration)
             {
                 this.commandsLoading = false;
-                this.CommandLoadingBar.IsVisible = false;
+                this.CommandStatus.Complete(this.CommandStatus.Text);
             }
         }
     }
@@ -1464,7 +1585,7 @@ public partial class MainWindow : Window
         }
 
         this.pendingCommandFocus = null;
-        this.CommandStatus.Text = depth == 4
+        this.CommandStatus.Complete(depth == 4
             ? "命令显示已关闭（4 级）。"
             : this.commandSuggestions.Count == 0
                 ? ""
@@ -1472,7 +1593,7 @@ public partial class MainWindow : Window
                     ? "没有匹配的命令；调整筛选或搜索词。"
                     : visible.Count == this.commandSuggestions.Count
                         ? $"共 {visible.Count} 条建议；↑↓ 选择 · Enter 复制 · Ctrl+Enter 打开终端。"
-                        : $"显示 {visible.Count}/{this.commandSuggestions.Count} 条；↑↓ 选择 · Enter 复制 · Ctrl+Enter 打开终端。";
+                        : $"显示 {visible.Count}/{this.commandSuggestions.Count} 条；↑↓ 选择 · Enter 复制 · Ctrl+Enter 打开终端。");
     }
 
     private static string BadgeTextFor(string verdict) => verdict switch
@@ -2446,6 +2567,8 @@ public partial class MainWindow : Window
         {
             return;
         }
+
+        this.BeginStarMapLoading();
 
         // 换仓库后重新加载页面，WebSocket 会重新连接并拉取新图。
         var separator = pageUrl.Contains('?') ? "&" : "?";

@@ -631,6 +631,17 @@
                            Foreground="#8AA4C8"
                            TextWrapping="Wrap" />
               </StackPanel>
+            </Border>            <Border x:Name="StarMapLoadingHost"
+                    IsVisible="False"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Margin="16"
+                    Background="#CC05070C"
+                    BorderBrush="#1B2A44"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="10,6">
+              <controls:LoadingStatus x:Name="StarMapStatus" />
             </Border>
           </Grid>
         </Grid>
@@ -804,22 +815,9 @@
                 </Border>
               </Grid>
             </Grid>
-            <StackPanel Grid.Row="2"
-                        Orientation="Horizontal"
-                        Spacing="10"
-                        Margin="0,8,0,0"
-                        VerticalAlignment="Center">
-              <TextBlock x:Name="CommandStatus"
-                         Foreground="#8AA4C8"
-                         FontSize="11"
-                         TextWrapping="Wrap"
-                         VerticalAlignment="Center" />
-              <controls:LoopingLoadingBar x:Name="CommandLoadingBar"
-                                            IsVisible="False"
-                                            Width="96"
-                                            Height="6"
-                                            VerticalAlignment="Center" />
-            </StackPanel>
+            <controls:LoadingStatus Grid.Row="2"
+                                    x:Name="CommandStatus"
+                                    Margin="0,8,0,0" />
             <Border x:Name="CommandDrawer"
                     Grid.RowSpan="3"
                     IsVisible="False"
