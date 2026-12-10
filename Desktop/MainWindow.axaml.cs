@@ -11,6 +11,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
@@ -76,10 +78,22 @@ public partial class MainWindow : Window
     private double dragStartX;
     private double dragStartWidth;
     private double detailWidth = 420;
+    private readonly TranslateTransform commandDetailTransform = new();
+    private int commandDetailAnimationVersion;
 
     public MainWindow()
     {
         this.InitializeComponent();
+        this.CommandDetailSurface.RenderTransform = this.commandDetailTransform;
+        this.commandDetailTransform.Transitions = new Transitions
+        {
+            new DoubleTransition
+            {
+                Property = TranslateTransform.XProperty,
+                Duration = TimeSpan.FromMilliseconds(220),
+                Easing = new CubicEaseOut(),
+            },
+        };
         this.settings = SettingsStore.Load();
         this.UpdateSuppressedHostsText();
         this.RefreshObservationsUi();
@@ -2433,7 +2447,24 @@ public partial class MainWindow : Window
 
     private void ShowCommandDetail(CommandSuggestion suggestion)
     {
-        this.CommandDetailPanel.IsVisible = true;
+        this.commandDetailAnimationVersion++;
+        if (!this.CommandDetailPanel.IsVisible)
+        {
+            this.CommandDetailPanel.IsVisible = true;
+            this.commandDetailTransform.X = this.CommandDetailOffset();
+        }
+
+        if (this.commandDetailTransform.X != 0)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (this.CommandDetailPanel.IsVisible)
+                {
+                    this.commandDetailTransform.X = 0;
+                }
+            });
+        }
+
         this.CommandDetailTitle.Text = suggestion.CommandText;
         this.CommandDetailBadgeText.Text = BadgeTextFor(suggestion.Verdict);
         this.CommandDetailBadge.Background = BadgeBrushFor(suggestion.Verdict);
@@ -2450,8 +2481,38 @@ public partial class MainWindow : Window
         this.CommandDetailBoundary.Text = boundary;
     }
 
-    private void OnCloseCommandDetail(object? sender, RoutedEventArgs e) =>
+    private async void OnCloseCommandDetail(object? sender, RoutedEventArgs e) =>
+        await this.CloseCommandDetailAsync();
+
+    private async Task CloseCommandDetailAsync()
+    {
+        if (!this.CommandDetailPanel.IsVisible)
+        {
+            return;
+        }
+
+        var version = ++this.commandDetailAnimationVersion;
+        this.commandDetailTransform.X = this.CommandDetailOffset();
+        await Task.Delay(230);
+        if (version != this.commandDetailAnimationVersion || !this.CommandDetailPanel.IsVisible)
+        {
+            return;
+        }
+
         this.CommandDetailPanel.IsVisible = false;
+        this.commandDetailTransform.X = 0;
+    }
+
+    private double CommandDetailOffset()
+    {
+        var width = this.CommandDetailSurface.Bounds.Width;
+        if (width <= 0)
+        {
+            width = this.CommandDetailPanel.Bounds.Width / 2;
+        }
+
+        return width > 0 ? width : 480;
+    }
 
     private static string CauseLabel(string cause) => cause switch
     {

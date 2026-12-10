@@ -398,9 +398,12 @@ onBeforeUnmount(() => {
   <aside class="drawer" :class="{ open: drawerOpen }" aria-label="星图排布">
     <header class="drawer-head">
       <span>星图排布</span>
-      <button type="button" class="save-btn" :disabled="saving || !layoutLoaded" @click="saveLayout">
-        {{ saving ? '保存中…' : '保存' }}
-      </button>
+      <div class="drawer-actions">
+        <button type="button" class="save-btn" :disabled="saving || !layoutLoaded" @click="saveLayout">
+          {{ saving ? '保存中…' : '保存' }}
+        </button>
+        <button type="button" class="close-btn" @click="drawerOpen = false">收起</button>
+      </div>
     </header>
 
     <div class="drawer-body">
@@ -537,6 +540,9 @@ onBeforeUnmount(() => {
   --star-button-hover: #8fd0ff;
   --star-active-bg: #1e5a96;
   --star-active-shadow: rgba(143, 208, 255, 0.55);
+  --star-scrollbar-track: #0a1020;
+  --star-scrollbar-thumb: #1b4e86;
+  --star-scrollbar-thumb-hover: #2a5d8f;
 }
 
 :root[data-theme="shuang-bai"] {
@@ -557,6 +563,9 @@ onBeforeUnmount(() => {
   --star-button-hover: #a9b8c6;
   --star-active-bg: #4a5664;
   --star-active-shadow: rgba(169, 184, 198, 0.32);
+  --star-scrollbar-track: #1d232a;
+  --star-scrollbar-thumb: #8a98a6;
+  --star-scrollbar-thumb-hover: #a9b8c6;
 }
 
 :root[data-theme="tao-yao"] {
@@ -577,6 +586,9 @@ onBeforeUnmount(() => {
   --star-button-hover: #c9a7ff;
   --star-active-bg: #6b4590;
   --star-active-shadow: rgba(201, 167, 255, 0.4);
+  --star-scrollbar-track: #21162e;
+  --star-scrollbar-thumb: #7b5aa6;
+  --star-scrollbar-thumb-hover: #9b78c4;
 }
 
 :root[data-theme="ai-lv"] {
@@ -597,6 +609,9 @@ onBeforeUnmount(() => {
   --star-button-hover: #8fddb0;
   --star-active-bg: #2e6b4b;
   --star-active-shadow: rgba(143, 221, 176, 0.4);
+  --star-scrollbar-track: #081b12;
+  --star-scrollbar-thumb: #3e7a57;
+  --star-scrollbar-thumb-hover: #5a9b74;
 }
 
 .star-canvas {
@@ -676,7 +691,8 @@ onBeforeUnmount(() => {
   background: var(--star-drawer-bg);
   color: var(--star-title);
   transform: translateX(105%);
-  transition: transform 0.22s ease;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
   z-index: 5;
 }
 
@@ -692,6 +708,26 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--star-drawer-border);
   font: 14px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
   letter-spacing: 0.04em;
+}
+
+.drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.close-btn {
+  padding: 7px 14px;
+  border: 1px solid var(--star-drawer-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--star-button-text);
+  font: 13px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  cursor: pointer;
+}
+
+.close-btn:hover {
+  border-color: var(--star-button-hover);
 }
 
 .section-title {
@@ -710,6 +746,26 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--star-scrollbar-thumb) var(--star-scrollbar-track);
+}
+
+.drawer-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.drawer-body::-webkit-scrollbar-track {
+  background: var(--star-scrollbar-track);
+}
+
+.drawer-body::-webkit-scrollbar-thumb {
+  background: var(--star-scrollbar-thumb);
+  border: 2px solid var(--star-scrollbar-track);
+  border-radius: 5px;
+}
+
+.drawer-body::-webkit-scrollbar-thumb:hover {
+  background: var(--star-scrollbar-thumb-hover);
 }
 
 .field {
