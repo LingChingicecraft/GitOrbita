@@ -8,6 +8,7 @@
 ////////////////////////////////////////////////////////////////////////////
 
 using NUnit.Framework;
+using GitOrbita.Repository.Session;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -17,6 +18,57 @@ namespace GitOrbita.Repository.Structures;
 
 public sealed class RepositoryTests
 {
+    [Test]
+    public async Task ClosureContainsTreesAndBlobsButNotCommits()
+    {
+        var opened = await RepositorySessions.OpenAsync(
+            RepositoryTestsSetUp.GetBasePath("test1"));
+        Assert.That(opened.Succeeded, Is.True, opened.Error?.Message);
+
+        await using var session = opened.Session!;
+        var snapshot = await session.ReadSnapshotAsync();
+        var tips = snapshot.LocalBranches.Select(item => item.Address)
+            .Concat(snapshot.RemoteBranches.Select(item => item.Address))
+            .Concat(snapshot.Tags.Select(item => item.Address))
+            .Append(snapshot.HeadAddress ?? string.Empty)
+            .Where(address => !string.IsNullOrEmpty(address))
+            .Distinct()
+            .ToArray();
+
+        var closure = await session.ReadObjectClosureAsync(tips);
+        var commitHashes = new HashSet<string>();
+        await foreach (var commit in session.ReadCommitsAsync(CommitOrder.TimeDescending, 20000))
+        {
+            commitHashes.Add(commit.Sha);
+        }
+
+        Assert.That(closure.Objects, Is.Not.Empty);
+        Assert.That(closure.Complete, Is.True);
+        Assert.That(closure.Objects.Where(commitHashes.Contains), Is.Empty);
+    }
+
+    [Test]
+    public async Task ClosureReportsCommitLimitTruncation()
+    {
+        var opened = await RepositorySessions.OpenAsync(
+            RepositoryTestsSetUp.GetBasePath("test1"));
+        Assert.That(opened.Succeeded, Is.True, opened.Error?.Message);
+
+        await using var session = opened.Session!;
+        var snapshot = await session.ReadSnapshotAsync();
+        var tips = snapshot.LocalBranches.Select(item => item.Address)
+            .Concat(snapshot.RemoteBranches.Select(item => item.Address))
+            .Concat(snapshot.Tags.Select(item => item.Address))
+            .Append(snapshot.HeadAddress ?? string.Empty)
+            .Where(address => !string.IsNullOrEmpty(address))
+            .Distinct()
+            .ToArray();
+
+        var closure = await session.ReadObjectClosureAsync(tips, maxCommits: 1);
+
+        Assert.That(closure.Complete, Is.False);
+        Assert.That(closure.CommitLimit, Is.EqualTo(1));
+    }
     [Test]
     public async Task GetCurrentHead()
     {

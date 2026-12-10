@@ -207,3 +207,62 @@ type ClassificationTests() =
               Contents = set [ "blob" ] }
 
         Assert.That(World.guaranteed world, Does.Contain("blob"))
+    [<Test>]
+    member _.``v3 guaranteed set is the union of modeled sources``() =
+        let world =
+            { Objects = set [ "c1"; "tree"; "blob"; "stash"; "object" ]
+              Refs = Map.ofList [ "HEAD", "c1" ]
+              Commits = Map.ofList [ "c1", [] ]
+              Worktree = set [ "worktree" ]
+              Index = set [ "index" ]
+              Stash = set [ "stash" ]
+              Contents = set [ "tree"; "blob" ] }
+
+        Assert.That(
+            World.guaranteed world,
+            Is.EquivalentTo(set [ "c1"; "tree"; "blob"; "worktree"; "index"; "stash" ]))
+
+    [<Test>]
+    member _.``v3 holdings set is objects plus worktree and index``() =
+        let world =
+            { Objects = set [ "c1"; "tree"; "blob"; "stash"; "object" ]
+              Refs = Map.ofList [ "HEAD", "c1" ]
+              Commits = Map.ofList [ "c1", [] ]
+              Worktree = set [ "worktree" ]
+              Index = set [ "index" ]
+              Stash = set [ "stash" ]
+              Contents = set [ "tree"; "blob" ] }
+
+        Assert.That(
+            World.holdings world,
+            Is.EquivalentTo(set [ "c1"; "tree"; "blob"; "stash"; "object"; "worktree"; "index" ]))
+
+    [<Test>]
+    member _.``v3 coherent snapshot keeps guarantees inside holdings``() =
+        let world =
+            { Objects = set [ "c1"; "tree"; "blob"; "stash"; "object" ]
+              Refs = Map.ofList [ "HEAD", "c1" ]
+              Commits = Map.ofList [ "c1", [] ]
+              Worktree = set [ "worktree" ]
+              Index = set [ "index" ]
+              Stash = set [ "stash" ]
+              Contents = set [ "tree"; "blob" ] }
+
+        Assert.That(Set.isSubset (World.guaranteed world) (World.holdings world), Is.True)
+
+    [<Test>]
+    member _.``v3 contents are not commits``() =
+        let world =
+            { Objects = set [ "c1"; "tree"; "blob" ]
+              Refs = Map.ofList [ "HEAD", "c1" ]
+              Commits = Map.ofList [ "c1", [] ]
+              Worktree = Set.empty
+              Index = Set.empty
+              Stash = Set.empty
+              Contents = set [ "tree"; "blob" ] }
+
+        Assert.That(World.reachable world, Is.EquivalentTo(set [ "c1" ]))
+        Assert.That(World.guaranteed world, Does.Contain("tree"))
+        Assert.That(World.guaranteed world, Does.Contain("blob"))
+
+
