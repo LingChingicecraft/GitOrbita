@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Media;
+using GitOrbita.Desktop.Theme;
 
 namespace GitOrbita.Desktop.Worldline;
 
@@ -52,10 +53,10 @@ public sealed class CommandDefinition
 
     public IBrush BadgeBrush => this.Verdict switch
     {
-        "Advance" => new SolidColorBrush(Color.Parse("#7EE787")),
-        "Rewrite" => new SolidColorBrush(Color.Parse("#FFD166")),
-        "Erase" => new SolidColorBrush(Color.Parse("#FF6B6B")),
-        _ => new SolidColorBrush(Color.Parse("#8AA4C8")),
+        "Advance" => ThemeManager.Brush("BadgeAdvance"),
+        "Rewrite" => ThemeManager.Brush("BadgeRewrite"),
+        "Erase" => ThemeManager.Brush("BadgeErase"),
+        _ => ThemeManager.Brush("TextMuted"),
     };
 }
 
