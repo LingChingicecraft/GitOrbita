@@ -540,23 +540,23 @@ onBeforeUnmount(() => {
 }
 
 :root[data-theme="shuang-bai"] {
-  --star-panel-bg: rgba(235, 240, 245, 0.92);
-  --star-panel-border: #9aaab8;
-  --star-panel-text: #33414f;
-  --star-title: #1f2a35;
-  --star-accent: #5b7185;
-  --star-status: #8a5a00;
-  --star-success: #1f7a3a;
-  --star-error: #b42318;
-  --star-drawer-bg: rgba(242, 245, 248, 0.96);
-  --star-drawer-border: #9aaab8;
-  --star-input-bg: #ffffff;
-  --star-input-border: #c5d1dc;
-  --star-button-bg: #dce4ec;
-  --star-button-text: #1f2a35;
-  --star-button-hover: #5b7185;
-  --star-active-bg: #c7d5e2;
-  --star-active-shadow: rgba(91, 113, 133, 0.35);
+  --star-panel-bg: rgba(42, 49, 57, 0.78);
+  --star-panel-border: rgba(158, 173, 187, 0.42);
+  --star-panel-text: #c8d2dc;
+  --star-title: #f0f4f8;
+  --star-accent: #a9b8c6;
+  --star-status: #d6b46a;
+  --star-success: #8fdfa4;
+  --star-error: #ff9b9b;
+  --star-drawer-bg: rgba(29, 35, 42, 0.94);
+  --star-drawer-border: #6e7c8c;
+  --star-input-bg: rgba(13, 17, 22, 0.86);
+  --star-input-border: #4a5563;
+  --star-button-bg: rgba(58, 68, 79, 0.9);
+  --star-button-text: #e8eef4;
+  --star-button-hover: #a9b8c6;
+  --star-active-bg: #4a5664;
+  --star-active-shadow: rgba(169, 184, 198, 0.32);
 }
 
 :root[data-theme="tao-yao"] {
