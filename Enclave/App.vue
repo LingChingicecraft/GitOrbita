@@ -305,7 +305,7 @@ async function saveLayout(): Promise<void> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ layout: layout.value, render: render.value }),
     });
-    location.reload();
+    // Keep the drawer open; 关闭 is the only action that closes it.
   } finally {
     saving.value = false;
   }
@@ -431,7 +431,7 @@ onBeforeUnmount(() => {
       <span>星图排布</span>
       <div class="drawer-head-actions">
         <button type="button" class="save-btn" :disabled="saving || !layoutLoaded" @click="saveLayout">
-          {{ saving ? '保存中…' : '保存' }}
+          {{ saving ? '保存中…' : '保存当前参数' }}
         </button>
         <button type="button" class="drawer-close" @click="closeDrawer">关闭</button>
       </div>
