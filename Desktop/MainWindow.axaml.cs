@@ -215,8 +215,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            this.SwimlaneStatus.Text = "加载中…";
-            var graph = await CommitGraphBuilder.BuildAsync(path);
+            this.SwimlaneStatus.Begin("正在读取流式图…");
+            var graph = await Task.Run(() => CommitGraphBuilder.BuildAsync(path));
             this.Swimlane.SetRows(graph.Rows, graph.MaxLanes);
             this.swimlaneRows = graph.Rows;
             this.swimlaneRepoPath = path;
@@ -227,8 +227,8 @@ public partial class MainWindow : Window
 
             this.commandsLoaded = false;
             this.commandSuggestions = Array.Empty<CommandSuggestion>();
-            this.SwimlaneStatus.Text =
-                $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道";
+            this.SwimlaneStatus.Complete(
+                $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道");
             this.settings.SwimlaneRepo = path;
             SettingsStore.Save(this.settings);
             if (string.IsNullOrEmpty(this.TimeRepoPath.Text))
@@ -280,7 +280,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            this.SwimlaneStatus.Text = $"加载失败：{ex.GetType().Name}: {ex.Message}";
+            this.SwimlaneStatus.Fail($"加载失败：{ex.GetType().Name}: {ex.Message}");
         }
 
         await this.MaybeScreenshotAsync();
@@ -369,8 +369,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            this.TrackStatus.Text = "加载中…";
-            var diagram = await TrackBuilder.BuildAsync(path, CancellationToken.None);
+            this.TrackStatus.Begin("正在读取轨道图…");
+            var diagram = await Task.Run(() => TrackBuilder.BuildAsync(path, CancellationToken.None));
             this.trackDiagram = diagram;
             this.TrackCanvas.SetDiagram(diagram);
             this.TrackRepoPath.Text = path;
@@ -387,7 +387,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            this.TrackStatus.Text = $"加载失败：{ex.GetType().Name}: {ex.Message}";
+            this.TrackStatus.Fail($"加载失败：{ex.GetType().Name}: {ex.Message}");
             this.trackLoaded = false;
         }
     }
@@ -496,8 +496,8 @@ public partial class MainWindow : Window
 
         var order = ordered.Select(t => t.Index).ToList();
         this.TrackCanvas.SetTrackOrder(order);
-        this.TrackStatus.Text =
-            $"{order.Count} / {this.trackDiagram.Tracks.Count} 条轨道 · {this.trackDiagram.Stations.Count} 个站点 · 横向滚动查看";
+        this.TrackStatus.Complete(
+            $"{order.Count} / {this.trackDiagram.Tracks.Count} 条轨道 · {this.trackDiagram.Stations.Count} 个站点 · 横向滚动查看");
         Avalonia.Threading.Dispatcher.UIThread.Post(this.UpdateHScroll);
     }
 
@@ -618,17 +618,17 @@ public partial class MainWindow : Window
         }
 
         this.RunTimeDiagButton.IsEnabled = false;
-        this.TimeDiagStatus.Text = "诊断中…";
+        this.TimeDiagStatus.Begin("正在诊断提交时间…");
         this.TimeDiagFindings.ItemsSource = null;
 
         try
         {
-            var result = await TimeHygieneDiagnostic.RunAsync(path, CancellationToken.None);
+            var result = await Task.Run(() => TimeHygieneDiagnostic.RunAsync(path, CancellationToken.None));
             this.ShowTimeDiagnostic(result);
         }
         catch (Exception ex)
         {
-            this.TimeDiagStatus.Text = $"诊断失败：{ex.GetType().Name}: {ex.Message}";
+            this.TimeDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
         }
         finally
         {
@@ -646,7 +646,7 @@ public partial class MainWindow : Window
 
         summary +=
             $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
-        this.TimeDiagStatus.Text = summary;
+        this.TimeDiagStatus.Complete(summary);
 
         this.TimeDiagFindings.ItemsSource = result.Findings
             .Select(f => new FindingItem(f, this.TimeRepoPath.Text?.Trim() ?? string.Empty))
@@ -694,17 +694,17 @@ public partial class MainWindow : Window
         }
 
         this.RunWorktreeDiagButton.IsEnabled = false;
-        this.WorktreeDiagStatus.Text = "诊断中…";
+        this.WorktreeDiagStatus.Begin("正在诊断工作区…");
         this.WorktreeDiagFindings.ItemsSource = null;
 
         try
         {
-            var result = await WorkingTreeDiagnostic.RunAsync(path, CancellationToken.None);
+            var result = await Task.Run(() => WorkingTreeDiagnostic.RunAsync(path, CancellationToken.None));
             this.ShowWorktreeDiagnostic(result);
         }
         catch (Exception ex)
         {
-            this.WorktreeDiagStatus.Text = $"诊断失败：{ex.GetType().Name}: {ex.Message}";
+            this.WorktreeDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
         }
         finally
         {
@@ -722,7 +722,7 @@ public partial class MainWindow : Window
 
         summary +=
             $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
-        this.WorktreeDiagStatus.Text = summary;
+        this.WorktreeDiagStatus.Complete(summary);
 
         this.WorktreeDiagFindings.ItemsSource = result.Findings
             .Select(f => new FindingItem(f, this.WorkRepoPath.Text?.Trim() ?? string.Empty))
@@ -772,18 +772,18 @@ public partial class MainWindow : Window
         }
 
         this.RunSyncDiagButton.IsEnabled = false;
-        this.SyncDiagStatus.Text = "探测中…";
+        this.SyncDiagStatus.Begin("正在探测远端…");
         this.SyncDiagFindings.ItemsSource = null;
 
         try
         {
-            var outcome = await SyncDiagnostic.RunAsync(
-                path, remote, allowCredential, CancellationToken.None);
+            var outcome = await Task.Run(() => SyncDiagnostic.RunAsync(
+                path, remote, allowCredential, CancellationToken.None));
             this.ShowSyncDiagnostic(outcome.Result, path, remote, outcome.Probe, allowCredential);
         }
         catch (Exception ex)
         {
-            this.SyncDiagStatus.Text = $"诊断失败：{ex.GetType().Name}: {ex.Message}";
+            this.SyncDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
         }
         finally
         {
@@ -807,7 +807,7 @@ public partial class MainWindow : Window
 
         summary +=
             $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
-        this.SyncDiagStatus.Text = summary;
+        this.SyncDiagStatus.Complete(summary);
 
         this.SyncDiagFindings.ItemsSource = result.Findings
             .Select(f => new FindingItem(f, this.SyncRepoPath.Text?.Trim() ?? string.Empty))
@@ -1007,19 +1007,19 @@ public partial class MainWindow : Window
         }
 
         this.RunEvoDiagButton.IsEnabled = false;
-        this.EvoDiagStatus.Text = "探测并比较历史…";
+        this.EvoDiagStatus.Begin("正在探测并比较历史…");
         this.EvoDiagFindings.ItemsSource = null;
 
         try
         {
-            var result = await EvolutionDiagnostic.RunAsync(
-                path, remote, CancellationToken.None);
+            var result = await Task.Run(() => EvolutionDiagnostic.RunAsync(
+                path, remote, CancellationToken.None));
             this.ShowEvolutionDiagnostic(result);
             this.RefreshObservationsUi();
         }
         catch (Exception ex)
         {
-            this.EvoDiagStatus.Text = $"诊断失败：{ex.GetType().Name}: {ex.Message}";
+            this.EvoDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
         }
         finally
         {
@@ -1037,7 +1037,7 @@ public partial class MainWindow : Window
 
         summary +=
             $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
-        this.EvoDiagStatus.Text = summary;
+        this.EvoDiagStatus.Complete(summary);
 
         this.EvoDiagFindings.ItemsSource = result.Findings
             .Select(f => new FindingItem(f, this.EvoRepoPath.Text?.Trim() ?? string.Empty))
@@ -2381,9 +2381,9 @@ public partial class MainWindow : Window
 
     private async void OnCheckUpdatesClick(object? sender, RoutedEventArgs e)
     {
-        this.UpdateStatusText.Text = "正在检查更新…";
+        this.UpdateStatusText.Begin("正在检查更新…");
         await Task.Delay(600);
-        this.UpdateStatusText.Text = "当前为开发版，尚未配置更新源。";
+        this.UpdateStatusText.Complete("当前为开发版，尚未配置更新源。");
     }
     private void OnOpenCommandDepthOptions(object? sender, RoutedEventArgs e)
     {
