@@ -101,8 +101,20 @@ public partial class MainWindow : Window
             this.TrackCanvas.InvalidateVisual();
             this.SwimlaneDetail.RefreshTheme();
             this.TrackDetail.RefreshTheme();
+            if (this.commandsLoaded)
+            {
+                this.RebuildCommandEntries();
+            }
+
+            this.RefreshObservationsUi();
             this.SwimlaneDetail.RefreshTheme();
             this.TrackDetail.RefreshTheme();
+            if (this.commandsLoaded)
+            {
+                this.RebuildCommandEntries();
+            }
+
+            this.RefreshObservationsUi();
         };
         this.BuildCatalogRows(string.Empty);
 
