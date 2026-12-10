@@ -683,24 +683,25 @@
                         BorderBrush="{DynamicResource BorderStrong}"
                         BorderThickness="1,0,0,0"
                         Padding="16">
-                  <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="8">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock x:Name="CommandDetailTitle"
-                                   Foreground="{DynamicResource TextPrimary}"
-                                   FontSize="14"
-                                   FontFamily="Consolas, Cascadia Mono"
-                                   TextWrapping="Wrap" />
-                        <Button Grid.Column="1"
-                                Content="收起"
-                                Click="OnCloseCommandDetail"
-                                Background="Transparent"
-                                Foreground="{DynamicResource TextMuted}"
-                                BorderBrush="{DynamicResource Border}"
-                                Padding="11,3"
-                                FontSize="13" />
-                      </Grid>
-                      <Border x:Name="CommandDetailBadge"
+                  <Grid RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                      <TextBlock x:Name="CommandDetailTitle"
+                                 Foreground="{DynamicResource TextPrimary}"
+                                 FontSize="14"
+                                 FontFamily="Consolas, Cascadia Mono"
+                                 TextWrapping="Wrap" />
+                      <Button Grid.Column="1"
+                              Content="关闭"
+                              Click="OnCloseCommandDetail"
+                              Background="Transparent"
+                              Foreground="{DynamicResource TextMuted}"
+                              BorderBrush="{DynamicResource Border}"
+                              Padding="11,3"
+                              FontSize="13" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                      <StackPanel Spacing="8">
+                        <Border x:Name="CommandDetailBadge"
                               Background="{DynamicResource TextMuted}"
                               CornerRadius="4"
                               Padding="8,2"
@@ -744,8 +745,9 @@
                                  FontSize="10"
                                  TextWrapping="Wrap"
                                  Margin="0,8,0,0" />
-                    </StackPanel>
-                  </ScrollViewer>
+                      </StackPanel>
+                    </ScrollViewer>
+                  </Grid>
                 </Border>
               </Grid>
             </Grid>

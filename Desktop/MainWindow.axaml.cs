@@ -2450,11 +2450,14 @@ public partial class MainWindow : Window
         this.commandDetailAnimationVersion++;
         if (!this.CommandDetailPanel.IsVisible)
         {
-            // Position while hidden, then show and animate to zero. Setting the
-            // offset after IsVisible=true would animate 0 -> +width first and
-            // make the panel appear to slide the wrong way.
+            // Position while hidden and with transitions off, then show and
+            // animate from the right edge to zero. This avoids the initial
+            // 0 -> +width animation being visible and looking reversed.
+            var transitions = this.commandDetailTransform.Transitions;
+            this.commandDetailTransform.Transitions = null;
             this.commandDetailTransform.X = this.CommandDetailOffset();
             this.CommandDetailPanel.IsVisible = true;
+            this.commandDetailTransform.Transitions = transitions;
         }
 
         if (this.commandDetailTransform.X != 0)
@@ -2465,7 +2468,7 @@ public partial class MainWindow : Window
                 {
                     this.commandDetailTransform.X = 0;
                 }
-            });
+            }, Avalonia.Threading.DispatcherPriority.Render);
         }
 
         this.CommandDetailTitle.Text = suggestion.CommandText;
