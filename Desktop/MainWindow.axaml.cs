@@ -2692,9 +2692,9 @@ public partial class MainWindow : Window
         this.BeginStarMapLoading();
 
         // 换仓库后重新加载页面，WebSocket 会重新连接并拉取新图。
-        var separator = pageUrl.Contains('?') ? "&" : "?";
+        // StarMapUrlWithTheme always adds the theme query, so the cache-bust uses &.
         this.StarMapView.Source = new Uri(
-            this.StarMapUrlWithTheme(pageUrl) + separator + "r=" + DateTimeOffset.Now.ToUnixTimeMilliseconds());
+            this.StarMapUrlWithTheme(pageUrl) + "&r=" + DateTimeOffset.Now.ToUnixTimeMilliseconds());
     }
 
     private void OnOpenEnclaveClick(object? sender, RoutedEventArgs e)
