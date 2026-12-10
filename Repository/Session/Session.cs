@@ -285,7 +285,7 @@ internal sealed class RepositorySession : IRepositorySession
         var current = roots.ToArray();
         var options = new ParallelOptions
         {
-            MaxDegreeOfParallelism = 8,
+            MaxDegreeOfParallelism = 16,
             CancellationToken = ct,
         };
 
@@ -345,7 +345,7 @@ internal sealed class RepositorySession : IRepositorySession
         var current = roots;
         var options = new ParallelOptions
         {
-            MaxDegreeOfParallelism = 8,
+            MaxDegreeOfParallelism = 16,
             CancellationToken = ct,
         };
 

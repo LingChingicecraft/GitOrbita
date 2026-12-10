@@ -56,8 +56,8 @@ public static class CommitGraphBuilder
 {
     public static async Task<CommitGraph> BuildAsync(
         string repositoryPath,
-        int maxRows = 2000,
-        int collectLimit = 4000,
+        int maxRows = 50000,
+        int collectLimit = 50000,
         CancellationToken ct = default)
     {
         var opened = await RepositorySessions.OpenAsync(repositoryPath, ct);
@@ -72,7 +72,9 @@ public static class CommitGraphBuilder
         var refs = BuildRefs(snapshot);
 
         var nodes = new Dictionary<ContentAddress, NodeInfo>();
-        await foreach (var record in session.ReadCommitsAsync(CommitOrder.TimeDescending, collectLimit, ct))
+        var commits = await CommitCache.ReadAsync(
+            repositoryPath, session, snapshot, collectLimit, ct);
+        foreach (var record in commits)
         {
             ct.ThrowIfCancellationRequested();
             var sha = ContentAddress.Parse(record.Sha);

@@ -72,8 +72,8 @@ public sealed class TrackDiagram
 /// </summary>
 public static class TrackBuilder
 {
-    private const int MaxStations = 2000;
-    private const int MaxPerTrack = 300;
+    private const int MaxStations = 50000;
+    private const int MaxPerTrack = 50000;
     public const double TrackWidth = 240;
     private const double StationSpacing = 58;
     private const double TopMargin = 80;
@@ -89,6 +89,10 @@ public static class TrackBuilder
 
         await using var session = opened.Session!;
         var snapshot = await session.ReadSnapshotAsync(ct);
+        var commitRecords = await CommitCache.ReadAsync(
+            repositoryPath, session, snapshot, 50000, ct);
+        var commitBySha = commitRecords.ToDictionary(
+            record => record.Sha, StringComparer.OrdinalIgnoreCase);
         var headName = snapshot.HeadBranch;
 
         var branches = snapshot.LocalBranches
@@ -102,12 +106,28 @@ public static class TrackBuilder
             .ToList();
 
         // Reachable from HEAD: used for the "hide merged" filter.
+        async Task<CommitRecord?> ReadCommitAsync(string sha)
+        {
+            if (commitBySha.TryGetValue(sha, out var cached))
+            {
+                return cached;
+            }
+
+            var loaded = await session.ReadCommitAsync(sha, ct);
+            if (loaded is not null)
+            {
+                commitBySha[sha] = loaded;
+            }
+
+            return loaded;
+        }
+
         var headReachable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrEmpty(snapshot.HeadAddress))
         {
             var queue = new Queue<string>();
             queue.Enqueue(snapshot.HeadAddress);
-            while (queue.Count > 0 && headReachable.Count < 5000)
+            while (queue.Count > 0 && headReachable.Count < 50000)
             {
                 ct.ThrowIfCancellationRequested();
                 var sha = queue.Dequeue();
@@ -116,7 +136,7 @@ public static class TrackBuilder
                     continue;
                 }
 
-                var commit = await session.ReadCommitAsync(sha, ct);
+                var commit = await ReadCommitAsync(sha);
                 if (commit is null)
                 {
                     continue;
@@ -137,7 +157,7 @@ public static class TrackBuilder
         for (var track = 0; track < branches.Count && stations.Count < MaxStations; track++)
         {
             var branch = branches[track];
-            var tipCommit = await session.ReadCommitAsync(branch.Address, ct);
+            var tipCommit = await ReadCommitAsync(branch.Address);
 
             tracks.Add(new TrackInfo
             {
@@ -185,7 +205,7 @@ public static class TrackBuilder
                     break;
                 }
 
-                var commit = await session.ReadCommitAsync(sha, ct);
+                var commit = await ReadCommitAsync(sha);
                 if (commit is null)
                 {
                     break;
@@ -281,7 +301,7 @@ public static class TrackBuilder
                     continue;
                 }
 
-                var commit = await session.ReadCommitAsync(sha, ct);
+                var commit = await ReadCommitAsync(sha);
                 if (commit is null)
                 {
                     continue;

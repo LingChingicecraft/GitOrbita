@@ -58,6 +58,10 @@ public sealed class TrackView : Control
     // Identity numbers stay with the branch; these arrays only control the visual order.
     private int[] visualByModel = Array.Empty<int>();
     private int[] modelByVisual = Array.Empty<int>();
+    private IReadOnlyDictionary<int, TrackStation[]> stationsByTrack =
+        new Dictionary<int, TrackStation[]>();
+    private IReadOnlyDictionary<string, TrackStation> stationBySha =
+        new Dictionary<string, TrackStation>(StringComparer.Ordinal);
 
     public event EventHandler<TrackStation>? StationSelected;
 
@@ -71,11 +75,21 @@ public sealed class TrackView : Control
         {
             this.visualByModel = Array.Empty<int>();
             this.modelByVisual = Array.Empty<int>();
+            this.stationsByTrack = new Dictionary<int, TrackStation[]>();
+            this.stationBySha = new Dictionary<string, TrackStation>(StringComparer.Ordinal);
         }
         else
         {
             this.visualByModel = Enumerable.Range(0, newDiagram.Tracks.Count).ToArray();
             this.modelByVisual = Enumerable.Range(0, newDiagram.Tracks.Count).ToArray();
+            this.stationsByTrack = newDiagram.Stations
+                .GroupBy(station => station.Track)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.OrderBy(station => station.Y).ToArray());
+            this.stationBySha = newDiagram.Stations
+                .GroupBy(station => station.Sha, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         }
 
         this.InvalidateMeasure();
@@ -150,10 +164,9 @@ public sealed class TrackView : Control
             var x = TrackX(visual);
             var color = TrackColors[model % TrackColors.Length];
 
-            var stations = this.diagram.Stations
-                .Where(s => s.Track == model)
-                .OrderBy(s => s.Y)
-                .ToArray();
+            var stations = this.stationsByTrack.TryGetValue(model, out var byTrack)
+                ? byTrack
+                : Array.Empty<TrackStation>();
 
             if (stations.Length > 0)
             {
@@ -186,9 +199,7 @@ public sealed class TrackView : Control
         }
 
         // Turnouts first, so stations sit on top.
-        var bySha = this.diagram.Stations
-            .GroupBy(s => s.Sha, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var bySha = this.stationBySha;
 
         foreach (var turnout in this.diagram.Turnouts)
         {
@@ -255,7 +266,10 @@ public sealed class TrackView : Control
             var x = TrackX(visual);
             var color = TrackColors[model % TrackColors.Length];
 
-            foreach (var station in this.diagram.Stations.Where(s => s.Track == model))
+            var stations = this.stationsByTrack.TryGetValue(model, out var byTrack)
+                ? byTrack
+                : Array.Empty<TrackStation>();
+            foreach (var station in stations)
             {
                 if (station.Y < viewTop || station.Y > viewBottom)
                 {

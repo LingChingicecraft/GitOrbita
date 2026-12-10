@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using GitOrbita.Repository.Session;
+using GitOrbita.Desktop.History;
 using WorldlineApi = GitOrbita.Worldline.CSharpApi;
 using WorldlineData = GitOrbita.Worldline.WorldData;
 
@@ -73,9 +74,6 @@ public sealed record CommandSuggestion(
 public static class CommandClassifier
 {
     private const int MaxCommits = 50000;
-    private const int ClosureCacheCapacity = 4;
-    private static readonly object ClosureCacheGate = new();
-    private static readonly Dictionary<string, string[]> ClosureCache = new(StringComparer.Ordinal);
 
     public static async Task<CommandClassification> ClassifyAsync(
         string repositoryPath, CommandRequest request, CancellationToken ct = default)
@@ -915,8 +913,9 @@ public static class CommandClassifier
 
         var commitsTruncated = false;
         var commitsVisited = 0;
-        await foreach (var record in session.ReadCommitsAsync(
-                           CommitOrder.TimeDescending, MaxCommits + 1, ct))
+        var commits = await CommitCache.ReadAsync(
+            repositoryPath, session, snapshot, MaxCommits + 1, ct);
+        foreach (var record in commits)
         {
             if (commitsVisited >= MaxCommits)
             {
@@ -982,29 +981,8 @@ public static class CommandClassifier
             "|",
             refs.Values.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(value => value, StringComparer.Ordinal))
             + "#" + MaxCommits;
-        string[] contentsArray;
-        lock (ClosureCacheGate)
-        {
-            if (!ClosureCache.TryGetValue(closureKey, out contentsArray!))
-            {
-                contentsArray = Array.Empty<string>();
-            }
-        }
-
-        if (contentsArray.Length == 0)
-        {
-            var closure = await session.ReadTreeClosureAsync(treeRoots, ct);
-            contentsArray = closure.Objects.ToArray();
-            lock (ClosureCacheGate)
-            {
-                if (ClosureCache.Count >= ClosureCacheCapacity)
-                {
-                    ClosureCache.Remove(ClosureCache.Keys.First());
-                }
-
-                ClosureCache[closureKey] = contentsArray;
-            }
-        }
+        var contentsArray = await TreeClosureCache.ReadAsync(
+            session, treeRoots, closureKey, ct);
 
         var contents = contentsArray.ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var contentAddress in contents)
