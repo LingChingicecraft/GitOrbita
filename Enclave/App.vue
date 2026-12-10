@@ -276,6 +276,8 @@ async function loadLayout(): Promise<void> {
 async function saveLayout(): Promise<void> {
   const step = Number(layout.value.stepDegrees);
   layout.value.stepDegrees = Number.isFinite(step) ? Math.min(3600, Math.max(0, step)) : 0;
+  const maxNodes = Number(layout.value.maxNodes);
+  layout.value.maxNodes = Number.isFinite(maxNodes) ? Math.min(50000, Math.max(1, Math.round(maxNodes))) : 3000;
 
   const cameraZ = Number(render.value.cameraZ);
   render.value.cameraZ = Number.isFinite(cameraZ) ? Math.min(1_000_000, Math.max(0.01, cameraZ)) : 2.8;

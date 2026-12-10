@@ -30,7 +30,7 @@ namespace GitOrbita.Desktop;
 /// </summary>
 internal sealed class BridgeHost : IAsyncDisposable
 {
-    private const int MaxNodes = 3000;
+    private const int MaxNodes = 50000;
     private const int PreviewNodes = 1000;
     private const int ChunkSize = 1000;
 
@@ -221,7 +221,7 @@ internal sealed class BridgeHost : IAsyncDisposable
             sent,
             ct);
 
-        var maxNodes = Math.Max(1, this.parameters.Layout.MaxNodes);
+        var maxNodes = Math.Clamp(this.parameters.Layout.MaxNodes, 1, MaxNodes);
         StarGraph? preview = null;
 
         if (maxNodes > PreviewNodes)

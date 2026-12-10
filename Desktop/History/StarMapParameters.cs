@@ -161,7 +161,7 @@ public sealed class StarMapParameters
         this.Layout.RadiusMin = Clamp(this.Layout.RadiusMin, 1e-9, 1_000_000.0);
         this.Layout.RadiusMax = Clamp(this.Layout.RadiusMax, this.Layout.RadiusMin + 1e-9, 1_000_000.0);
         this.Layout.HorizontalScale = Clamp(this.Layout.HorizontalScale, 0.0, 1_000_000.0);
-        this.Layout.MaxNodes = Math.Clamp(this.Layout.MaxNodes, 1, 200_000);
+        this.Layout.MaxNodes = Math.Clamp(this.Layout.MaxNodes, 1, 50_000);
         if (!string.Equals(this.Layout.RadiusMode, "index", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(this.Layout.RadiusMode, "angle", StringComparison.OrdinalIgnoreCase))
         {

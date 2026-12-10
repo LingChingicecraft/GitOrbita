@@ -51,12 +51,9 @@ public static class StarMapBuilder
         await using var session = opened.Session!;
         var snapshot = await session.ReadSnapshotAsync(ct);
 
-        var records = new List<CommitRecord>();
-        await foreach (var record in session.ReadCommitsAsync(CommitOrder.TimeDescending, maxNodes, ct))
-        {
-            records.Add(record);
-            ct.ThrowIfCancellationRequested();
-        }
+        var records = (await CommitCache.ReadAsync(
+            repositoryPath, session, snapshot, maxNodes, ct)).ToList();
+        ct.ThrowIfCancellationRequested();
 
         var indexBySha = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < records.Count; i++)
