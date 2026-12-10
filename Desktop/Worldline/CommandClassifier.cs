@@ -72,7 +72,7 @@ public sealed record CommandSuggestion(
 /// </summary>
 public static class CommandClassifier
 {
-    private const int MaxCommits = 20000;
+    private const int MaxCommits = 50000;
     private const int ClosureCacheCapacity = 4;
     private static readonly object ClosureCacheGate = new();
     private static readonly Dictionary<string, string[]> ClosureCache = new(StringComparer.Ordinal);
@@ -1013,6 +1013,7 @@ public static class CommandClassifier
         }
 
         var contentsComplete = !commitsTruncated;
+
 
         foreach (var file in working.StagedFiles)
         {

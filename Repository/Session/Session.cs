@@ -254,7 +254,7 @@ internal sealed class RepositorySession : IRepositorySession
             }
         }
 
-        var limit = maxCommits ?? 20000;
+        var limit = maxCommits ?? 50000;
         var commits = 0;
         while (pending.Count > 0 && commits < limit)
         {

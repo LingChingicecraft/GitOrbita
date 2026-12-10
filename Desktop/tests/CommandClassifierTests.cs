@@ -55,9 +55,9 @@ public sealed class CommandClassifierTests
         Assert.That(closure.Objects, Does.Not.Contain(reflogCommit!.TreeRoot));
     }
     [Test]
-    public async Task TwentyThousandCommitClosureIsMarkedIncomplete()
+    public async Task FiftyThousandCommitClosureIsMarkedIncomplete()
     {
-        var repo = this.CreateRepositoryWithEmptyCommits(20001);
+        var repo = this.CreateRepositoryWithEmptyCommits(50001);
         var result = await CommandClassifier.ClassifyAsync(
             repo,
             new CommandRequest(CommandKind.ResetMixed));
