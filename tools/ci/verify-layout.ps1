@@ -124,9 +124,9 @@ $allowedFiles = @(
     'GitOrbita.sln', 'global.json',
     'Directory.Build.props', 'Directory.Packages.props',
     'BUILD-WARNING.md', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES',
-    '.gitignore', '.gitattributes'
+    '.gitignore', '.gitattributes', 'starmap.json', 'run-starmap.bat'
 )
-$ignoredDirs = @('.git', '.vs', '.idea', 'bin', 'obj', 'TestResults')
+$ignoredDirs = @('.git', '.vs', '.idea', 'bin', 'obj', 'TestResults', 'artifacts')
 
 foreach ($item in Get-ChildItem -LiteralPath $Root -Force) {
     if ($ignoredDirs -contains $item.Name) { continue }

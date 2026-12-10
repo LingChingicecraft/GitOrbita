@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -15,12 +15,37 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Enclave/package-lock.json
+
       - name: Verify layout (D15)
         shell: pwsh
         run: ./tools/ci/verify-layout.ps1
+
+      - name: Build Enclave
+        working-directory: Enclave
+        shell: pwsh
+        run: |
+          npm.cmd ci --registry=https://registry.npmjs.org --replace-registry-host=always
+          npm.cmd run build
 
       - name: Build
         run: dotnet build GitOrbita.sln -c Release --nologo
 
       - name: Test
         run: dotnet test GitOrbita.sln -c Release --no-build --nologo
+
+      - name: Desktop smoke
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./tools/ci/smoke-desktop.ps1 -Root . -ScreenshotPath ./artifacts/ci-smoke.png
+
+      - name: Upload desktop smoke screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-smoke
+          path: artifacts/ci-smoke.png
+          if-no-files-found: ignore
