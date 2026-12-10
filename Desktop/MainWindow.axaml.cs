@@ -82,6 +82,10 @@ public partial class MainWindow : Window
         this.UpdateSuppressedHostsText();
         this.RefreshObservationsUi();
         this.CommandDepthBox.SelectedIndex = Math.Clamp(this.settings.CommandDepth, 1, 4) - 1;
+        this.DiagRepoPath.Text = this.settings.DiagnosticRepo ?? string.Empty;
+        this.DiagRemoteBox.Text = string.IsNullOrWhiteSpace(this.settings.DiagnosticRemote)
+            ? "origin"
+            : this.settings.DiagnosticRemote;
         this.BuildCatalogRows(string.Empty);
 
         var bridge = App.Bridge;
@@ -584,33 +588,7 @@ public partial class MainWindow : Window
         this.TrackScroll.Offset = new Vector(ratio * maxOffset, this.TrackScroll.Offset.Y);
     }
 
-    private async void OnOpenTimeRepoClick(object? sender, RoutedEventArgs e)
-    {
-        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = "选择 Git 仓库目录",
-            AllowMultiple = false,
-        });
 
-        if (folders.Count == 0)
-        {
-            return;
-        }
-
-        var path = folders[0].TryGetLocalPath();
-        if (!string.IsNullOrEmpty(path))
-        {
-            this.DiagRepoPath.Text = path;
-        }
-    }
-
-    private void OnTimeRepoPathKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            e.Handled = true;
-        }
-    }
 
     private void OnDiagTabClick(object? sender, RoutedEventArgs e)
     {
@@ -635,21 +613,48 @@ public partial class MainWindow : Window
         this.SyncDiagPanel.IsVisible = index == 2;
         this.EvoDiagPanel.IsVisible = index == 3;
 
-        this.ApplyDiagTabStyle(this.DiagTabWork, index == 0);
-        this.ApplyDiagTabStyle(this.DiagTabTime, index == 1);
-        this.ApplyDiagTabStyle(this.DiagTabSync, index == 2);
-        this.ApplyDiagTabStyle(this.DiagTabEvo, index == 3);
+        this.ApplyDiagTabStyle(this.DiagTabWork, this.DiagLabelWork, index == 0);
+        this.ApplyDiagTabStyle(this.DiagTabTime, this.DiagLabelTime, index == 1);
+        this.ApplyDiagTabStyle(this.DiagTabSync, this.DiagLabelSync, index == 2);
+        this.ApplyDiagTabStyle(this.DiagTabEvo, this.DiagLabelEvo, index == 3);
     }
 
-    private void ApplyDiagTabStyle(Button button, bool active)
+    private void ApplyDiagTabStyle(Button button, TextBlock label, bool active)
     {
         button.Background = new SolidColorBrush(Color.Parse(active ? "#11305A" : "#00000000"));
         button.Foreground = new SolidColorBrush(Color.Parse(active ? "#CFE3FF" : "#8AA4C8"));
         button.BorderBrush = new SolidColorBrush(Color.Parse(active ? "#2A5D8F" : "#1B2A44"));
+        label.Foreground = new SolidColorBrush(Color.Parse(active ? "#CFE3FF" : "#8AA4C8"));
+    }
+
+    private void SetDiagDot(int index, string color)
+    {
+        var dot = index switch
+        {
+            0 => this.DiagDotWork,
+            1 => this.DiagDotTime,
+            2 => this.DiagDotSync,
+            _ => this.DiagDotEvo,
+        };
+        dot.Fill = new SolidColorBrush(Color.Parse(color));
+    }
+
+    private void SetDiagResultDot(int index, DiagnosticResult result)
+    {
+        var color = result.Applicability switch
+        {
+            DiagnosticApplicability.Error => "#FF6B6B",
+            DiagnosticApplicability.NotApplicable => "#5E7899",
+            DiagnosticApplicability.Unknown => "#5E7899",
+            _ when result.Warnings > 0 => "#FFD166",
+            _ => "#7EE787",
+        };
+        this.SetDiagDot(index, color);
     }
 
     private async void OnRunSelectedDiagnosticClick(object? sender, RoutedEventArgs e)
     {
+        this.CommitDiagTarget();
         switch (this.diagTabIndex)
         {
             case 0:
@@ -684,6 +689,7 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(path))
         {
             this.DiagRepoPath.Text = path;
+            this.CommitDiagTarget();
         }
     }
 
@@ -692,10 +698,55 @@ public partial class MainWindow : Window
         if (e.Key == Key.Enter)
         {
             e.Handled = true;
+            this.CommitDiagTarget();
         }
     }
-    private async void OnRunTimeDiagnosticClick(object? sender, RoutedEventArgs e) =>
-        await this.RunTimeDiagnosticAsync();
+
+    private void OnDiagRepoPathLostFocus(object? sender, RoutedEventArgs e) =>
+        this.CommitDiagTarget();
+
+    private void OnDiagRemoteLostFocus(object? sender, RoutedEventArgs e) =>
+        this.CommitDiagTarget();
+
+    private void CommitDiagTarget()
+    {
+        var path = this.DiagRepoPath.Text?.Trim() ?? string.Empty;
+        var remote = this.DiagRemoteBox.Text?.Trim() ?? "origin";
+        var changed =
+            !string.Equals(path, this.settings.DiagnosticRepo, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(remote, this.settings.DiagnosticRemote, StringComparison.Ordinal);
+
+        this.settings.DiagnosticRepo = path;
+        this.settings.DiagnosticRemote = remote;
+        SettingsStore.Save(this.settings);
+
+        if (changed)
+        {
+            this.InvalidateDiagnostics();
+        }
+    }
+
+    private void InvalidateDiagnostics()
+    {
+        this.timeDiagCts?.Cancel();
+        this.worktreeDiagCts?.Cancel();
+        this.syncDiagCts?.Cancel();
+        this.evoDiagCts?.Cancel();
+        this.timeDiagGeneration++;
+        this.worktreeDiagGeneration++;
+        this.syncDiagGeneration++;
+        this.evoDiagGeneration++;
+
+        this.WorktreeDiagStatus.Text = "未诊断";
+        this.TimeDiagStatus.Text = "未诊断";
+        this.SyncDiagStatus.Text = "未诊断";
+        this.EvoDiagStatus.Text = "未诊断";
+        this.WorktreeDiagFindings.ItemsSource = null;
+        this.TimeDiagFindings.ItemsSource = null;
+        this.SyncDiagFindings.ItemsSource = null;
+        this.EvoDiagFindings.ItemsSource = null;
+        this.SyncConsentBanner.IsVisible = false;
+    }
 
     private async Task RunTimeDiagnosticAsync()
     {
@@ -713,6 +764,7 @@ public partial class MainWindow : Window
         var generation = ++this.timeDiagGeneration;
         this.RunDiagButton.IsEnabled = false;
         this.TimeDiagStatus.Begin("正在诊断提交时间…");
+        this.SetDiagDot(1, "#3FA9FF");
         this.TimeDiagFindings.ItemsSource = null;
 
         try
@@ -739,6 +791,7 @@ public partial class MainWindow : Window
             }
 
             this.TimeDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
+            this.SetDiagDot(1, "#FF6B6B");
         }
         finally
         {
@@ -760,42 +813,15 @@ public partial class MainWindow : Window
         summary +=
             $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
         this.TimeDiagStatus.Complete(summary);
+        this.SetDiagResultDot(1, result);
 
         this.TimeDiagFindings.ItemsSource = result.Findings
             .Select(f => new FindingItem(f, this.DiagRepoPath.Text?.Trim() ?? string.Empty))
             .ToList();
     }
 
-    private async void OnOpenWorkRepoClick(object? sender, RoutedEventArgs e)
-    {
-        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = "选择 Git 仓库目录",
-            AllowMultiple = false,
-        });
 
-        if (folders.Count == 0)
-        {
-            return;
-        }
 
-        var path = folders[0].TryGetLocalPath();
-        if (!string.IsNullOrEmpty(path))
-        {
-            this.DiagRepoPath.Text = path;
-        }
-    }
-
-    private void OnWorkRepoPathKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            e.Handled = true;
-        }
-    }
-
-    private async void OnRunWorktreeDiagnosticClick(object? sender, RoutedEventArgs e) =>
-        await this.RunWorktreeDiagnosticAsync();
 
     private async Task RunWorktreeDiagnosticAsync()
     {
@@ -813,6 +839,7 @@ public partial class MainWindow : Window
         var generation = ++this.worktreeDiagGeneration;
         this.RunDiagButton.IsEnabled = false;
         this.WorktreeDiagStatus.Begin("正在诊断工作区…");
+        this.SetDiagDot(0, "#3FA9FF");
         this.WorktreeDiagFindings.ItemsSource = null;
 
         try
@@ -838,6 +865,7 @@ public partial class MainWindow : Window
             }
 
             this.WorktreeDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
+            this.SetDiagDot(0, "#FF6B6B");
         }
         finally
         {
@@ -859,34 +887,14 @@ public partial class MainWindow : Window
         summary +=
             $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
         this.WorktreeDiagStatus.Complete(summary);
+        this.SetDiagResultDot(0, result);
 
         this.WorktreeDiagFindings.ItemsSource = result.Findings
             .Select(f => new FindingItem(f, this.DiagRepoPath.Text?.Trim() ?? string.Empty))
             .ToList();
     }
 
-    private async void OnOpenSyncRepoClick(object? sender, RoutedEventArgs e)
-    {
-        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = "选择 Git 仓库目录",
-            AllowMultiple = false,
-        });
 
-        if (folders.Count == 0)
-        {
-            return;
-        }
-
-        var path = folders[0].TryGetLocalPath();
-        if (!string.IsNullOrEmpty(path))
-        {
-            this.DiagRepoPath.Text = path;
-        }
-    }
-
-    private async void OnRunSyncDiagnosticClick(object? sender, RoutedEventArgs e) =>
-        await this.RunSyncDiagnosticAsync();
 
     private async Task RunSyncDiagnosticAsync(
         string? pathOverride = null,
@@ -914,6 +922,7 @@ public partial class MainWindow : Window
         var generation = ++this.syncDiagGeneration;
         this.RunDiagButton.IsEnabled = false;
         this.SyncDiagStatus.Begin("正在探测远端…");
+        this.SetDiagDot(2, "#3FA9FF");
         this.SyncDiagFindings.ItemsSource = null;
 
         try
@@ -940,6 +949,7 @@ public partial class MainWindow : Window
             }
 
             this.SyncDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
+            this.SetDiagDot(2, "#FF6B6B");
         }
         finally
         {
@@ -967,6 +977,7 @@ public partial class MainWindow : Window
         summary +=
             $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
         this.SyncDiagStatus.Complete(summary);
+        this.SetDiagResultDot(2, result);
 
         this.SyncDiagFindings.ItemsSource = result.Findings
             .Select(f => new FindingItem(f, this.DiagRepoPath.Text?.Trim() ?? string.Empty))
@@ -1126,28 +1137,7 @@ public partial class MainWindow : Window
         return string.IsNullOrEmpty(host) ? null : host.ToLowerInvariant();
     }
 
-    private async void OnOpenEvoRepoClick(object? sender, RoutedEventArgs e)
-    {
-        var folders = await this.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = "选择 Git 仓库目录",
-            AllowMultiple = false,
-        });
 
-        if (folders.Count == 0)
-        {
-            return;
-        }
-
-        var path = folders[0].TryGetLocalPath();
-        if (!string.IsNullOrEmpty(path))
-        {
-            this.DiagRepoPath.Text = path;
-        }
-    }
-
-    private async void OnRunEvolutionDiagnosticClick(object? sender, RoutedEventArgs e) =>
-        await this.RunEvolutionDiagnosticAsync();
 
     private async Task RunEvolutionDiagnosticAsync()
     {
@@ -1172,6 +1162,7 @@ public partial class MainWindow : Window
         var generation = ++this.evoDiagGeneration;
         this.RunDiagButton.IsEnabled = false;
         this.EvoDiagStatus.Begin("正在探测并比较历史…");
+        this.SetDiagDot(3, "#3FA9FF");
         this.EvoDiagFindings.ItemsSource = null;
 
         try
@@ -1198,6 +1189,7 @@ public partial class MainWindow : Window
             }
 
             this.EvoDiagStatus.Fail($"诊断失败：{ex.GetType().Name}: {ex.Message}");
+            this.SetDiagDot(3, "#FF6B6B");
         }
         finally
         {
@@ -1219,6 +1211,7 @@ public partial class MainWindow : Window
         summary +=
             $" · {result.ScopeDescription} · 发现 {result.Findings.Count} 项（警告 {result.Warnings} / 提示 {result.Infos}）";
         this.EvoDiagStatus.Complete(summary);
+        this.SetDiagResultDot(3, result);
 
         this.EvoDiagFindings.ItemsSource = result.Findings
             .Select(f => new FindingItem(f, this.DiagRepoPath.Text?.Trim() ?? string.Empty))

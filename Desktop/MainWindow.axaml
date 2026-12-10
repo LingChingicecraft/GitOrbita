@@ -317,7 +317,8 @@
                        Background="#0A1020"
                        Foreground="#CFE3FF"
                        BorderBrush="#1B2A44"
-                       KeyDown="OnDiagRepoPathKeyDown" />
+                       KeyDown="OnDiagRepoPathKeyDown"
+                       LostFocus="OnDiagRepoPathLostFocus" />
               <Button Grid.Column="2"
                       Content="打开"
                       Click="OnOpenDiagRepoClick"
@@ -332,6 +333,7 @@
                        Width="110"
                        Margin="8,0"
                        Text="origin"
+                       LostFocus="OnDiagRemoteLostFocus"
                        FontSize="12"
                        Background="#0A1020"
                        Foreground="#CFE3FF"
@@ -356,41 +358,57 @@
                   BorderThickness="0,0,0,1">
             <StackPanel Orientation="Horizontal" Spacing="4">
               <Button x:Name="DiagTabWork"
-                      Content="共时 · 内部"
                       Tag="0"
                       Click="OnDiagTabClick"
                       Background="#11305A"
                       Foreground="#CFE3FF"
                       BorderBrush="#2A5D8F"
                       Padding="14,4"
-                      FontSize="12" />
+                      FontSize="12">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse x:Name="DiagDotWork" Width="7" Height="7" Fill="#5E7899" VerticalAlignment="Center" />
+                  <TextBlock x:Name="DiagLabelWork" Text="共时 · 内部" FontSize="12" Foreground="#CFE3FF" />
+                </StackPanel>
+              </Button>
               <Button x:Name="DiagTabTime"
-                      Content="历时 · 内部"
                       Tag="1"
                       Click="OnDiagTabClick"
                       Background="Transparent"
                       Foreground="#8AA4C8"
                       BorderBrush="#1B2A44"
                       Padding="14,4"
-                      FontSize="12" />
+                      FontSize="12">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse x:Name="DiagDotTime" Width="7" Height="7" Fill="#5E7899" VerticalAlignment="Center" />
+                  <TextBlock x:Name="DiagLabelTime" Text="历时 · 内部" FontSize="12" Foreground="#8AA4C8" />
+                </StackPanel>
+              </Button>
               <Button x:Name="DiagTabSync"
-                      Content="共时 · 外部"
                       Tag="2"
                       Click="OnDiagTabClick"
                       Background="Transparent"
                       Foreground="#8AA4C8"
                       BorderBrush="#1B2A44"
                       Padding="14,4"
-                      FontSize="12" />
+                      FontSize="12">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse x:Name="DiagDotSync" Width="7" Height="7" Fill="#5E7899" VerticalAlignment="Center" />
+                  <TextBlock x:Name="DiagLabelSync" Text="共时 · 外部" FontSize="12" Foreground="#8AA4C8" />
+                </StackPanel>
+              </Button>
               <Button x:Name="DiagTabEvo"
-                      Content="历时 · 外部"
                       Tag="3"
                       Click="OnDiagTabClick"
                       Background="Transparent"
                       Foreground="#8AA4C8"
                       BorderBrush="#1B2A44"
                       Padding="14,4"
-                      FontSize="12" />
+                      FontSize="12">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse x:Name="DiagDotEvo" Width="7" Height="7" Fill="#5E7899" VerticalAlignment="Center" />
+                  <TextBlock x:Name="DiagLabelEvo" Text="历时 · 外部" FontSize="12" Foreground="#8AA4C8" />
+                </StackPanel>
+              </Button>
             </StackPanel>
           </Border>
 
