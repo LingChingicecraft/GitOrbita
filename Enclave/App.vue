@@ -56,6 +56,7 @@ const elapsedMs = ref(0);
 const fps = ref(0);
 const activeDirs = ref<PanDirection[]>([]);
 const drawerOpen = ref(false);
+const drawerButtonVisible = ref(true);
 const saving = ref(false);
 const layoutLoaded = ref(false);
 const presetName = ref(presets[0]?.name ?? '默认');
@@ -65,6 +66,7 @@ const render = ref<RenderState>({ ...fallbackRender });
 let map: Starmap | undefined;
 let socket: WebSocket | undefined;
 let timer: number | undefined;
+let drawerCloseTimer: number | undefined;
 let startedAt = 0;
 let finished = false;
 
@@ -140,6 +142,32 @@ function stopPointerPan(direction?: PanDirection): void {
   syncPan();
 }
 
+function openDrawer(): void {
+  if (drawerCloseTimer !== undefined) {
+    window.clearTimeout(drawerCloseTimer);
+    drawerCloseTimer = undefined;
+  }
+
+  drawerButtonVisible.value = false;
+  drawerOpen.value = true;
+}
+
+function closeDrawer(): void {
+  if (!drawerOpen.value) {
+    return;
+  }
+
+  drawerOpen.value = false;
+  drawerButtonVisible.value = false;
+  if (drawerCloseTimer !== undefined) {
+    window.clearTimeout(drawerCloseTimer);
+  }
+
+  drawerCloseTimer = window.setTimeout(() => {
+    drawerButtonVisible.value = true;
+    drawerCloseTimer = undefined;
+  }, 280);
+}
 function centerMap(): void {
   heldKeys.clear();
   pointerDir = null;
@@ -149,7 +177,7 @@ function centerMap(): void {
 
 function onKeyDown(event: KeyboardEvent): void {
   if (event.key === 'Escape' && drawerOpen.value) {
-    drawerOpen.value = false;
+    closeDrawer();
     return;
   }
 
@@ -367,6 +395,9 @@ onBeforeUnmount(() => {
   if (timer !== undefined) {
     window.clearInterval(timer);
   }
+  if (drawerCloseTimer !== undefined) {
+    window.clearTimeout(drawerCloseTimer);
+  }
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('keyup', onKeyUp);
   window.removeEventListener('pointerup', onWindowPointerUp);
@@ -379,7 +410,7 @@ onBeforeUnmount(() => {
 <template>
   <canvas ref="canvas" class="star-canvas"></canvas>
 
-  <button type="button" class="layout-toggle" :class="{ open: drawerOpen }" :disabled="!layoutLoaded" @click="drawerOpen = !drawerOpen">
+  <button v-show="drawerButtonVisible" type="button" class="layout-toggle" :disabled="!layoutLoaded" @click="openDrawer">
     星图排布
   </button>
 
@@ -398,9 +429,12 @@ onBeforeUnmount(() => {
   <aside class="drawer" :class="{ open: drawerOpen }" aria-label="星图排布">
     <header class="drawer-head">
       <span>星图排布</span>
-      <button type="button" class="save-btn" :disabled="saving || !layoutLoaded" @click="saveLayout">
-        {{ saving ? '保存中…' : '保存' }}
-      </button>
+      <div class="drawer-head-actions">
+        <button type="button" class="save-btn" :disabled="saving || !layoutLoaded" @click="saveLayout">
+          {{ saving ? '保存中…' : '保存' }}
+        </button>
+        <button type="button" class="drawer-close" @click="closeDrawer">关闭</button>
+      </div>
     </header>
 
     <div class="drawer-body">
@@ -637,10 +671,6 @@ onBeforeUnmount(() => {
   border-color: var(--star-button-hover);
 }
 
-.layout-toggle.open {
-  right: 356px;
-}
-
 .hud {
   position: absolute;
   left: 16px;
@@ -709,6 +739,26 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--star-drawer-border);
   font: 14px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
   letter-spacing: 0.04em;
+}
+
+.drawer-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawer-close {
+  padding: 7px 14px;
+  border: 1px solid var(--star-drawer-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--star-button-text);
+  font: 13px/1 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  cursor: pointer;
+}
+
+.drawer-close:hover {
+  border-color: var(--star-button-hover);
 }
 
 .section-title {
