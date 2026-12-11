@@ -179,4 +179,6 @@ GitOrbita/
 
 ## License
 
-见 `LICENSE`。内化的 GitReader 源码保留原版权声明；第三方依赖的许可随各自包提供。
+本项目按 AGPLv3 发布，许可证正文见 [LICENSE](LICENSE)。
+
+AGPLv3 关键条款导读、第三方组件说明和对 GitReader 作者的致谢见 [NOTICE.md](NOTICE.md)。
