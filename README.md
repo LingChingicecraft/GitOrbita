@@ -1,60 +1,182 @@
-﻿# GitOrbita
+# GitOrbita
 
-> 构建说明。功能、截图与项目简介待补。
+## 介绍
 
-## 环境要求
+GitOrbita 是一个桌面端的 Git 诊断与操作预演工具。
 
-| 用途 | 需要 |
+它先帮你看清仓库现在是什么样：提交图、分支关系、工作区与索引、时间线，以及本地和远端差在哪里。等你选中一条 Git 命令，它会结合当前仓库，把这条命令可能造成的结果提前摆出来：哪些提交会失去引用，哪些内容仍然留在对象库，哪些内容会真的消失。
+
+它不会替你按下回车。最后一步仍然在终端里，由你决定。
+
+它适合那些经常在终端前停一下的人：既要看仓库现在怎么样，也要判断下一步该不该动手。
+
+结果只有三种：
+
+| 判定 | 直觉 |
 |---|---|
-| 构建 C# | .NET 10 SDK（`global.json` 锁定 `10.0.100`，`latestFeature` 允许 10.0.x） |
-| 构建前端（Enclave） | Node.js LTS（见下） |
-| 运行 | 无：自包含发布，随包携带 WebView2 Fixed Version |
+| 推进 | 历史还在，内容也还在 |
+| 改写 | 原有历史不再被引用，但内容还留在对象库 |
+| 擦除 | 对象库或工作区里的内容不再被当前快照持有 |
 
-## ⚠️ Visual Studio 2022 打不开
+它不替代 Git 自己的安全提示。命令执行后是否还能找回，还要看 reflog、备份、远端和 gc；这些边界在应用内也会说明。
 
-本项目目标框架为 **`net10.0`**。Visual Studio 2022 官方最高支持 .NET 9，打开解决方案会报 `NETSDK1045`（或提示找不到指定 SDK）。
+更完整的定义见 [三档判定.md](三档判定.md)。
 
-可以用的：
+## 主要功能与特色
 
-- Visual Studio 2026
-- JetBrains Rider
-- VS Code + C# Dev Kit
-- **命令行（推荐）**：`dotnet build` / `dotnet test`
+这些功能大体分成两类：流式图、轨道图、星图和诊断负责看仓库；命令预演负责看一条命令会把仓库带到哪里。两边最后都会回到同一个三档判定。
 
-`GitOrbita.sln` 只是 `dotnet` 的工程清单，不是 VS 专用文件——保留它是为了让 CLI 与 CI 有一个统一入口。
+### 提交流式图
 
-## 获取 Node.js
+打开仓库先看到最近的提交：时间倒序、泳道、分支和标签都摆在一张图里。点开某条提交，可以看它的父提交和文件变更；工作区还有未提交内容时，详情里也会把差异列出来。
 
-构建前端需要 Node.js。**它只在构建期使用，运行时不包含 Node。**
+图最多完整覆盖 50,000 条提交。超过这个数量仍然能看，但会在界面上标明这只是其中一段，不会假装看完了全部历史。
 
-- 官网：<https://nodejs.org/>（下载 LTS 版本）
-- 版本以 `Enclave/package.json` 的 `engines` 为准（Enclave 工程建立后固定）
+### 分支轨道图
 
-## 编译
+轨道图把每条分支摊成一列，提交是列上的站点，分叉和合并是连线。它更适合看分支关系：这条线从哪来、在哪儿并回去、哪些分支已经合过。
+
+可以只看本地、只看远端、隐藏已合并分支，也可以按名字过滤。图横向滚动，站点仍然能点开。
+
+### 三维星图
+
+星图把提交历史排成一条三维螺线，用来观察时间和分支的整体形状，而不是逐条读提交。节点数量有上限，避免大仓库拖慢 WebView；参数在「星图排布」里调，保存只影响应用自己的显示配置。
+
+星图在 WebView2 里渲染，和主界面是两套东西；源码构建时要先构建 `Enclave`。
+
+### 四向诊断
+
+诊断是“看仓库”的另一半，不涉及命令预演。它从四个方向看仓库：工作区/索引与 HEAD 的关系、提交时间线、本地与远端的同步、远端历史演进。结果可以存成本地观测记录，不会写进被观察的仓库。
+
+### 命令预演
+
+命令预演是“看操作”的那一半。命令大全把常见 Git 操作按类别列出来。选中一条命令后，界面会结合当前仓库给出实时判定，并生成可以直接复制的命令。
+
+命令大全里的“典型等级”只是这类操作的通常结果；真正判断以当前仓库的实时结果为准。两者不一致是正常的，比如同一条 `reset` 在干净工作区和脏工作区就不是一回事。
+
+命令执行深度可以设置为复制并打开终端、只复制、只显示或不显示。应用不执行命令。
+
+### 说明与选项
+
+「说明」页讲三档判定的直觉、常见误解和模型边界；「选项」页管主题、命令深度、远端凭据提示和观测历史。主题只影响配色，不影响判定。
+
+## 它不替你执行
+
+GitOrbita 不会执行命令，也不会修改被打开的仓库。真正按回车的是你；它负责把命令、当前判定和可能的后果摆出来。
+
+它能写的地方只有应用自己的目录，包括：
+
+- `settings.json`；
+- 星图参数；
+- 提交枚举缓存、内容闭包缓存；
+- 诊断观测记录。
+
+它不会：
+
+- 执行 `git commit`、`git reset`、`git clean`；
+- 修改被打开仓库的 refs、index、工作区；
+- 写入被打开仓库的 `.git`。
+
+命令页打开终端时，终端里预填命令，是否执行由你决定。
+
+## 运行
+
+当前构建面向 Windows 桌面，使用 .NET 10 和 Avalonia。发布包是自包含的，不要求目标机器预装 .NET；星图使用 WebView2，便携包会携带 Fixed Version。
+
+如果你从源码运行，先按下面的构建步骤生成 `Enclave/dist`，否则星图资源会缺失。构建完成后可直接启动：
 
 ```powershell
-# 1. C# 主工程
-dotnet build GitOrbita.sln -c Release
+Desktop\bin\Release\net10.0\GitOrbita.Desktop.exe --repo C:\path\to\repo
+```
 
-# 2. 测试
-dotnet test GitOrbita.sln -c Release
+## 构建
 
-# 3. 前端（Enclave）
+需要：
+
+- .NET 10 SDK（`global.json` 锁定 10.0.100，允许 10.0.x）；
+- Node.js 24（只用于构建 `Enclave`，运行时不包含 Node）。
+
+`Enclave/dist` 会被嵌入桌面包，所以前端要先构建：
+
+```powershell
 cd Enclave
 npm ci
 npm run build
+cd ..
+
+dotnet build GitOrbita.sln -c Release
+dotnet test GitOrbita.sln -c Release
 ```
 
-发布时 `Enclave/dist` 会被嵌入桌面包；**缺失则构建失败**，不会产出一个没有星图的包。
+缺 `Enclave/dist` 时，桌面工程会直接构建失败，不会生成一个没有星图的包。
+
+### Visual Studio 2022
+
+项目目标框架是 `net10.0`，Visual Studio 2022 最高支持 .NET 9，打开解决方案会报 `NETSDK1045`。
+
+可以改用：
+
+- Visual Studio 2026；
+- JetBrains Rider；
+- VS Code + C# Dev Kit；
+- 命令行 `dotnet build` / `dotnet test`。
+
+### Desktop 冒烟
+
+本地可以用临时仓库启动真实桌面程序并截图：
+
+```powershell
+pwsh tools/ci/smoke-desktop.ps1 -Root . -ScreenshotPath artifacts/ci-smoke.png
+```
+
+脚本会创建临时 Git 仓库、启动 `GitOrbita.Desktop.exe`、校验截图和进程退出，不依赖手工点击。
+
+### CI
+
+`.github/workflows/ci.yml` 在 Windows runner 上执行：
+
+1. D15 布局校验；
+2. `npm ci` + `npm run build`；
+3. `dotnet build`；
+4. `dotnet test`；
+5. Desktop 冒烟；
+6. 上传冒烟截图。
+
+当前测试规模是 520 条：
+
+```text
+Worldline:   16
+Desktop:     27
+Repository: 477
+```
 
 ## 目录
 
-```
+```text
 GitOrbita/
-├── Repository/      # 仓库读取引擎（内化的 GitReader 源码）
-├── tools/           # 开发工具与布局校验脚本
-├── GitOrbita.sln
-└── global.json
+├── Repository/          # 仓库读取引擎（内化的 GitReader 源码）
+├── Worldline/           # F# 三档判定与状态推进
+├── Protocol/            # 桌面、桥接和星图之间的消息契约
+├── Desktop/             # Avalonia 桌面壳、图、诊断、命令面板
+│   └── History/         # 提交流式图、轨道图、缓存、预热
+├── Enclave/             # Vue + three.js 星图，构建后嵌入桌面
+├── tools/ci/            # 布局校验与 Desktop 冒烟
+├── DeveloperDocuments/  # 决策、开发记录、架构分析
+├── .github/workflows/   # Windows CI
+└── GitOrbita.sln
 ```
 
-`History/`、`Worldline/`、`Exam/`、`Layout/`、`Protocol/`、`Desktop/`、`Enclave/`、`docs/` 按需增量添加。
+`artifacts/` 是本地打包输出，不参与构建。
+
+## 已知边界
+
+- 闭包最多覆盖 50,000 条提交；超过时 `ModelComplete=false`，界面不能把 partial 当成完整历史。
+- reflog、`ORIG_HEAD`、gc 清理和远端真实对象没有完整建模；判断“还能不能找回”时不能只看徽标。
+- 命令大全里的等级是典型值，不是当前仓库的实时结论；以命令页顶部的实时判定为准。
+- 星图节点上限 50,000；旧配置里更大的值会被夹紧。
+- 首次冷加载仍然可能较慢。提交枚举和内容闭包会写入应用目录缓存，后续打开、命令页和星图会复用；仓库加载后也会在后台预热。
+- 诊断观测记录只保存在本机，不会上传。
+
+## License
+
+见 `LICENSE`。内化的 GitReader 源码保留原版权声明；第三方依赖的许可随各自包提供。
