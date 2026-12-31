@@ -72,8 +72,8 @@ public sealed class TrackDiagram
 /// </summary>
 public static class TrackBuilder
 {
-    private const int MaxStations = 50000;
-    private const int MaxPerTrack = 50000;
+    private const int MaxStations = SharedLimits.MaxTrackStations;
+    private const int MaxPerTrack = SharedLimits.MaxTrackPerTrack;
     public const double TrackWidth = 240;
     private const double StationSpacing = 58;
     private const double TopMargin = 80;
@@ -90,7 +90,7 @@ public static class TrackBuilder
         await using var session = opened.Session!;
         var snapshot = await session.ReadSnapshotAsync(ct);
         var commitRecords = await CommitCache.ReadAsync(
-            repositoryPath, session, snapshot, 50000, ct);
+            repositoryPath, session, snapshot, SharedLimits.MaxGraphRows, ct);
         var commitBySha = commitRecords.ToDictionary(
             record => record.Sha, StringComparer.OrdinalIgnoreCase);
         var headName = snapshot.HeadBranch;
@@ -127,7 +127,7 @@ public static class TrackBuilder
         {
             var queue = new Queue<string>();
             queue.Enqueue(snapshot.HeadAddress);
-            while (queue.Count > 0 && headReachable.Count < 50000)
+            while (queue.Count > 0 && headReachable.Count < SharedLimits.MaxGraphRows)
             {
                 ct.ThrowIfCancellationRequested();
                 var sha = queue.Dequeue();

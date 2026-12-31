@@ -56,8 +56,8 @@ public static class CommitGraphBuilder
 {
     public static async Task<CommitGraph> BuildAsync(
         string repositoryPath,
-        int maxRows = 50000,
-        int collectLimit = 50000,
+        int maxRows = SharedLimits.MaxGraphRows,
+        int collectLimit = SharedLimits.MaxGraphRows,
         CancellationToken ct = default)
     {
         var opened = await RepositorySessions.OpenAsync(repositoryPath, ct);

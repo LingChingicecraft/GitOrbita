@@ -30,7 +30,7 @@ namespace GitOrbita.Desktop;
 /// </summary>
 internal sealed class BridgeHost : IAsyncDisposable
 {
-    private const int MaxNodes = 50000;
+    private const int MaxNodes = SharedLimits.MaxStarNodes;
     private const int PreviewNodes = 1000;
     private const int ChunkSize = 1000;
 

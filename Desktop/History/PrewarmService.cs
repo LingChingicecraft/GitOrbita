@@ -15,8 +15,11 @@ namespace GitOrbita.Desktop.History;
 /// </summary>
 public static class PrewarmService
 {
-    public const int GraphCommitLimit = 50000;
-    public const int CommandCommitLimit = 50001;
+    /// <summary>星图/内容预热覆盖的提交数；与模型闭包上限一致。</summary>
+    public const int GraphCommitLimit = SharedLimits.MaxClosureCommits;
+
+    /// <summary>命令面板预热需要多读一条，用来判断是否超过上限。</summary>
+    public const int CommandCommitLimit = SharedLimits.ReadCommitsLimit;
 
     private static readonly object Gate = new();
     private static readonly Dictionary<string, Task> Running = new(StringComparer.Ordinal);

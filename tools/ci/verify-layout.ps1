@@ -124,7 +124,8 @@ $allowedFiles = @(
     'GitOrbita.sln', 'global.json',
     'Directory.Build.props', 'Directory.Packages.props',
     'BUILD-WARNING.md', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES',
-    '.gitignore', '.gitattributes', 'starmap.json', 'run-starmap.bat'
+    '.gitignore', '.gitattributes', 'starmap.json', 'run-starmap.bat',
+    'NOTICE.md', '三档判定.md'
 )
 $ignoredDirs = @('.git', '.vs', '.idea', 'bin', 'obj', 'TestResults', 'artifacts')
 

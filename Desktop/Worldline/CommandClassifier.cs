@@ -73,8 +73,6 @@ public sealed record CommandSuggestion(
 /// </summary>
 public static class CommandClassifier
 {
-    private const int MaxCommits = 50000;
-
     public static async Task<CommandClassification> ClassifyAsync(
         string repositoryPath, CommandRequest request, CancellationToken ct = default)
     {
@@ -913,11 +911,12 @@ public static class CommandClassifier
 
         var commitsTruncated = false;
         var commitsVisited = 0;
+        // 多读一条用于判断是否超过闭包上限；不要把 +1 散落在调用方。
         var commits = await CommitCache.ReadAsync(
-            repositoryPath, session, snapshot, MaxCommits + 1, ct);
+            repositoryPath, session, snapshot, SharedLimits.ReadCommitsLimit, ct);
         foreach (var record in commits)
         {
-            if (commitsVisited >= MaxCommits)
+            if (commitsVisited >= SharedLimits.MaxClosureCommits)
             {
                 commitsTruncated = true;
                 break;
@@ -977,7 +976,7 @@ public static class CommandClassifier
             }
         }
 
-        var closureKey = ContentClosureKey.Build(snapshot, stashes, MaxCommits);
+        var closureKey = ContentClosureKey.Build(snapshot, stashes, SharedLimits.MaxClosureCommits);
         var contentsArray = await TreeClosureCache.ReadAsync(
             session, treeRoots, closureKey, ct);
 

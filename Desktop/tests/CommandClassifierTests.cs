@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
+using GitOrbita.Desktop.History;
 using GitOrbita.Desktop.Worldline;
 using GitOrbita.Repository.Session;
 using NUnit.Framework;
@@ -57,7 +58,7 @@ public sealed class CommandClassifierTests
     [Test]
     public async Task FiftyThousandCommitClosureIsMarkedIncomplete()
     {
-        var repo = this.CreateRepositoryWithEmptyCommits(50001);
+        var repo = this.CreateRepositoryWithEmptyCommits(SharedLimits.MaxClosureCommits + 1);
         var result = await CommandClassifier.ClassifyAsync(
             repo,
             new CommandRequest(CommandKind.ResetMixed));
