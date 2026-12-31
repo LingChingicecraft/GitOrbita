@@ -1,6 +1,7 @@
 ﻿import * as THREE from 'three';
 import type { ParamsMessage, StarEdge, StarNode } from './protocol';
 import type { CardOptions, StarCards } from './StarCards';
+import { StarInteraction } from './StarInteraction';
 
 export type PanDirection = 'up' | 'down' | 'left' | 'right';
 
@@ -143,6 +144,18 @@ export class Starmap {
 
   /** 每帧渲染后回调；卡片层用它同步相机位置。 */
   public onFrame?: () => void;
+
+  /** 卡片命中测试；由 App 注入，避免 Starmap 直接依赖卡片层实现。 */
+  public cardHitTest?: (x: number, y: number) => number | null;
+
+  /** 单击节点（或卡片）后的回调。 */
+  public onNodeClick?: (node: StarNode, index: number) => void;
+
+  /** 双击节点（或卡片）后的回调。 */
+  public onNodeDoubleClick?: (node: StarNode, index: number) => void;
+
+  /** 指针手势状态机：区分拖拽、单击、双击。 */
+  private readonly interaction = new StarInteraction();
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -737,8 +750,71 @@ export class Starmap {
     );
   }
 
+  /**
+   * 屏幕坐标拾取最近的星点。
+   *
+   * 只在 pointerup 时调用，不在每帧执行；50k 节点的一次线性扫描可以接受。
+   * 返回节点下标，没命中返回 null。
+   */
+  public pickNode(screenX: number, screenY: number): number | null {
+    if (!this.nodePositions || this.viewWidth <= 0 || this.viewHeight <= 0) {
+      return null;
+    }
+
+    this.group.updateMatrixWorld();
+    const matrix = this.group.matrixWorld.elements;
+    const cameraPosition = this.camera.position;
+    const projected = new THREE.Vector3();
+    const forward = new THREE.Vector3();
+    this.camera.getWorldDirection(forward);
+
+    let bestIndex: number | null = null;
+    let bestDistanceSquared = 12 * 12;
+
+    for (let index = 0; index < this.nodesByIndex.length; index++) {
+      const node = this.nodesByIndex[index];
+      if (!node) {
+        continue;
+      }
+
+      const offset = index * 3;
+      if (offset + 2 >= this.nodePositions.length) {
+        break;
+      }
+
+      const localX = this.nodePositions[offset];
+      const localY = this.nodePositions[offset + 1];
+      const localZ = this.nodePositions[offset + 2];
+      const x = matrix[0] * localX + matrix[4] * localY + matrix[8] * localZ + matrix[12];
+      const y = matrix[1] * localX + matrix[5] * localY + matrix[9] * localZ + matrix[13];
+      const z = matrix[2] * localX + matrix[6] * localY + matrix[10] * localZ + matrix[14];
+
+      const dx = x - cameraPosition.x;
+      const dy = y - cameraPosition.y;
+      const dz = z - cameraPosition.z;
+      if (dx * forward.x + dy * forward.y + dz * forward.z <= 0) {
+        continue;
+      }
+
+      projected.set(x, y, z).project(this.camera);
+      if (projected.z < -1 || projected.z > 1) {
+        continue;
+      }
+
+      const nodeX = (projected.x * 0.5 + 0.5) * this.viewWidth;
+      const nodeY = (-projected.y * 0.5 + 0.5) * this.viewHeight;
+      const distanceSquared = (nodeX - screenX) ** 2 + (nodeY - screenY) ** 2;
+      if (distanceSquared < bestDistanceSquared) {
+        bestDistanceSquared = distanceSquared;
+        bestIndex = index;
+      }
+    }
+
+    return bestIndex;
+  }
   private bindInput(): void {
     this.canvas.addEventListener('pointerdown', (event) => {
+      this.interaction.pointerDown({ x: event.clientX, y: event.clientY, time: event.timeStamp });
       this.dragging = true;
       this.lastX = event.clientX;
       this.lastY = event.clientY;
@@ -747,6 +823,11 @@ export class Starmap {
 
     this.canvas.addEventListener('pointermove', (event) => {
       if (!this.dragging) {
+        return;
+      }
+
+      const moved = this.interaction.pointerMove({ x: event.clientX, y: event.clientY, time: event.timeStamp });
+      if (!moved) {
         return;
       }
 
@@ -762,6 +843,29 @@ export class Starmap {
     this.canvas.addEventListener('pointerup', (event) => {
       this.dragging = false;
       this.canvas.releasePointerCapture(event.pointerId);
+
+      const cardIndex = this.cardHitTest?.(event.clientX, event.clientY) ?? null;
+      const nodeIndex = cardIndex ?? this.pickNode(event.clientX, event.clientY);
+      const hit = {
+        index: nodeIndex,
+        source: cardIndex !== null ? 'card' as const : nodeIndex !== null ? 'node' as const : 'empty' as const,
+      };
+      const outcome = this.interaction.pointerUp(
+        { x: event.clientX, y: event.clientY, time: event.timeStamp },
+        hit,
+      );
+
+      if (outcome.type === 'click' && outcome.hit.index !== null) {
+        const node = this.nodesByIndex[outcome.hit.index];
+        if (node) {
+          this.onNodeClick?.(node, outcome.hit.index);
+        }
+      } else if (outcome.type === 'double' && outcome.hit.index !== null) {
+        const node = this.nodesByIndex[outcome.hit.index];
+        if (node) {
+          this.onNodeDoubleClick?.(node, outcome.hit.index);
+        }
+      }
     });
 
     this.canvas.addEventListener(

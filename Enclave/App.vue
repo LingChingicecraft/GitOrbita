@@ -351,6 +351,13 @@ onMounted(() => {
   map = new Starmap(canvas.value);
   if (cardCanvas.value) {
     cards = new StarCards(cardCanvas.value);
+    map.cardHitTest = (x, y) => cards?.hitTest(x, y) ?? null;
+    map.onNodeClick = (node) => {
+      selectedSha.value = node.sha;
+    };
+    map.onNodeDoubleClick = (node) => {
+      selectedSha.value = node.sha;
+    };
     map.onFrame = () => {
       map?.updateCards(cards!, {
         enabled: Boolean(render.value.cardsEnabled),
