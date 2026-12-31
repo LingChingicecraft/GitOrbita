@@ -196,30 +196,7 @@ internal sealed class BridgeHost : IAsyncDisposable
             $"pointSize={render.PointSize} cameraZ={render.CameraZ}");
         Console.Out.Flush();
 
-        await SendAsync(
-            socket,
-            new ParamsMessage(
-                ProtocolJson.Version,
-                "params",
-                render.PointSize,
-                render.MainPointSize,
-                render.ForkPointSize,
-                render.PointColor,
-                render.MainPointColor,
-                render.BranchPalette,
-                render.LineColor,
-                render.LineOpacity,
-                render.MergeLineColor,
-                render.MergeLineOpacity,
-                render.CameraZ,
-                render.ZoomMin,
-                render.ZoomMax,
-                render.RotateSensitivity,
-                render.CoordinateScale,
-                render.GlowRadius,
-                render.TrailLength),
-            sent,
-            ct);
+        await SendParamsAsync(socket, sent, ct);
 
         var maxNodes = Math.Clamp(this.parameters.Layout.MaxNodes, 1, MaxNodes);
         StarGraph? preview = null;
@@ -275,12 +252,68 @@ internal sealed class BridgeHost : IAsyncDisposable
                 }
 
                 Console.WriteLine($"CLIENT {message}");
+                if (IsReloadRequest(message))
+                {
+                    Console.WriteLine("RELOAD");
+                    Console.Out.Flush();
+                    await SendParamsAsync(socket, sent, ct);
+                    var reloadMaxNodes = Math.Clamp(this.parameters.Layout.MaxNodes, 1, MaxNodes);
+                    var reloadGraph = await StarMapBuilder.BuildAsync(
+                        this.RepositoryPath, reloadMaxNodes, ct, this.parameters.Layout);
+                    await SendGraphAsync(socket, reloadGraph, sent, ct, true);
+                }
             }
         }
         catch (Exception)
         {
             // Client disconnected; the using scope releases the socket.
         }
+    }
+
+    private static bool IsReloadRequest(string message)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(message);
+            return document.RootElement.TryGetProperty("type", out var type) &&
+                   string.Equals(type.GetString(), "reload", StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private async Task SendParamsAsync(
+        WebSocket socket,
+        ByteCounter sent,
+        CancellationToken ct)
+    {
+        var render = this.parameters.Render;
+        await SendAsync(
+            socket,
+            new ParamsMessage(
+                ProtocolJson.Version,
+                "params",
+                render.PointSize,
+                render.MainPointSize,
+                render.ForkPointSize,
+                render.PointColor,
+                render.MainPointColor,
+                render.BranchPalette,
+                render.LineColor,
+                render.LineOpacity,
+                render.MergeLineColor,
+                render.MergeLineOpacity,
+                render.CameraZ,
+                render.ZoomMin,
+                render.ZoomMax,
+                render.RotateSensitivity,
+                render.CoordinateScale,
+                render.GlowRadius,
+                render.TrailLength),
+            sent,
+            ct);
     }
 
     private static async Task SendGraphAsync(

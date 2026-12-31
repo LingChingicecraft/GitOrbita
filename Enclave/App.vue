@@ -309,11 +309,19 @@ async function saveLayout(): Promise<void> {
 
   saving.value = true;
   try {
-    await fetch(`/${tokenFromPath()}/layout`, {
+    const response = await fetch(`/${tokenFromPath()}/layout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ layout: layout.value, render: render.value }),
     });
+    if (!response.ok) {
+      throw new Error(`保存失败：${response.status}`);
+    }
+
+    // Radius profiles change node positions on the C# side. Ask the bridge
+    // to rebuild and resend the graph, while keeping the drawer open.
+    status.value = '重新加载星图…';
+    socket?.send(JSON.stringify({ type: 'reload', v: 1 }));
     // Keep the drawer open; 关闭 is the only action that closes it.
   } finally {
     saving.value = false;
@@ -379,6 +387,7 @@ onMounted(() => {
       total.value = message.totalNodes;
       received.value = 0;
       chunks.value = 0;
+      finished = false;
       map?.preallocate(message.totalNodes, message.totalEdges);
       startedAt = performance.now();
       status.value = '接收中…';
