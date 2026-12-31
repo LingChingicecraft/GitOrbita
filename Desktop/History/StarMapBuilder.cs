@@ -88,16 +88,7 @@ public static class StarMapBuilder
 
         var lineOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var count = Math.Max(1, mainChain.Count);
-        // 985dd3d 的等角螺线：半径指数吃角度；index 模式则只吃提交序号。
-        var angleRadius = !string.Equals(layout.RadiusMode, "index", StringComparison.OrdinalIgnoreCase);
-        var b = angleRadius
-            ? (count > 1 && step > 1e-9
-                ? Math.Log(radiusMax / radiusMin) / ((count - 1) * step)
-                : 0.02)
-            : (count > 1
-                ? Math.Log(radiusMax / radiusMin) / (count - 1)
-                : 0.05);
-        b = angleRadius ? Math.Clamp(b, 0.01, 0.60) : Math.Clamp(b, 0.0005, 0.20);
+        var spiralKind = SpiralProfile.Parse(layout.RadiusMode);
 
         for (var n = 0; n < mainChain.Count; n++)
         {
@@ -105,7 +96,8 @@ public static class StarMapBuilder
             var theta = n * step;
             points[mainChain[n]] = new SpiralPoint(
                 theta,
-                angleRadius ? radiusMin * Math.Exp(b * theta) : radiusMin * Math.Exp(b * n),
+                SpiralProfile.RadiusAt(
+                    spiralKind, n, count, step, radiusMin, radiusMax),
                 n * Math.Sin(theta),
                 n);
         }
@@ -150,9 +142,8 @@ public static class StarMapBuilder
                 var local = k + 1;
                 var theta = (fork?.Theta ?? 0) + (local * step);
                 var n = (fork?.N ?? 0) + local;
-                var radius = angleRadius
-                    ? (fork?.Radius ?? radiusMin) * Math.Exp(b * local * step)
-                    : radiusMin * Math.Exp(b * n);
+                var radius = SpiralProfile.RadiusAt(
+                    spiralKind, n, count, step, radiusMin, radiusMax);
                 var z = n * Math.Sin(theta);
 
                 points[chain[k]] = new SpiralPoint(theta, radius, z, n);

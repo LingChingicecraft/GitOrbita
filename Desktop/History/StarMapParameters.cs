@@ -24,7 +24,7 @@ public sealed class StarMapLayoutParameters
     /// <summary>与盘面无关的垂直厚度（每个点按哈希独立偏移）。</summary>
     public double Thickness { get; set; } = 0.0;
 
-    /// <summary>"angle" = r = a·e^(b·θ)（985dd3d 的等角螺线）；"index" = r = a·e^(b·n)。</summary>
+    /// <summary>"angle" = 等角螺线；"archimedean" = 等速螺线；"fermat" = 费马螺线；"index" = 旧的指数写法。</summary>
     public string RadiusMode { get; set; } = "angle";
 }
 
@@ -162,11 +162,13 @@ public sealed class StarMapParameters
         this.Layout.RadiusMax = Clamp(this.Layout.RadiusMax, this.Layout.RadiusMin + 1e-9, 1_000_000.0);
         this.Layout.HorizontalScale = Clamp(this.Layout.HorizontalScale, 0.0, 1_000_000.0);
         this.Layout.MaxNodes = Math.Clamp(this.Layout.MaxNodes, 1, 50_000);
-        if (!string.Equals(this.Layout.RadiusMode, "index", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(this.Layout.RadiusMode, "angle", StringComparison.OrdinalIgnoreCase))
+        this.Layout.RadiusMode = this.Layout.RadiusMode?.Trim().ToLowerInvariant() switch
         {
-            this.Layout.RadiusMode = "angle";
-        }
+            "index" => "index",
+            "archimedean" or "equal-speed" or "linear" => "archimedean",
+            "fermat" => "fermat",
+            _ => "angle",
+        };
 
         this.Render.PointSize = Clamp(this.Render.PointSize, 0.00001, 1000.0);
         this.Render.MainPointSize = Clamp(this.Render.MainPointSize, 0.00001, 1000.0);

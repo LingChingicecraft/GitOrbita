@@ -11,6 +11,7 @@ interface LayoutParameters {
   stepDegrees: number;
   radiusMin: number;
   radiusMax: number;
+  radiusMode: string;
   horizontalScale: number;
   verticalScale: number;
   thickness: number;
@@ -32,6 +33,7 @@ const fallbackLayout: LayoutParameters = {
   stepDegrees: 47,
   radiusMin: 0.08,
   radiusMax: 0.9,
+  radiusMode: 'angle',
   horizontalScale: 0.45,
   verticalScale: 0.35,
   thickness: 0,
@@ -242,6 +244,7 @@ async function loadLayout(): Promise<void> {
       stepDegrees: Number(layoutData.stepDegrees ?? layout.value.stepDegrees),
       radiusMin: Number(layoutData.radiusMin ?? layout.value.radiusMin),
       radiusMax: Number(layoutData.radiusMax ?? layout.value.radiusMax),
+      radiusMode: String(layoutData.radiusMode ?? layout.value.radiusMode),
       horizontalScale: Number(layoutData.horizontalScale ?? layout.value.horizontalScale),
       verticalScale: Number(layoutData.verticalScale ?? layout.value.verticalScale),
       thickness: Number(layoutData.thickness ?? layout.value.thickness),
@@ -278,6 +281,10 @@ async function saveLayout(): Promise<void> {
   layout.value.stepDegrees = Number.isFinite(step) ? Math.min(3600, Math.max(0, step)) : 0;
   const maxNodes = Number(layout.value.maxNodes);
   layout.value.maxNodes = Number.isFinite(maxNodes) ? Math.min(50000, Math.max(1, Math.round(maxNodes))) : 3000;
+  const radiusMode = String(layout.value.radiusMode || 'angle').toLowerCase();
+  layout.value.radiusMode = ['angle', 'index', 'archimedean', 'fermat'].includes(radiusMode)
+    ? radiusMode
+    : 'angle';
 
   const cameraZ = Number(render.value.cameraZ);
   render.value.cameraZ = Number.isFinite(cameraZ) ? Math.min(1_000_000, Math.max(0.01, cameraZ)) : 2.8;
@@ -447,6 +454,15 @@ onBeforeUnmount(() => {
           <option v-for="preset in presets" :key="preset.name" :value="preset.name">
             {{ preset.name }}
           </option>
+        </select>
+      </label>
+      <label class="field">
+        <span>卷绕方式</span>
+        <select v-model="layout.radiusMode">
+          <option value="angle">等角螺线</option>
+          <option value="archimedean">等速螺线</option>
+          <option value="fermat">费马螺线</option>
+          <option value="index">指数（旧）</option>
         </select>
       </label>
       <label class="field">
