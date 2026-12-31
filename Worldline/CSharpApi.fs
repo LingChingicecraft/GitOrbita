@@ -1,4 +1,4 @@
-﻿namespace GitOrbita.Worldline
+namespace GitOrbita.Worldline
 
 open System.Collections.Generic
 
@@ -20,6 +20,19 @@ type ClassificationResult(verdict: string, guaranteesMonotonic: bool, holdingsMo
     member _.GuaranteesMonotonic = guaranteesMonotonic
     member _.HoldingsMonotonic = holdingsMonotonic
 
+/// <summary>
+/// 已经转换成 F# 世界的 before 快照。
+///
+/// 命令面板会针对同一个 before 世界分类几十到几百条命令。
+/// 旧实现每条命令都重新 `ToWorld(before)`，在 50k 世界里这一步约占总时间一半。
+/// 现在由调用方在构造 RepoState 时准备一次，之后所有分类复用。
+///
+/// 对 C# 不透明：构造函数和值都不公开，C# 只保存引用、传递引用。
+/// </summary>
+[<Sealed>]
+type WorldSnapshot internal (world: World) =
+    member internal _.Value = world
+
 [<AbstractClass; Sealed>]
 type CSharpApi =
     static member private ToWorld(data: WorldData) : World =
@@ -37,14 +50,38 @@ type CSharpApi =
           Stash = data.Stash |> Set.ofArray
           Contents = data.Contents |> Set.ofArray }
 
-    static member Classify(before: WorldData, after: WorldData) : ClassificationResult =
-        let beforeWorld = CSharpApi.ToWorld(before)
+    /// <summary>
+    /// 把 C# 的 WorldData 转成可复用的 before 快照。
+    /// 同一仓库状态只应调用一次。
+    /// </summary>
+    static member Prepare(before: WorldData) : WorldSnapshot =
+        WorldSnapshot(CSharpApi.ToWorld(before))
+
+    /// <summary>
+    /// 用准备好的 before 快照分类；只转换 after。
+    /// </summary>
+    static member ClassifyPrepared(snapshot: WorldSnapshot, after: WorldData) : ClassificationResult =
         let afterWorld = CSharpApi.ToWorld(after)
-        let guarantees = Classification.guaranteesMonotonic beforeWorld afterWorld
-        let holdings = Classification.holdingsMonotonic beforeWorld afterWorld
-        let verdict =
-            match Classification.classify beforeWorld afterWorld with
+        let verdict, guarantees, holdings =
+            Classification.classifyDetailed snapshot.Value afterWorld
+        let verdictText =
+            match verdict with
             | Advance -> "Advance"
             | Rewrite -> "Rewrite"
             | Erase -> "Erase"
-        ClassificationResult(verdict, guarantees, holdings)
+        ClassificationResult(verdictText, guarantees, holdings)
+
+    /// <summary>
+    /// 旧入口：两边都转换。保留给没有快照的调用方和对照测试。
+    /// </summary>
+    static member Classify(before: WorldData, after: WorldData) : ClassificationResult =
+        let beforeWorld = CSharpApi.ToWorld(before)
+        let afterWorld = CSharpApi.ToWorld(after)
+        let verdict, guarantees, holdings =
+            Classification.classifyDetailed beforeWorld afterWorld
+        let verdictText =
+            match verdict with
+            | Advance -> "Advance"
+            | Rewrite -> "Rewrite"
+            | Erase -> "Erase"
+        ClassificationResult(verdictText, guarantees, holdings)

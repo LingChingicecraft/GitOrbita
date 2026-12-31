@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using GitOrbita.Repository.Session;
 using GitOrbita.Desktop.History;
 using WorldlineApi = GitOrbita.Worldline.CSharpApi;
+using WorldlineSnapshot = GitOrbita.Worldline.WorldSnapshot;
 using WorldlineData = GitOrbita.Worldline.WorldData;
 
 namespace GitOrbita.Desktop.Worldline;
@@ -335,7 +336,7 @@ public static class CommandClassifier
                 throw new ArgumentOutOfRangeException(nameof(request));
         }
 
-        var result = WorldlineApi.Classify(before, after);
+        var result = WorldlineApi.ClassifyPrepared(state.PreparedWorld, after);
         var changedRefs = before.Refs.Keys
             .Union(after.Refs.Keys, StringComparer.Ordinal)
             .Where(key =>
@@ -1018,8 +1019,10 @@ public static class CommandClassifier
             Contents = contents.ToArray(),
         };
 
+        var preparedWorld = WorldlineApi.Prepare(world);
         return new RepoState(
             world,
+            preparedWorld,
             snapshot.HeadBranch,
             snapshot.HeadAddress,
             parents,
@@ -1041,6 +1044,7 @@ public static class CommandClassifier
 
     private sealed record RepoState(
         WorldlineData World,
+        WorldlineSnapshot PreparedWorld,
         string? HeadBranch,
         string? HeadAddress,
         IReadOnlyDictionary<string, string[]> Parents,

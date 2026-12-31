@@ -49,6 +49,52 @@ module private Config =
             .WithMaxTest(200)
             .WithArbitrary([ typeof<WorldArbitrary> ])
 
+/// <summary>
+/// 优化前的参考实现。
+///
+/// 这里刻意保留旧的"每个 ref 单独求祖先闭包、再逐次并集"写法，
+/// 用来和新的多源遍历做逐元素对照。
+/// 只有对照用的代码才允许存在两份实现；生产代码里只有一份。
+/// </summary>
+module private Reference =
+    /// <summary>旧版：单个起点的祖先闭包。</summary>
+    let ancestors (commits: Map<string, string list>) (start: string) : Set<string> =
+        let rec visit (seen: Set<string>) (stack: string list) =
+            match stack with
+            | [] -> seen
+            | head :: tail ->
+                if Set.contains head seen then
+                    visit seen tail
+                else
+                    let parents = commits |> Map.tryFind head |> Option.defaultValue []
+                    visit (Set.add head seen) (parents @ tail)
+
+        visit Set.empty [ start ]
+
+    /// <summary>旧版：逐 ref 求闭包再 Set.union。</summary>
+    let reachable (world: World) : Set<string> =
+        world.Refs
+        |> Map.toSeq
+        |> Seq.map snd
+        |> Seq.fold (fun acc target -> Set.union acc (ancestors world.Commits target)) Set.empty
+
+    /// <summary>旧版：两个单调谓词分别独立计算。</summary>
+    let classifyDetailed (before: World) (after: World) : Verdict * bool * bool =
+        let guarantees =
+            Set.isSubset (World.guaranteed before) (World.guaranteed after)
+        let holdings =
+            Set.isSubset (World.holdings before) (World.holdings after)
+        let verdict =
+            if not holdings then Erase
+            elif not guarantees then Rewrite
+            else Advance
+        verdict, guarantees, holdings
+
+/// <summary>集合相等：用排序后的列表比较，避免 NUnit EqualTo 的重载歧义。</summary>
+module private AssertSet =
+    let same (left: Set<string>) (right: Set<string>) =
+        left |> Set.toList |> List.sort = (right |> Set.toList |> List.sort)
+
 [<TestFixture>]
 type ClassificationTests() =
 
@@ -250,6 +296,88 @@ type ClassificationTests() =
 
         Assert.That(Set.isSubset (World.guaranteed world) (World.holdings world), Is.True)
 
+    [<Test>]
+    member _.``multi-source reachable equals per-ref union``() =
+        // 属性测试：随机 DAG 上，新的多源遍历必须与旧的逐 ref 并集完全一致。
+        let property (world: World) =
+            let expected = Reference.reachable world
+            let actual = World.reachable world
+            actual = expected
+
+        Check.One(Config.value, property)
+
+    [<Test>]
+    member _.``multi-source reachable matches per-ref union on diamond history``() =
+        // 菱形历史：两条分支共享底部，旧实现会把底部走两遍。
+        // 结果必须与"逐 ref 求并集"相同，且不能漏掉任何祖先。
+        let world =
+            { ContentStore = set [ "c0"; "c1"; "c2"; "c3"; "c4" ]
+              Refs = Map.ofList [ "main", "c2"; "feature", "c4" ]
+              Commits =
+                Map.ofList [
+                    "c4", [ "c3" ]
+                    "c3", [ "c0" ]
+                    "c2", [ "c1" ]
+                    "c1", [ "c0" ]
+                    "c0", [] ]
+              Worktree = Set.empty; Index = Set.empty; Stash = Set.empty; Contents = Set.empty }
+
+        Assert.That(
+            World.reachable world,
+            Is.EquivalentTo(set [ "c0"; "c1"; "c2"; "c3"; "c4" ]))
+        Assert.That(AssertSet.same (World.reachable world) (Reference.reachable world), Is.True)
+
+    [<Test>]
+    member _.``multi-source reachable handles duplicate tips and missing parents``() =
+        // 多个 ref 指向同一提交，以及父提交缺失，都不应影响结果。
+        let world =
+            { ContentStore = set [ "c0"; "c1" ]
+              Refs = Map.ofList [ "a", "c1"; "b", "c1"; "tag", "c1" ]
+              Commits = Map.ofList [ "c1", [ "missing"; "c0" ]; "c0", [] ]
+              Worktree = Set.empty; Index = Set.empty; Stash = Set.empty; Contents = Set.empty }
+
+        // 缺失的父提交也会被遍历到（旧实现如此）：它只是没有自己的父列表。
+        Assert.That(
+            World.reachable world,
+            Is.EquivalentTo(set [ "c0"; "c1"; "missing" ]))
+        Assert.That(AssertSet.same (World.reachable world) (Reference.reachable world), Is.True)
+
+    [<Test>]
+    member _.``classifyDetailed agrees with the two predicates``() =
+        // 属性测试：合并计算后的结果必须与旧的两个谓词 + 档位公式逐项一致。
+        let property (before: World) (after: World) =
+            let expected = Reference.classifyDetailed before after
+            let actual = Classification.classifyDetailed before after
+            actual = expected
+
+        Check.One(Config.value, property)
+
+    [<Test>]
+    member _.``classifyDetailed verdict matches classify``() =
+        let property (before: World) (after: World) =
+            let verdict, _, _ = Classification.classifyDetailed before after
+            verdict = Classification.classify before after
+
+        Check.One(Config.value, property)
+
+    [<Test>]
+    member _.``classifyDetailed reuses reachability only when refs are unchanged``() =
+        // refs 相同但 Commits 增加：H 不变，G 只应因 Contents 等集合变化而变化。
+        let before =
+            { ContentStore = set [ "c0" ]
+              Refs = Map.ofList [ "HEAD", "c0" ]
+              Commits = Map.ofList [ "c0", [] ]
+              Worktree = Set.empty; Index = Set.empty; Stash = Set.empty; Contents = Set.empty }
+
+        let after =
+            { before with
+                Commits = before.Commits.Add("new", [ "c0" ])
+                Contents = set [ "blob" ] }
+
+        Assert.That(AssertSet.same (World.reachable before) (World.reachable after), Is.True)
+        Assert.That(
+            Classification.classifyDetailed before after,
+            Is.EqualTo((Advance, true, true)))
     [<Test>]
     member _.``v3 contents are not commits``() =
         let world =
