@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three';
 import type { ParamsMessage, StarEdge, StarNode } from './protocol';
+import type { CardOptions, StarCards } from './StarCards';
 
 export type PanDirection = 'up' | 'down' | 'left' | 'right';
 
@@ -135,6 +136,13 @@ export class Starmap {
   private dragging = false;
   private lastX = 0;
   private lastY = 0;
+
+  /** 视口尺寸，供卡片层做投影；在 resize 时更新。 */
+  private viewWidth = 0;
+  private viewHeight = 0;
+
+  /** 每帧渲染后回调；卡片层用它同步相机位置。 */
+  public onFrame?: () => void;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -695,15 +703,39 @@ export class Starmap {
     }
 
     this.renderer.render(this.scene, this.camera);
+    this.onFrame?.();
   };
 
   private readonly resize = (): void => {
     const width = this.canvas.clientWidth || window.innerWidth;
     const height = this.canvas.clientHeight || window.innerHeight;
+    this.viewWidth = width;
+    this.viewHeight = height;
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / Math.max(height, 1);
     this.camera.updateProjectionMatrix();
   };
+
+  /**
+   * 把当前相机、组变换和节点本地坐标交给卡片层。
+   *
+   * 卡片层只读这些数据，不修改 WebGL 状态；这样卡片和星点渲染互不干扰。
+   */
+  public updateCards(cards: StarCards, options: CardOptions): void {
+    if (!this.nodePositions || this.viewWidth <= 0 || this.viewHeight <= 0) {
+      return;
+    }
+
+    cards.update(
+      this.camera,
+      this.group,
+      this.nodePositions,
+      this.nodesByIndex,
+      this.viewWidth,
+      this.viewHeight,
+      options,
+    );
+  }
 
   private bindInput(): void {
     this.canvas.addEventListener('pointerdown', (event) => {

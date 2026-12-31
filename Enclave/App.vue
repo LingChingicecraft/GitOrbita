@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Starmap, type PanDirection } from './Starmap';
+import { StarCards } from './StarCards';
 import type { ServerMessage } from './protocol';
 import presetsJson from './starmap-presets.json';
 
@@ -53,6 +54,7 @@ const fallbackRender: RenderState = {
 };
 
 const canvas = ref<HTMLCanvasElement | null>(null);
+const cardCanvas = ref<HTMLCanvasElement | null>(null);
 const status = ref('连接中…');
 const received = ref(0);
 const total = ref(0);
@@ -68,8 +70,10 @@ const layoutLoaded = ref(false);
 const presetName = ref(presets[0]?.name ?? '默认');
 const layout = ref<LayoutParameters>({ ...(presets[0]?.layout ?? fallbackLayout) });
 const render = ref<RenderState>({ ...fallbackRender });
+const selectedSha = ref<string | undefined>(undefined);
 
 let map: Starmap | undefined;
+let cards: StarCards | undefined;
 let socket: WebSocket | undefined;
 let timer: number | undefined;
 let drawerCloseTimer: number | undefined;
@@ -345,6 +349,16 @@ onMounted(() => {
   }
 
   map = new Starmap(canvas.value);
+  if (cardCanvas.value) {
+    cards = new StarCards(cardCanvas.value);
+    map.onFrame = () => {
+      map?.updateCards(cards!, {
+        enabled: Boolean(render.value.cardsEnabled),
+        distance: Number(render.value.cardDistance),
+        selectedSha: selectedSha.value,
+      });
+    };
+  }
   void loadLayout();
   timer = window.setInterval(() => {
     fps.value = map?.fps ?? 0;
@@ -432,12 +446,14 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointerup', onWindowPointerUp);
   window.removeEventListener('blur', onWindowBlur);
   map?.setPanVector(0, 0);
+  map && (map.onFrame = undefined);
   socket?.close();
 });
 </script>
 
 <template>
   <canvas ref="canvas" class="star-canvas"></canvas>
+  <canvas ref="cardCanvas" class="star-card-canvas" aria-hidden="true"></canvas>
 
   <button v-show="drawerButtonVisible" type="button" class="layout-toggle" :disabled="!layoutLoaded" @click="openDrawer">
     星图排布
@@ -689,6 +705,16 @@ onBeforeUnmount(() => {
   --star-scrollbar-track: #081b12;
   --star-scrollbar-thumb: #3e7a57;
   --star-scrollbar-thumb-hover: #5a9b74;
+}
+
+.star-card-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .star-canvas {
