@@ -71,6 +71,7 @@ const presetName = ref(presets[0]?.name ?? '默认');
 const layout = ref<LayoutParameters>({ ...(presets[0]?.layout ?? fallbackLayout) });
 const render = ref<RenderState>({ ...fallbackRender });
 const selectedSha = ref<string | undefined>(undefined);
+const starMapRepoId = ref<string>('');
 
 let map: Starmap | undefined;
 let cards: StarCards | undefined;
@@ -357,6 +358,12 @@ onMounted(() => {
     };
     map.onNodeDoubleClick = (node) => {
       selectedSha.value = node.sha;
+      socket?.send(JSON.stringify({
+        type: 'navigate',
+        v: 1,
+        repoId: starMapRepoId.value,
+        sha: node.sha,
+      }));
     };
     map.onFrame = () => {
       map?.updateCards(cards!, {
@@ -416,6 +423,7 @@ onMounted(() => {
     }
 
     if (message.type === 'snapshot') {
+      starMapRepoId.value = message.repoId;
       total.value = message.totalNodes;
       received.value = 0;
       chunks.value = 0;

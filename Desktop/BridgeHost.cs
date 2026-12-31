@@ -45,6 +45,11 @@ internal sealed class BridgeHost : IAsyncDisposable
 
     private StarMapParameters parameters = StarMapParameters.Default();
 
+    /// <summary>
+    /// 星图请求跳转到流式图。由 MainWindow 订阅，BridgeHost 只负责校验并转发。
+    /// </summary>
+    public event Action<string, string>? NavigationRequested;
+
     public static async Task<BridgeHost> StartAsync(
         string? repositoryPath = null,
         StarMapParameters? starMapParameters = null)
@@ -261,12 +266,69 @@ internal sealed class BridgeHost : IAsyncDisposable
                     var reloadGraph = await StarMapBuilder.BuildAsync(
                         this.RepositoryPath, reloadMaxNodes, ct, this.parameters.Layout);
                     await SendGraphAsync(socket, reloadGraph, sent, ct, true);
+                    continue;
+                }
+
+                if (TryReadNavigateRequest(message, out var navigateSha, out var navigateRepoId))
+                {
+                    this.HandleNavigate(navigateRepoId, navigateSha);
                 }
             }
         }
         catch (Exception)
         {
             // Client disconnected; the using scope releases the socket.
+        }
+    }
+
+    private void HandleNavigate(string? repoId, string sha)
+    {
+        if (string.IsNullOrWhiteSpace(sha) || string.IsNullOrWhiteSpace(this.RepositoryPath))
+        {
+            return;
+        }
+
+        // 星图可能来自旧仓库；repoId 不匹配时直接丢弃，避免跳到错误仓库。
+        var currentRepoId = StarMapBuilder.ComputeRepoId(this.RepositoryPath);
+        if (!string.IsNullOrEmpty(repoId) &&
+            !string.Equals(repoId, currentRepoId, StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine($"NAVIGATE STALE repo={repoId} current={currentRepoId}");
+            return;
+        }
+
+        Console.WriteLine($"NAVIGATE sha={sha}");
+        this.NavigationRequested?.Invoke(this.RepositoryPath, sha);
+    }
+
+    private static bool TryReadNavigateRequest(
+        string message,
+        out string sha,
+        out string? repoId)
+    {
+        sha = string.Empty;
+        repoId = null;
+        try
+        {
+            using var document = JsonDocument.Parse(message);
+            var root = document.RootElement;
+            if (!root.TryGetProperty("type", out var type) ||
+                !string.Equals(type.GetString(), "navigate", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            sha = root.TryGetProperty("sha", out var shaElement)
+                ? shaElement.GetString() ?? string.Empty
+                : string.Empty;
+            repoId = root.TryGetProperty("repoId", out var repoElement)
+                ? repoElement.GetString()
+                : null;
+            return true;
+        }
+        catch
+        {
+            return false;
         }
     }
 

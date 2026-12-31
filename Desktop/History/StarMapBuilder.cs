@@ -208,6 +208,8 @@ public static class StarMapBuilder
         return new StarGraph(RepoId(repositoryPath), nodes, edges.ToArray());
     }
 
+    public static string ComputeRepoId(string repositoryPath) => RepoId(repositoryPath);
+
     private static string RepoId(string repositoryPath)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(repositoryPath.ToLowerInvariant()));

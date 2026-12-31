@@ -147,6 +147,12 @@ public partial class MainWindow : Window
         {
             this.StatusBridge.Text = $"桥接：{new Uri(bridge.PageUrl).Port}";
 
+            bridge.NavigationRequested += (repositoryPath, sha) =>
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(
+                    () => _ = this.NavigateToCommitAsync(repositoryPath, sha));
+            };
+
             // The native WebView is created lazily: only when the star-map tab is selected.
             this.MainTabs.SelectionChanged += (_, _) =>
             {
