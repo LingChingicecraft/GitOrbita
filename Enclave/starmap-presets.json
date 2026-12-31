@@ -18,7 +18,9 @@
         "zoomMax": 12,
         "coordinateScale": 2.2,
         "glowRadius": 0,
-        "trailLength": 0
+        "trailLength": 0,
+        "cardsEnabled": true,
+        "cardDistance": 1.0
       }
     },
     {
@@ -39,7 +41,9 @@
         "zoomMax": 10,
         "coordinateScale": 1.8,
         "glowRadius": 0,
-        "trailLength": 0
+        "trailLength": 0,
+        "cardsEnabled": true,
+        "cardDistance": 1.0
       }
     },
     {
@@ -60,7 +64,9 @@
         "zoomMax": 16,
         "coordinateScale": 2.6,
         "glowRadius": 0,
-        "trailLength": 0
+        "trailLength": 0,
+        "cardsEnabled": true,
+        "cardDistance": 1.0
       }
     },
     {

@@ -25,6 +25,8 @@ interface RenderState {
   coordinateScale: number;
   glowRadius: number;
   trailLength: number;
+  cardsEnabled: boolean;
+  cardDistance: number;
   [key: string]: unknown;
 }
 
@@ -46,6 +48,8 @@ const fallbackRender: RenderState = {
   coordinateScale: 2.2,
   glowRadius: 0,
   trailLength: 0,
+  cardsEnabled: true,
+  cardDistance: 1.0,
 };
 
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -261,6 +265,8 @@ async function loadLayout(): Promise<void> {
       coordinateScale: Number(renderData.coordinateScale ?? render.value.coordinateScale),
       glowRadius: Number(renderData.glowRadius ?? render.value.glowRadius),
       trailLength: Number(renderData.trailLength ?? render.value.trailLength),
+      cardsEnabled: Boolean(renderData.cardsEnabled ?? render.value.cardsEnabled),
+      cardDistance: Number(renderData.cardDistance ?? render.value.cardDistance),
     };
 
     const match = presets.find((preset) =>
@@ -306,6 +312,11 @@ async function saveLayout(): Promise<void> {
   render.value.trailLength = Number.isFinite(trailLength)
     ? Math.min(10, Math.max(0, trailLength))
     : 0;
+  render.value.cardsEnabled = Boolean(render.value.cardsEnabled);
+  const cardDistance = Number(render.value.cardDistance);
+  render.value.cardDistance = Number.isFinite(cardDistance)
+    ? Math.min(1000, Math.max(0.05, cardDistance))
+    : 1.0;
 
   saving.value = true;
   try {
@@ -529,6 +540,14 @@ onBeforeUnmount(() => {
       <label class="field">
         <span>拖尾长度</span>
         <input v-model.number="render.trailLength" type="number" step="0.1" min="0" max="10" />
+      </label>
+      <label class="field">
+        <span>显示卡片</span>
+        <input v-model="render.cardsEnabled" type="checkbox" />
+      </label>
+      <label class="field">
+        <span>近景距离</span>
+        <input v-model.number="render.cardDistance" type="number" step="0.05" min="0.05" max="1000" />
       </label>
     </div>
   </aside>

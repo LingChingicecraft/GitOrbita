@@ -36,6 +36,8 @@
                    "rotateSensitivity":  0.005,
                    "coordinateScale":  2.2,
         "glowRadius":  0.0,
-        "trailLength":  0.0
+        "trailLength":  0.0,
+        "cardsEnabled":  true,
+        "cardDistance":  1.0
                }
 }

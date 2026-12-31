@@ -311,7 +311,9 @@ internal sealed class BridgeHost : IAsyncDisposable
                 render.RotateSensitivity,
                 render.CoordinateScale,
                 render.GlowRadius,
-                render.TrailLength),
+                render.TrailLength,
+                render.CardsEnabled,
+                render.CardDistance),
             sent,
             ct);
     }

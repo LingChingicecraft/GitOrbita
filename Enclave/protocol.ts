@@ -50,6 +50,8 @@ export interface ParamsMessage {
   coordinateScale: number;
   glowRadius: number;
   trailLength: number;
+  cardsEnabled: boolean;
+  cardDistance: number;
 }
 
 export interface SnapshotMessage {

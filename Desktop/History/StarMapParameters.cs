@@ -67,6 +67,12 @@ public sealed class StarMapRenderParameters
     public double GlowRadius { get; set; } = 0.0;
 
     public double TrailLength { get; set; } = 0.0;
+
+    /// <summary>是否显示相机附近的提交卡片。只影响前端覆盖层，不触发星图重建。</summary>
+    public bool CardsEnabled { get; set; } = true;
+
+    /// <summary>卡片显示距离（相机空间世界距离）。</summary>
+    public double CardDistance { get; set; } = 1.0;
 }
 
 /// <summary>
@@ -201,6 +207,7 @@ public sealed class StarMapParameters
         this.Render.CoordinateScale = Clamp(this.Render.CoordinateScale, 0.0, 1_000_000.0);
         this.Render.GlowRadius = Clamp(this.Render.GlowRadius, 0.0, 64.0);
         this.Render.TrailLength = Clamp(this.Render.TrailLength, 0.0, 10.0);
+        this.Render.CardDistance = Clamp(this.Render.CardDistance, 0.05, 1_000.0);
     }
 
     public static string UserLayoutPath =>

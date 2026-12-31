@@ -48,7 +48,9 @@ public sealed record ParamsMessage(
     double RotateSensitivity,
     double CoordinateScale,
     double GlowRadius,
-    double TrailLength);
+    double TrailLength,
+    bool CardsEnabled,
+    double CardDistance);
 
 public sealed record SnapshotMessage(int V, string Type, string RepoId, int TotalNodes, int TotalEdges);
 
