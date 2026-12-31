@@ -344,6 +344,31 @@ async function saveLayout(): Promise<void> {
   }
 }
 
+/**
+ * 从当前主题的 CSS 变量读取卡片配色。
+ *
+ * 左上角 HUD 和抽屉都用同一组 --star-* 变量；卡片跟随它们，
+ * 这样四个主题下卡片不会始终是黛蓝的深蓝底。
+ */
+function syncCardTheme(): void {
+  if (!cards) {
+    return;
+  }
+
+  const style = getComputedStyle(document.documentElement);
+  const value = (name: string, fallback: string): string =>
+    style.getPropertyValue(name).trim() || fallback;
+
+  cards.setTheme({
+    panelBg: value('--star-panel-bg', 'rgba(12, 24, 42, 0.90)'),
+    panelBorder: value('--star-panel-border', 'rgba(90, 140, 200, 0.55)'),
+    title: value('--star-title', '#CFE3FF'),
+    text: value('--star-panel-text', '#9FB8D8'),
+    subtle: value('--star-accent', '#6F8FB5'),
+    accent: value('--star-accent', '#8FD0FF'),
+  });
+}
+
 onMounted(() => {
   if (!canvas.value) {
     return;
@@ -352,6 +377,7 @@ onMounted(() => {
   map = new Starmap(canvas.value);
   if (cardCanvas.value) {
     cards = new StarCards(cardCanvas.value);
+    syncCardTheme();
     map.cardHitTest = (x, y) => cards?.hitTest(x, y) ?? null;
     map.onNodeClick = (node) => {
       selectedSha.value = node.sha;

@@ -57,6 +57,16 @@ export class StarCards {
   /** 当前屏幕上的卡片；按优先级排序。 */
   private candidates: CardCandidate[] = [];
 
+  /** 主题色，来自 App.vue 的 CSS 变量；用于卡片底色、边框和文字。 */
+  private theme = {
+    panelBg: "rgba(12, 24, 42, 0.90)",
+    panelBorder: "rgba(90, 140, 200, 0.55)",
+    title: "#CFE3FF",
+    text: "#9FB8D8",
+    subtle: "#6F8FB5",
+    accent: "#8FD0FF",
+  };
+
   /** 复用向量，避免在 50k 循环里每帧分配对象。 */
   private readonly projected = new THREE.Vector3();
   private readonly forward = new THREE.Vector3();
@@ -202,6 +212,11 @@ export class StarCards {
     return this.candidates;
   }
 
+  /** 由 App 注入当前主题色；颜色变化时下一帧生效。 */
+  setTheme(theme: Partial<typeof this.theme>): void {
+    this.theme = { ...this.theme, ...theme };
+  }
+
   private resize(width: number, height: number): void {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.width = width;
@@ -227,17 +242,17 @@ export class StarCards {
 
       ctx.beginPath();
       this.roundedRect(ctx, rect.x, rect.y, rect.width, rect.height, 6);
-      ctx.fillStyle = selected ? 'rgba(34, 72, 120, 0.94)' : 'rgba(12, 24, 42, 0.90)';
+      ctx.fillStyle = this.theme.panelBg;
       ctx.fill();
-      ctx.strokeStyle = selected ? '#8FD0FF' : 'rgba(90, 140, 200, 0.55)';
+      ctx.strokeStyle = selected ? this.theme.accent : this.theme.panelBorder;
       ctx.lineWidth = selected ? 1.5 : 1;
       ctx.stroke();
 
-      ctx.fillStyle = selected ? '#E8F4FF' : '#CFE3FF';
+      ctx.fillStyle = this.theme.title;
       ctx.fillText(candidate.node.sha.slice(0, 7), rect.x + 8, rect.y + 16);
-      ctx.fillStyle = '#9FB8D8';
+      ctx.fillStyle = this.theme.text;
       ctx.fillText(this.truncate(candidate.node.message, 26), rect.x + 8, rect.y + 32);
-      ctx.fillStyle = '#6F8FB5';
+      ctx.fillStyle = this.theme.subtle;
       ctx.fillText(candidate.node.authorName.slice(0, 18), rect.x + 8, rect.y + 47);
     }
   }
