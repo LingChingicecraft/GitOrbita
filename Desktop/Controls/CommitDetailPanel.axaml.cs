@@ -19,6 +19,8 @@ public partial class CommitDetailPanel : UserControl
     private GraphRow? row;
     private DiffResult? diffResult;
     private CancellationTokenSource? diffCts;
+    private CancellationTokenSource? metadataCts;
+    private int metadataVersion;
     private string repoPath = string.Empty;
     private bool draggingDiffTop;
     private double diffPointerStartY;
@@ -39,6 +41,7 @@ public partial class CommitDetailPanel : UserControl
 
     public void Clear()
     {
+        this.CancelMetadataLoad();
         this.row = null;
         this.diffResult?.Dispose();
         this.diffResult = null;
@@ -47,27 +50,110 @@ public partial class CommitDetailPanel : UserControl
         this.DetailBody.Text = "选择一条提交查看详情。";
     }
 
+    /// <summary>
+    /// Displays a full row (for example a row loaded by ShowRowAsync). This is
+    /// also the path used for commits outside the currently loaded graph.
+    /// </summary>
     public void ShowRow(GraphRow newRow, string repositoryPath)
     {
+        this.CancelMetadataLoad();
         this.row = newRow;
         this.repoPath = repositoryPath;
-
-        this.DetailSubject.Text = newRow.Subject;
-        this.DetailSha.Text = newRow.Sha;
-        this.DetailAuthor.Text =
-            $"作者：{newRow.Author} <{newRow.AuthorEmail}> · {newRow.Time.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
-        this.DetailCommitter.Text =
-            $"提交者：{newRow.Committer} · {newRow.CommitterTime.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
-        this.DetailParents.Text = newRow.Parents.Length == 0
-            ? "父提交：无（根提交）"
-            : "父提交：" + string.Join("  ", newRow.Parents.Select(p => p[..7]));
-        this.DetailRefs.Text = newRow.Refs.Length == 0
-            ? "引用：无"
-            : "引用：" + string.Join("  ", newRow.Refs);
-        this.DetailBody.Text = string.IsNullOrWhiteSpace(newRow.Body) ? "（无正文）" : newRow.Body;
-
+        this.ApplyTexts(newRow, loadingBody: false);
         this.ClampDiffLayer();
         _ = this.LoadDiffAsync(newRow);
+    }
+
+    /// <summary>
+    /// Displays a summary row from CommitGraph immediately, then loads body,
+    /// committer name and author email for the selected commit. The summary
+    /// path is what keeps the graph browser from materializing detail fields
+    /// for every row.
+    /// </summary>
+    public void ShowSummary(GraphRow summary, string repositoryPath)
+    {
+        this.CancelMetadataLoad();
+        this.row = summary;
+        this.repoPath = repositoryPath;
+        this.ApplyTexts(summary, loadingBody: true);
+        this.ClampDiffLayer();
+        _ = this.LoadDiffAsync(summary);
+
+        var cts = new CancellationTokenSource();
+        this.metadataCts = cts;
+        var version = this.metadataVersion;
+        _ = this.LoadMetadataAsync(summary.Sha, repositoryPath, version, cts);
+    }
+
+    /// <summary>Updates all visible detail fields from a row view.</summary>
+    private void ApplyTexts(GraphRow value, bool loadingBody)
+    {
+        this.DetailSubject.Text = value.Subject;
+        this.DetailSha.Text = value.Sha;
+        this.DetailAuthor.Text =
+            $"作者：{value.Author} <{value.AuthorEmail}> · {value.Time.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
+
+        // A summary row has no committer name by contract. Show the time now
+        // and replace the placeholder after the detail read completes.
+        this.DetailCommitter.Text = loadingBody && string.IsNullOrEmpty(value.Committer)
+            ? $"提交者：读取中… · {value.CommitterTime.ToLocalTime():yyyy-MM-dd HH:mm:ss}"
+            : $"提交者：{value.Committer} · {value.CommitterTime.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
+
+        this.DetailParents.Text = value.Parents.Length == 0
+            ? "父提交：无（根提交）"
+            : "父提交：" + string.Join("  ", value.Parents.Select(p => p[..7]));
+        this.DetailRefs.Text = value.Refs.Length == 0
+            ? "引用：无"
+            : "引用：" + string.Join("  ", value.Refs);
+        this.DetailBody.Text = loadingBody && string.IsNullOrWhiteSpace(value.Body)
+            ? "（正在读取正文…）"
+            : string.IsNullOrWhiteSpace(value.Body) ? "（无正文）" : value.Body;
+    }
+
+    /// <summary>Loads the full commit row for a summary view.</summary>
+    private async Task LoadMetadataAsync(
+        string sha,
+        string repositoryPath,
+        int version,
+        CancellationTokenSource cts)
+    {
+        try
+        {
+            var full = await CommitGraphBuilder.LoadRowAsync(
+                repositoryPath, sha, cts.Token);
+
+            // A newer selection wins. Checking the version before writing
+            // prevents an old commit from overwriting the new header.
+            if (full is null || cts.IsCancellationRequested ||
+                version != this.metadataVersion ||
+                !string.Equals(this.row?.Sha, sha, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            this.row = full;
+            this.ApplyTexts(full, loadingBody: false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (version == this.metadataVersion && this.row is not null &&
+                string.Equals(this.row.Sha, sha, StringComparison.OrdinalIgnoreCase))
+            {
+                this.DetailBody.Text = $"读取详情失败：{ex.GetType().Name}: {ex.Message}";
+            }
+        }
+    }
+
+    /// <summary>Cancels an in-flight summary metadata load and invalidates it.</summary>
+    private void CancelMetadataLoad()
+    {
+        this.metadataVersion++;
+        this.metadataCts?.Cancel();
+        this.metadataCts?.Dispose();
+        this.metadataCts = null;
     }
 
     public async Task ShowRowAsync(string repositoryPath, string sha)

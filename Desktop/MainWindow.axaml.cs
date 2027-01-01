@@ -40,7 +40,7 @@ public partial class MainWindow : Window
     private readonly AppSettings settings;
     private readonly HashSet<string> probeHostsAsked = new(StringComparer.OrdinalIgnoreCase);
     private (string Path, string Remote, string Host)? pendingConsent;
-    private IReadOnlyList<GraphRow> swimlaneRows = Array.Empty<GraphRow>();
+    private CommitGraph? swimlaneGraph;
     private string? swimlaneRepoPath;
     private IReadOnlyList<ObservationFileInfo> observationFiles = Array.Empty<ObservationFileInfo>();
     private enum MainTab
@@ -304,8 +304,8 @@ public partial class MainWindow : Window
             this.SwimlaneStatus.Begin("正在读取流式图…");
             var graph = await Task.Run(() => CommitGraphBuilder.BuildAsync(path));
             PrewarmService.BeginRepository(path);
-            this.Swimlane.SetRows(graph.Rows, graph.MaxLanes);
-            this.swimlaneRows = graph.Rows;
+            this.Swimlane.SetGraph(graph);
+            this.swimlaneGraph = graph;
             this.swimlaneRepoPath = path;
             if (App.Bridge is not null)
             {
@@ -315,7 +315,7 @@ public partial class MainWindow : Window
             this.commandsLoaded = false;
             this.commandSuggestions = Array.Empty<CommandSuggestion>();
             this.SwimlaneStatus.Complete(
-                $"{graph.Rows.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道");
+                $"{graph.Count} / {graph.TotalReachable} 条提交 · {graph.MaxLanes} 条泳道");
             this.settings.SwimlaneRepo = path;
             SettingsStore.Save(this.settings);
             if (string.IsNullOrEmpty(this.DiagRepoPath.Text))
@@ -340,10 +340,10 @@ public partial class MainWindow : Window
                 }
             }
 
-            if (graph.Rows.Count > 0)
+            if (graph.Count > 0)
             {
                 this.Swimlane.SelectIndex(0);
-                this.ShowDetail(graph.Rows[0]);
+                this.ShowDetail(graph.GetRow(0));
             }
             else
             {
@@ -404,7 +404,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        this.SwimlaneDetail.ShowRow(row, this.RepoPathBox.Text?.Trim() ?? string.Empty);
+        this.SwimlaneDetail.ShowSummary(row, this.RepoPathBox.Text?.Trim() ?? string.Empty);
     }
 
     private async void OnOpenTrackRepoClick(object? sender, RoutedEventArgs e)
@@ -554,7 +554,7 @@ public partial class MainWindow : Window
 
         if (this.selectedRow is { } row)
         {
-            this.SwimlaneDetail.ShowRow(row, this.RepoPathBox.Text?.Trim() ?? string.Empty);
+            this.SwimlaneDetail.ShowSummary(row, this.RepoPathBox.Text?.Trim() ?? string.Empty);
         }
     }
 
@@ -1394,22 +1394,15 @@ public partial class MainWindow : Window
             await this.LoadRepositoryAsync(repositoryPath);
         }
 
-        var index = -1;
-        for (var i = 0; i < this.swimlaneRows.Count; i++)
-        {
-            if (string.Equals(this.swimlaneRows[i].Sha, sha, StringComparison.OrdinalIgnoreCase))
-            {
-                index = i;
-                break;
-            }
-        }
+        var graph = this.swimlaneGraph;
+        var index = graph?.FindRow(sha) ?? -1;
 
         this.EnsureSwimlaneDetail();
 
-        if (index >= 0)
+        if (index >= 0 && graph is not null)
         {
             this.Swimlane.SelectIndex(index);
-            this.ShowDetail(this.swimlaneRows[index]);
+            this.ShowDetail(graph.GetRow(index));
             Avalonia.Threading.Dispatcher.UIThread.Post(
                 () => this.Swimlane.ScrollToIndex(index),
                 Avalonia.Threading.DispatcherPriority.Background);
@@ -1418,7 +1411,7 @@ public partial class MainWindow : Window
 
         await this.SwimlaneDetail.ShowRowAsync(repositoryPath, sha);
         this.SwimlaneStatus.Text =
-            $"提交 {sha[..Math.Min(7, sha.Length)]} 不在当前 {this.swimlaneRows.Count} 条范围内，已直接打开详情。";
+            $"提交 {sha[..Math.Min(7, sha.Length)]} 不在当前 {graph?.Count ?? 0} 条范围内，已直接打开详情。";
     }
 
     private void EnsureSwimlaneDetail()

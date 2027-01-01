@@ -48,20 +48,26 @@ public sealed class SwimlaneView : Control
 
     private static IBrush SelectionBrush => ThemeManager.Brush("Selection");
 
-    private IReadOnlyList<GraphRow> rows = Array.Empty<GraphRow>();
+    private CommitGraph? graph;
     private int maxLanes;
     private int selectedIndex = -1;
 
     public double RowHeight { get; set; } = 22;
 
+    private int Count => this.graph?.Count ?? 0;
+
     public double LaneWidth { get; set; } = 14;
 
     public event EventHandler<GraphRow>? RowSelected;
 
-    public void SetRows(IReadOnlyList<GraphRow> newRows, int newMaxLanes)
+    /// <summary>
+    /// Installs a lazy row source. The control only materializes the visible
+    /// rows through CommitGraph.GetRow; it never holds the whole window.
+    /// </summary>
+    public void SetGraph(CommitGraph newGraph)
     {
-        this.rows = newRows;
-        this.maxLanes = newMaxLanes;
+        this.graph = newGraph;
+        this.maxLanes = newGraph.MaxLanes;
         this.selectedIndex = -1;
         this.InvalidateMeasure();
         this.InvalidateVisual();
@@ -75,7 +81,7 @@ public sealed class SwimlaneView : Control
 
     public void ScrollToIndex(int index)
     {
-        if (index < 0 || index >= this.rows.Count)
+        if (index < 0 || index >= this.Count)
         {
             return;
         }
@@ -116,13 +122,13 @@ public sealed class SwimlaneView : Control
 
     private void SelectAt(double y)
     {
-        if (this.rows.Count == 0)
+        if (this.graph is null || this.graph.Count == 0)
         {
             return;
         }
 
         // Clamp: clicks above the first row or below the last still select the nearest commit.
-        var index = Math.Clamp((int)Math.Floor(y / this.RowHeight), 0, this.rows.Count - 1);
+        var index = Math.Clamp((int)Math.Floor(y / this.RowHeight), 0, this.graph.Count - 1);
         if (index == this.selectedIndex)
         {
             return;
@@ -130,18 +136,18 @@ public sealed class SwimlaneView : Control
 
         this.selectedIndex = index;
         this.InvalidateVisual();
-        this.RowSelected?.Invoke(this, this.rows[index]);
+        this.RowSelected?.Invoke(this, this.graph.GetRow(index));
     }
 
     protected override Size MeasureOverride(Size availableSize)
     {
         var width = double.IsInfinity(availableSize.Width) ? 1000 : availableSize.Width;
-        return new Size(width, this.rows.Count * this.RowHeight);
+        return new Size(width, this.Count * this.RowHeight);
     }
 
     public override void Render(DrawingContext context)
     {
-        if (this.rows.Count == 0)
+        if (this.graph is null || this.graph.Count == 0)
         {
             return;
         }
@@ -149,7 +155,7 @@ public sealed class SwimlaneView : Control
         var lanesWidth = Math.Max(1, this.maxLanes) * this.LaneWidth;
 
         var first = 0;
-        var last = this.rows.Count - 1;
+        var last = this.graph.Count - 1;
         var scroll = this.FindAncestorOfType<ScrollViewer>();
         if (scroll is not null)
         {
@@ -157,13 +163,13 @@ public sealed class SwimlaneView : Control
             var offset = scroll.Offset.Y;
             first = Math.Max(0, (int)Math.Floor(offset / this.RowHeight) - 2);
             last = Math.Min(
-                this.rows.Count - 1,
+                this.graph.Count - 1,
                 (int)Math.Ceiling((offset + viewport) / this.RowHeight) + 2);
         }
 
         for (var i = first; i <= last; i++)
         {
-            var row = this.rows[i];
+            var row = this.graph.GetRow(i);
             var top = i * this.RowHeight;
             var middle = top + (this.RowHeight / 2);
 
