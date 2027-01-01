@@ -161,6 +161,7 @@ GitOrbita/
 │   └── History/         # 提交流式图、轨道图、缓存、预热
 ├── Enclave/             # Vue + three.js 星图，构建后嵌入桌面
 ├── tools/ci/            # 布局校验与 Desktop 冒烟
+├── tools/load-probe/    # 加载探针（本地测量，不参与解决方案构建）
 ├── .github/workflows/   # Windows CI
 └── GitOrbita.sln
 ```
