@@ -142,11 +142,11 @@ pwsh tools/ci/smoke-desktop.ps1 -Root . -ScreenshotPath artifacts/ci-smoke.png
 5. Desktop 冒烟；
 6. 上传冒烟截图。
 
-当前测试规模是 532 条：
+当前测试规模是 536 条：
 
 ```text
 Worldline:   23
-Desktop:     32
+Desktop:     36
 Repository: 477
 ```
 
