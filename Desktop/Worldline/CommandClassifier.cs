@@ -87,6 +87,23 @@ public static class CommandClassifier
         var state = await ReadStateAsync(repositoryPath, ct);
         var suggestions = new List<CommandSuggestion>();
 
+        // D32：同一次 SuggestAsync 内，按命令语义归一化请求后缓存分类结果。
+        // 多个定义共享分支/路径/远端选项，或者命令根本不使用选项值时，
+        // 没有必要重复 Clone + 分类。缓存只在本次 state 上有效。
+        var classificationCache = new Dictionary<CommandRequest, CommandClassification>();
+
+        CommandClassification ClassifyCached(CommandRequest request)
+        {
+            var key = ClassificationKey(request);
+            if (!classificationCache.TryGetValue(key, out var cached))
+            {
+                cached = ClassifyState(state, request);
+                classificationCache[key] = cached;
+            }
+
+            return cached;
+        }
+
         var parent = state.HeadAddress is not null &&
                      state.Parents.TryGetValue(state.HeadAddress, out var parents)
             ? parents.FirstOrDefault()
@@ -113,8 +130,7 @@ public static class CommandClassifier
             if ((takesRefName || takesRemote || takesPath) && options is { Count: > 0 })
             {
                 result = options
-                    .Select(option => ClassifyState(
-                        state,
+                    .Select(option => ClassifyCached(
                         new CommandRequest(
                             definition.Kind!.Value,
                             takesRefName ? option : branch,
@@ -128,7 +144,7 @@ public static class CommandClassifier
             }
             else
             {
-                result = ClassifyState(state, request);
+                result = ClassifyCached(request);
             }
             suggestions.Add(new CommandSuggestion(
                 definition,
@@ -222,6 +238,36 @@ public static class CommandClassifier
         return suggestions;
     }
 
+    /// <summary>
+    /// 归一化 CommandRequest，只保留该 CommandKind 实际会读取的字段。
+    ///
+    /// 说明：
+    /// - Inspect / SwitchBranch / Commit / Reset* / Stash* 等不使用参数值，
+    ///   因此所有选项（甚至不同命令定义）归一化到同一个 key，只分类一次；
+    /// - 路径类命令保留 Path；MovePath 还保留 NewPath；
+    /// - 分支/标签类保留 BranchName；远端类保留 RemoteName。
+    ///
+    /// 该归一化是选项去重的基础：同一 key 的 ClassifyState 输出完全一致。
+    /// </summary>
+    private static CommandRequest ClassificationKey(CommandRequest request) =>
+        request.Kind switch
+        {
+            CommandKind.AddPath or CommandKind.UnstagePath or
+            CommandKind.RestorePath or CommandKind.RemovePath =>
+                new CommandRequest(request.Kind, Path: request.Path),
+
+            CommandKind.MovePath =>
+                new CommandRequest(request.Kind, Path: request.Path, NewPath: request.NewPath),
+
+            CommandKind.DeleteBranch or CommandKind.DeleteTag =>
+                new CommandRequest(request.Kind, BranchName: request.BranchName),
+
+            CommandKind.PullMerge or CommandKind.Fetch or CommandKind.PushForce or
+            CommandKind.PruneRefs or CommandKind.RemoveRemote =>
+                new CommandRequest(request.Kind, RemoteName: request.RemoteName),
+
+            _ => new CommandRequest(request.Kind),
+        };
     private static int RiskRank(string verdict) => verdict switch
     {
         "Erase" => 2,
@@ -857,19 +903,32 @@ public static class CommandClassifier
         }
     }
 
+    /// <summary>
+    /// 为一条命令构造 after 世界的轻量副本。
+    ///
+    /// 这里采用 copy-on-write 约定：
+    /// - 所有数组字段（ContentStore / Worktree / Index / Stash / Contents）
+    ///   只共享引用，不复制；
+    /// - Parents 字典也共享引用；
+    /// - 只有 Refs 字典复制，因为 Apply* 允许对 Refs 做原地增删。
+    ///
+    /// 这个约定依赖 Apply* 只"替换"整个数组/字典字段，不做原地写入。
+    /// 如果后续新增的 Apply 方法原地修改共享数组，就会污染 before 世界，
+    /// 也会破坏 D32 的 after 增量复用；新增命令时必须保持"替换而非修改"。
+    /// </summary>
     private static WorldlineData Clone(WorldlineData source) =>
         new()
         {
-            ContentStore = source.ContentStore.ToArray(),
+            // 数组只读共享；Apply* 通过字段赋值生成新数组。
+            ContentStore = source.ContentStore,
+            // Refs 是唯一允许原地修改的字段，必须深复制。
             Refs = new Dictionary<string, string>(source.Refs, StringComparer.Ordinal),
-            Parents = source.Parents.ToDictionary(
-                pair => pair.Key,
-                pair => pair.Value.ToArray(),
-                StringComparer.OrdinalIgnoreCase),
-            Worktree = source.Worktree.ToArray(),
-            Index = source.Index.ToArray(),
-            Stash = source.Stash.ToArray(),
-            Contents = source.Contents.ToArray(),
+            // Parents 只会在 commit/amend/merge 中整体替换成新字典，因此可以共享。
+            Parents = source.Parents,
+            Worktree = source.Worktree,
+            Index = source.Index,
+            Stash = source.Stash,
+            Contents = source.Contents,
         };
 
     private static async Task<RepoState> ReadStateAsync(
