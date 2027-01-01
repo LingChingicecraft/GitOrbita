@@ -478,7 +478,11 @@ public partial class MainWindow : Window
         try
         {
             this.TrackStatus.Begin("正在读取轨道图…");
-            var diagram = await Task.Run(() => TrackBuilder.BuildAsync(path, CancellationToken.None));
+            var trackStore = string.Equals(
+                this.swimlaneRepoPath, path, StringComparison.OrdinalIgnoreCase)
+                ? this.swimlaneGraph?.Store
+                : null;
+            var diagram = await Task.Run(() => TrackBuilder.BuildAsync(path, trackStore, CancellationToken.None));
             this.trackDiagram = diagram;
             this.TrackCanvas.SetDiagram(diagram);
             this.TrackRepoPath.Text = path;

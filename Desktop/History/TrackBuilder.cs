@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using GitOrbita.Repository;
 using GitOrbita.Repository.Session;
 
 namespace GitOrbita.Desktop.History;
@@ -80,7 +81,18 @@ public static class TrackBuilder
     private const double StationSpacing = 58;
     private const double TopMargin = 80;
 
-    public static async Task<TrackDiagram> BuildAsync(string repositoryPath, CancellationToken ct)
+    public static Task<TrackDiagram> BuildAsync(string repositoryPath, CancellationToken ct) =>
+        BuildAsync(repositoryPath, null, ct);
+
+    /// <summary>
+    /// Builds the track diagram against a CommitStore. MainWindow passes the
+    /// already-loaded browse store when it belongs to the same repository;
+    /// otherwise this method loads one through the same contract.
+    /// </summary>
+    public static async Task<TrackDiagram> BuildAsync(
+        string repositoryPath,
+        CommitStore? store,
+        CancellationToken ct)
     {
         var opened = await RepositorySessions.OpenAsync(repositoryPath, ct);
         if (!opened.Succeeded)
@@ -91,10 +103,9 @@ public static class TrackBuilder
 
         await using var session = opened.Session!;
         var snapshot = await session.ReadSnapshotAsync(ct);
-        var commitRecords = await CommitCache.ReadAsync(
+        var commitStore = store ?? await CommitStoreLoader.LoadAsync(
             repositoryPath, session, snapshot, SharedLimits.BrowseWindowCommits, ct);
-        var commitBySha = commitRecords.ToDictionary(
-            record => record.Sha, StringComparer.OrdinalIgnoreCase);
+        var commitBySha = new Dictionary<string, TrackCommit?>(StringComparer.OrdinalIgnoreCase);
         var headName = snapshot.HeadBranch;
 
         var branches = snapshot.LocalBranches
@@ -108,20 +119,32 @@ public static class TrackBuilder
             .ToList();
 
         // Reachable from HEAD: used for the "hide merged" filter.
-        async Task<CommitRecord?> ReadCommitAsync(string sha)
+        // The store is the preferred source; a branch tip outside the browse
+        // window falls back to the repository session instead of faking a row.
+        async Task<TrackCommit?> ReadCommitAsync(string sha)
         {
             if (commitBySha.TryGetValue(sha, out var cached))
             {
                 return cached;
             }
 
-            var loaded = await session.ReadCommitAsync(sha, ct);
-            if (loaded is not null)
+            TrackCommit? commit = null;
+            if (ContentAddress.TryParse(sha, out var oid) &&
+                commitStore.TryGetRow(oid, out var row))
             {
-                commitBySha[sha] = loaded;
+                commit = FromStore(commitStore, row);
+            }
+            else
+            {
+                var loaded = await session.ReadCommitAsync(sha, ct);
+                if (loaded is not null)
+                {
+                    commit = FromRecord(loaded);
+                }
             }
 
-            return loaded;
+            commitBySha[sha] = commit;
+            return commit;
         }
 
         var headReachable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -169,7 +192,7 @@ public static class TrackBuilder
                 IsMerged = !string.IsNullOrEmpty(snapshot.HeadAddress) &&
                            !string.Equals(branch.Address, snapshot.HeadAddress, StringComparison.OrdinalIgnoreCase) &&
                            headReachable.Contains(branch.Address),
-                TipTime = tipCommit?.Committer.Date,
+                TipTime = tipCommit?.Time,
             });
 
             // A branch whose tip is already part of an earlier track still gets its own station.
@@ -182,8 +205,8 @@ public static class TrackBuilder
                         Sha = branch.Address,
                         ShortSha = branch.Address[..7],
                         Subject = tipCommit.Subject,
-                        Author = tipCommit.Author.Name,
-                        Time = tipCommit.Committer.Date,
+                        Author = tipCommit.Author,
+                        Time = tipCommit.Time,
                         Track = track,
                         Parents = tipCommit.Parents.ToArray(),
                     });
@@ -219,8 +242,8 @@ public static class TrackBuilder
                     Sha = sha,
                     ShortSha = sha[..7],
                     Subject = commit.Subject,
-                    Author = commit.Author.Name,
-                    Time = commit.Committer.Date,
+                    Author = commit.Author,
+                    Time = commit.Time,
                     Track = track,
                     Parents = commit.Parents.ToArray(),
                 });
@@ -228,7 +251,7 @@ public static class TrackBuilder
                 lastSha = sha;
                 steps++;
 
-                if (commit.Parents.Count == 0)
+                if (commit.Parents.Length == 0)
                 {
                     break;
                 }
@@ -347,6 +370,44 @@ public static class TrackBuilder
             Height = TopMargin + (ordered.Count * StationSpacing) + 80,
         };
     }
+
+    /// <summary>
+    /// Project one stored row into the small view object used by the track
+    /// builder. TrackStation itself is still a view model; CommitStore stays
+    /// SoA and is never expanded into one such object per row here.
+    /// </summary>
+    private static TrackCommit FromStore(CommitStore store, int row)
+    {
+        var parents = new string[store.ParentCount(row)];
+        for (var index = 0; index < parents.Length; index++)
+        {
+            parents[index] = store.Parent(row, index).Oid.ToString();
+        }
+
+        return new TrackCommit(
+            store.Sha(row).ToString(),
+            parents,
+            store.Subject(row),
+            store.AuthorName(row),
+            store.CommitterTime(row));
+    }
+
+    /// <summary>Projects a commit read outside the browse window.</summary>
+    private static TrackCommit FromRecord(CommitRecord record) =>
+        new(
+            record.Sha,
+            record.Parents.ToArray(),
+            record.Subject,
+            record.Author.Name,
+            record.Committer.Date);
+
+    /// <summary>Small view object used only inside this builder.</summary>
+    private sealed record TrackCommit(
+        string Sha,
+        string[] Parents,
+        string Subject,
+        string Author,
+        DateTimeOffset Time);
 
     private sealed record BranchView(string Name, string Address, bool IsRemote);
 }
