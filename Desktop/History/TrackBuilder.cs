@@ -72,8 +72,10 @@ public sealed class TrackDiagram
 /// </summary>
 public static class TrackBuilder
 {
-    private const int MaxStations = SharedLimits.MaxTrackStations;
-    private const int MaxPerTrack = SharedLimits.MaxTrackPerTrack;
+    // 轨道图属于“浏览窗口”：提交枚举、站点数、每轨站点数都共用这一层上限，
+    // 不借用体检窗口或星图渲染上限。
+    private const int MaxStations = SharedLimits.BrowseWindowCommits;
+    private const int MaxPerTrack = SharedLimits.BrowseWindowCommits;
     public const double TrackWidth = 240;
     private const double StationSpacing = 58;
     private const double TopMargin = 80;
@@ -90,7 +92,7 @@ public static class TrackBuilder
         await using var session = opened.Session!;
         var snapshot = await session.ReadSnapshotAsync(ct);
         var commitRecords = await CommitCache.ReadAsync(
-            repositoryPath, session, snapshot, SharedLimits.MaxGraphRows, ct);
+            repositoryPath, session, snapshot, SharedLimits.BrowseWindowCommits, ct);
         var commitBySha = commitRecords.ToDictionary(
             record => record.Sha, StringComparer.OrdinalIgnoreCase);
         var headName = snapshot.HeadBranch;
@@ -127,7 +129,7 @@ public static class TrackBuilder
         {
             var queue = new Queue<string>();
             queue.Enqueue(snapshot.HeadAddress);
-            while (queue.Count > 0 && headReachable.Count < SharedLimits.MaxGraphRows)
+            while (queue.Count > 0 && headReachable.Count < SharedLimits.BrowseWindowCommits)
             {
                 ct.ThrowIfCancellationRequested();
                 var sha = queue.Dequeue();

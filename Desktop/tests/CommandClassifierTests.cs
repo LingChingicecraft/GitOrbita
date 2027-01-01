@@ -58,7 +58,7 @@ public sealed class CommandClassifierTests
     [Test]
     public async Task FiftyThousandCommitClosureIsMarkedIncomplete()
     {
-        var repo = this.CreateRepositoryWithEmptyCommits(SharedLimits.MaxClosureCommits + 1);
+        var repo = this.CreateRepositoryWithEmptyCommits(SharedLimits.CheckupWindowCommits + 1);
         var result = await CommandClassifier.ClassifyAsync(
             repo,
             new CommandRequest(CommandKind.ResetMixed));

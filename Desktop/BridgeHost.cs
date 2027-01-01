@@ -30,7 +30,7 @@ namespace GitOrbita.Desktop;
 /// </summary>
 internal sealed class BridgeHost : IAsyncDisposable
 {
-    private const int MaxNodes = SharedLimits.MaxStarNodes;
+    private const int RenderMaxNodes = SharedLimits.RenderMaxNodes;
     private const int PreviewNodes = 1000;
     private const int ChunkSize = 1000;
 
@@ -203,7 +203,7 @@ internal sealed class BridgeHost : IAsyncDisposable
 
         await SendParamsAsync(socket, sent, ct);
 
-        var maxNodes = Math.Clamp(this.parameters.Layout.MaxNodes, 1, MaxNodes);
+        var maxNodes = Math.Clamp(this.parameters.Layout.MaxNodes, 1, RenderMaxNodes);
         StarGraph? preview = null;
 
         if (maxNodes > PreviewNodes)
@@ -262,7 +262,7 @@ internal sealed class BridgeHost : IAsyncDisposable
                     Console.WriteLine("RELOAD");
                     Console.Out.Flush();
                     await SendParamsAsync(socket, sent, ct);
-                    var reloadMaxNodes = Math.Clamp(this.parameters.Layout.MaxNodes, 1, MaxNodes);
+                    var reloadMaxNodes = Math.Clamp(this.parameters.Layout.MaxNodes, 1, RenderMaxNodes);
                     var reloadGraph = await StarMapBuilder.BuildAsync(
                         this.RepositoryPath, reloadMaxNodes, ct, this.parameters.Layout);
                     await SendGraphAsync(socket, reloadGraph, sent, ct, true);

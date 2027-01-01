@@ -15,11 +15,11 @@ namespace GitOrbita.Desktop.History;
 /// </summary>
 public static class PrewarmService
 {
-    /// <summary>星图/内容预热覆盖的提交数；与模型闭包上限一致。</summary>
-    public const int GraphCommitLimit = SharedLimits.MaxClosureCommits;
+    /// <summary>星图预热只覆盖到渲染上限所需的提交。</summary>
+    public const int StarMapCommitLimit = SharedLimits.RenderMaxNodes;
 
-    /// <summary>命令面板预热需要多读一条，用来判断是否超过上限。</summary>
-    public const int CommandCommitLimit = SharedLimits.ReadCommitsLimit;
+    /// <summary>命令面板预热需要多读一条，用来判断是否超过体检窗口。</summary>
+    public const int CheckupCommitLimit = SharedLimits.ReadCommitsLimit;
 
     private static readonly object Gate = new();
     private static readonly Dictionary<string, Task> Running = new(StringComparer.Ordinal);
@@ -44,7 +44,7 @@ public static class PrewarmService
             async ct =>
             {
                 await Task.Delay(2500, ct).ConfigureAwait(false);
-                await WarmCommitsAsync(repositoryPath, CommandCommitLimit, ct).ConfigureAwait(false);
+                await WarmCommitsAsync(repositoryPath, CheckupCommitLimit, ct).ConfigureAwait(false);
                 await WarmContentsAsync(repositoryPath, ct).ConfigureAwait(false);
             });
     }
@@ -55,7 +55,7 @@ public static class PrewarmService
             "command:" + repositoryPath,
             async (path, ct) =>
             {
-                await WarmCommitsAsync(path, CommandCommitLimit, ct).ConfigureAwait(false);
+                await WarmCommitsAsync(path, CheckupCommitLimit, ct).ConfigureAwait(false);
                 await WarmContentsAsync(path, ct).ConfigureAwait(false);
             });
 
@@ -63,7 +63,7 @@ public static class PrewarmService
         StartForCurrent(
             repositoryPath,
             "star:" + repositoryPath,
-            (path, ct) => WarmCommitsAsync(path, GraphCommitLimit, ct));
+            (path, ct) => WarmCommitsAsync(path, StarMapCommitLimit, ct));
 
     public static void Cancel()
     {
@@ -177,10 +177,10 @@ public static class PrewarmService
             repositoryPath,
             session,
             snapshot,
-            CommandCommitLimit,
+            CheckupCommitLimit,
             ct).ConfigureAwait(false);
         var treeRoots = commits
-            .Take(GraphCommitLimit)
+            .Take(SharedLimits.CheckupWindowCommits)
             .Select(record => record.TreeRoot)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -190,7 +190,7 @@ public static class PrewarmService
         }
 
         var stashes = await session.ReadStashesAsync(ct).ConfigureAwait(false);
-        var key = ContentClosureKey.Build(snapshot, stashes, GraphCommitLimit);
+        var key = ContentClosureKey.Build(snapshot, stashes, SharedLimits.CheckupWindowCommits);
         await TreeClosureCache.ReadAsync(session, treeRoots, key, ct).ConfigureAwait(false);
     }
 }

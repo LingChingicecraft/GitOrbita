@@ -33,8 +33,8 @@ interface RenderState {
 
 const presets = (presetsJson as { presets: { name: string; layout: LayoutParameters; render?: RenderState }[] }).presets;
 
-/** 与后端 SharedLimits.MaxStarNodes 保持一致；星图节点上限。 */
-const MAX_STAR_NODES = 50000;
+/** 与后端 SharedLimits.RenderMaxNodes 保持一致；星图渲染上限，独立于浏览/体检窗口。 */
+const MAX_RENDER_NODES = 50000;
 const fallbackLayout: LayoutParameters = {
   stepDegrees: 47,
   radiusMin: 0.08,
@@ -294,7 +294,7 @@ async function saveLayout(): Promise<void> {
   const step = Number(layout.value.stepDegrees);
   layout.value.stepDegrees = Number.isFinite(step) ? Math.min(3600, Math.max(0, step)) : 0;
   const maxNodes = Number(layout.value.maxNodes);
-  layout.value.maxNodes = Number.isFinite(maxNodes) ? Math.min(MAX_STAR_NODES, Math.max(1, Math.round(maxNodes))) : 3000;
+  layout.value.maxNodes = Number.isFinite(maxNodes) ? Math.min(MAX_RENDER_NODES, Math.max(1, Math.round(maxNodes))) : 3000;
   const radiusMode = String(layout.value.radiusMode || 'angle').toLowerCase();
   layout.value.radiusMode = ['angle', 'index', 'archimedean', 'fermat'].includes(radiusMode)
     ? radiusMode

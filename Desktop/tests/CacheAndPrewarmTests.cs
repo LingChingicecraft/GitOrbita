@@ -195,7 +195,7 @@ public sealed class CacheAndPrewarmTests
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var keyMaterial = ContentClosureKey.Build(
-            snapshot, Array.Empty<StashInfo>(), SharedLimits.MaxClosureCommits);
+            snapshot, Array.Empty<StashInfo>(), SharedLimits.CheckupWindowCommits);
 
         var first = await TreeClosureCache.ReadAsync(
             session, roots, keyMaterial, CancellationToken.None);
@@ -236,7 +236,7 @@ public sealed class CacheAndPrewarmTests
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var key = ContentClosureKey.Build(
-            firstSnapshot, Array.Empty<StashInfo>(), SharedLimits.MaxClosureCommits);
+            firstSnapshot, Array.Empty<StashInfo>(), SharedLimits.CheckupWindowCommits);
 
         var tasks = new[]
         {
@@ -276,7 +276,7 @@ public sealed class CacheAndPrewarmTests
         Assert.That(opened.Succeeded, Is.True, opened.Error?.Message);
         await using var session = opened.Session!;
         var before = await session.ReadSnapshotAsync();
-        var beforeKey = ContentClosureKey.Build(before, Array.Empty<StashInfo>(), SharedLimits.MaxClosureCommits);
+        var beforeKey = ContentClosureKey.Build(before, Array.Empty<StashInfo>(), SharedLimits.CheckupWindowCommits);
 
         WriteFile(repo, "change.txt", "change\n");
         Git(repo, "add", "change.txt");
@@ -286,7 +286,7 @@ public sealed class CacheAndPrewarmTests
         Assert.That(reopened.Succeeded, Is.True, reopened.Error?.Message);
         await using var afterSession = reopened.Session!;
         var after = await afterSession.ReadSnapshotAsync();
-        var afterKey = ContentClosureKey.Build(after, Array.Empty<StashInfo>(), SharedLimits.MaxClosureCommits);
+        var afterKey = ContentClosureKey.Build(after, Array.Empty<StashInfo>(), SharedLimits.CheckupWindowCommits);
 
         Assert.That(afterKey, Is.Not.EqualTo(beforeKey));
     }

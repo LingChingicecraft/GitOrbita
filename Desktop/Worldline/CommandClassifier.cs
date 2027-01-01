@@ -980,7 +980,7 @@ public static class CommandClassifier
             repositoryPath, session, snapshot, SharedLimits.ReadCommitsLimit, ct);
         foreach (var record in commits)
         {
-            if (commitsVisited >= SharedLimits.MaxClosureCommits)
+            if (commitsVisited >= SharedLimits.CheckupWindowCommits)
             {
                 commitsTruncated = true;
                 break;
@@ -1040,7 +1040,7 @@ public static class CommandClassifier
             }
         }
 
-        var closureKey = ContentClosureKey.Build(snapshot, stashes, SharedLimits.MaxClosureCommits);
+        var closureKey = ContentClosureKey.Build(snapshot, stashes, SharedLimits.CheckupWindowCommits);
         var contentsArray = await TreeClosureCache.ReadAsync(
             session, treeRoots, closureKey, ct);
 
