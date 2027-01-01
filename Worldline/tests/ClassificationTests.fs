@@ -379,6 +379,24 @@ type ClassificationTests() =
             Classification.classifyDetailed before after,
             Is.EqualTo((Advance, true, true)))
     [<Test>]
+    member _.``classifyPrepared agrees with classifyDetailed``() =
+        // 属性测试：调用方缓存 before 的 H/G/Rec 后，结果必须与普通路径完全一致。
+        let property (before: World) (after: World) =
+            let beforeReachable = World.reachable before
+            let beforeGuarantees = World.guaranteedFrom beforeReachable before
+            let beforeHoldings = World.holdings before
+            let expected = Classification.classifyDetailed before after
+            let actual =
+                Classification.classifyPrepared
+                    before
+                    beforeReachable
+                    beforeGuarantees
+                    beforeHoldings
+                    after
+            actual = expected
+
+        Check.One(Config.value, property)
+    [<Test>]
     member _.``v3 contents are not commits``() =
         let world =
             { ContentStore = set [ "c1"; "tree"; "blob" ]

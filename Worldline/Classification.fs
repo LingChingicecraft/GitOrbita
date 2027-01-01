@@ -1,4 +1,4 @@
-namespace GitOrbita.Worldline
+﻿namespace GitOrbita.Worldline
 
 /// <summary>
 /// The two independent monotonic predicates and the three-way classification.
@@ -14,6 +14,76 @@ module Classification =
         Set.isSubset (World.holdings before) (World.holdings after)
 
     /// <summary>
+    /// 用调用方缓存的 before 集合完成分类。
+    ///
+    /// 这是 D32 的增量入口：
+    /// - before 的 H/G/Rec 由 WorldSnapshot 只算一次；
+    /// - after 的 H 在 refs 未变时直接复用；
+    /// - after 的 G/Rec 在对应 F# 集合按引用相等时直接复用；
+    /// - 其余情况才真正构造 after 的集合。
+    ///
+    /// 所有复用都依赖 F# Set/Map 的不可变性，以及 after 世界对未改字段
+    /// 共享 before 引用（copy-on-write Clone）的约定。
+    /// </summary>
+    let classifyPrepared
+        (before: World)
+        (beforeReachable: Set<Hash>)
+        (beforeGuarantees: Set<Hash>)
+        (beforeHoldings: Set<Hash>)
+        (after: World) : Verdict * bool * bool =
+        // refs 相同意味着提交图的可达集合相同，直接复用 before 的 H。
+        let afterReachable =
+            if before.Refs = after.Refs then
+                beforeReachable
+            else
+                World.reachable after
+
+        // G(after) 只有在 H 与所有内容来源都没变时才复用 beforeG；
+        // 否则用增量后的字段重新求并集。
+        let afterGuarantees =
+            if obj.ReferenceEquals(afterReachable, beforeReachable) &&
+               obj.ReferenceEquals(after.Contents, before.Contents) &&
+               obj.ReferenceEquals(after.Worktree, before.Worktree) &&
+               obj.ReferenceEquals(after.Index, before.Index) &&
+               obj.ReferenceEquals(after.Stash, before.Stash) then
+                beforeGuarantees
+            else
+                World.guaranteedFrom afterReachable after
+
+        // Rec(after) 只看对象库、工作区和索引；三者都没变时直接复用。
+        let afterHoldings =
+            if obj.ReferenceEquals(after.ContentStore, before.ContentStore) &&
+               obj.ReferenceEquals(after.Worktree, before.Worktree) &&
+               obj.ReferenceEquals(after.Index, before.Index) then
+                beforeHoldings
+            else
+                World.holdings after
+
+        // 复用同一个集合对象时，包含关系恒为真，不必再比较。
+        let guarantees =
+            if obj.ReferenceEquals(beforeGuarantees, afterGuarantees) then
+                true
+            else
+                Set.isSubset beforeGuarantees afterGuarantees
+
+        let holdings =
+            if obj.ReferenceEquals(beforeHoldings, afterHoldings) then
+                true
+            else
+                Set.isSubset beforeHoldings afterHoldings
+
+        // 档位公式不变：先问 Rec，再问 G。
+        let verdict =
+            if not holdings then
+                Erase
+            elif not guarantees then
+                Rewrite
+            else
+                Advance
+
+        verdict, guarantees, holdings
+
+    /// <summary>
     /// 一次算完 G(before)、G(after)、Rec(before)、Rec(after)，返回：
     /// (档位, G 单调, Rec 单调)。
     ///
@@ -27,34 +97,11 @@ module Classification =
     /// commit/amend/merge 节点，但 refs 没变时 H 仍然不变。
     /// </summary>
     let classifyDetailed (before: World) (after: World) : Verdict * bool * bool =
-        // before 的可达提交；after 在 refs 相同的情况下直接复用。
+        // before 的三个集合先算一次；没有快照的普通调用也走同一套增量逻辑。
         let beforeReachable = World.reachable before
-        let afterReachable =
-            if before.Refs = after.Refs then
-                beforeReachable
-            else
-                World.reachable after
-
-        // G 与 Rec 都只从已算好的 H 派生，不再重复遍历。
-        let beforeG = World.guaranteedFrom beforeReachable before
-        let afterG = World.guaranteedFrom afterReachable after
-        let beforeRec = World.holdings before
-        let afterRec = World.holdings after
-
-        // 两个单调谓词：集合包含关系。
-        let guarantees = Set.isSubset beforeG afterG
-        let holdings = Set.isSubset beforeRec afterRec
-
-        // 档位公式不变：先问 Rec，再问 G。
-        let verdict =
-            if not holdings then
-                Erase
-            elif not guarantees then
-                Rewrite
-            else
-                Advance
-
-        verdict, guarantees, holdings
+        let beforeGuarantees = World.guaranteedFrom beforeReachable before
+        let beforeHoldings = World.holdings before
+        classifyPrepared before beforeReachable beforeGuarantees beforeHoldings after
 
     /// <summary>
     /// Adv = Gmon ∧ RecMon; Rw = ¬Gmon ∧ RecMon; Er = ¬RecMon.
