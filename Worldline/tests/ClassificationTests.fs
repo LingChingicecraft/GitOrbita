@@ -381,6 +381,10 @@ type ClassificationTests() =
     [<Test>]
     member _.``classifyPrepared agrees with classifyDetailed``() =
         // 属性测试：调用方缓存 before 的 H/G/Rec 后，结果必须与普通路径完全一致。
+        // 这条性质覆盖了 D32 的增量路径：
+        // - before 的 H/G/Rec 由调用方传入；
+        // - after 可能共享 before 的某些 F# 集合引用；
+        // - 无论走哪条复用分支，都必须与没有缓存的 classifyDetailed 相同。
         let property (before: World) (after: World) =
             let beforeReachable = World.reachable before
             let beforeGuarantees = World.guaranteedFrom beforeReachable before

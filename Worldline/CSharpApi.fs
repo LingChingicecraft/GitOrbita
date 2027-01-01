@@ -90,6 +90,8 @@ type CSharpApi =
 
         /// 两个引用相同，就复用 before 中对应的 F# 集合；
         /// 否则把新数组转成集合。
+        /// 这条规则只在 copy-on-write 约定成立时安全：
+        /// 未修改的字段必须保持和 before 同一个数组/字典引用。
         let reuseSet (current: string[]) (previous: string[]) (cached: Set<Hash>) : Set<Hash> =
             if obj.ReferenceEquals(current, previous) then
                 cached
@@ -97,6 +99,7 @@ type CSharpApi =
                 current |> Set.ofArray
 
         /// Parents 是字典，引用相同且未修改时复用 before 的 Commits Map。
+        /// 50k 提交的 Parents 转换是 ToWorld 的大头之一，命中引用比较时省掉整张 Map。
         let commits =
             if obj.ReferenceEquals(after.Parents, beforeData.Parents) then
                 before.Commits
@@ -131,6 +134,13 @@ type CSharpApi =
     /// <summary>
     /// 用准备好的 before 快照分类；只转换 after 中真正变化的字段，
     /// 并复用快照里的 H/G/Rec。
+    ///
+    /// 调用约定：
+    /// - snapshot 必须来自同一仓库状态的 before；
+    /// - after 必须由 copy-on-write Clone 产生，未改字段与 before 共享引用；
+    /// - 不要在两次分类之间修改 snapshot.Data 指向的数组/字典；
+    /// - 如果 after 的某个字段被替换成新数组，ToWorldIncremental 会走完整转换，
+    ///   不会错误地复用旧集合。
     /// </summary>
     static member ClassifyPrepared(snapshot: WorldSnapshot, after: WorldData) : ClassificationResult =
         let afterWorld = CSharpApi.ToWorldIncremental(snapshot, after)
@@ -141,6 +151,7 @@ type CSharpApi =
                 snapshot.Guarantees
                 snapshot.Holdings
                 afterWorld
+        // F# 的判决类型转回协议/UI 使用的字符串；映射与旧入口保持一致。
         let verdictText =
             match verdict with
             | Advance -> "Advance"
@@ -150,6 +161,7 @@ type CSharpApi =
 
     /// <summary>
     /// 旧入口：两边都转换。保留给没有快照的调用方和对照测试。
+    /// 它内部走 Prepare + ClassifyPrepared，确保新旧路径共享同一套判定公式。
     /// </summary>
     static member Classify(before: WorldData, after: WorldData) : ClassificationResult =
         let snapshot = CSharpApi.Prepare(before)

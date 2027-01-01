@@ -94,6 +94,8 @@ public static class CommandClassifier
 
         CommandClassification ClassifyCached(CommandRequest request)
         {
+            // 归一化后的 key 只保留该 Kind 实际读取的字段。
+            // 第一次命中时真正分类，后续相同语义的选项/定义直接复用结果。
             var key = ClassificationKey(request);
             if (!classificationCache.TryGetValue(key, out var cached))
             {
@@ -382,6 +384,8 @@ public static class CommandClassifier
                 throw new ArgumentOutOfRangeException(nameof(request));
         }
 
+        // after 是 copy-on-write 的轻量副本；未改字段与 before 共享引用，
+        // 因此 F# 侧可以按引用复用 before 的集合，而不是每次完整 ToWorld。
         var result = WorldlineApi.ClassifyPrepared(state.PreparedWorld, after);
         var changedRefs = before.Refs.Keys
             .Union(after.Refs.Keys, StringComparer.Ordinal)

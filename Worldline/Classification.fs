@@ -32,6 +32,7 @@ module Classification =
         (beforeHoldings: Set<Hash>)
         (after: World) : Verdict * bool * bool =
         // refs 相同意味着提交图的可达集合相同，直接复用 before 的 H。
+        // 这是 D32 的第二个复用点：多分支仓库里大多数命令不改 refs。
         let afterReachable =
             if before.Refs = after.Refs then
                 beforeReachable
@@ -40,6 +41,7 @@ module Classification =
 
         // G(after) 只有在 H 与所有内容来源都没变时才复用 beforeG；
         // 否则用增量后的字段重新求并集。
+        // 这里的 ReferenceEquals 依赖 F# Set 不可变 + C# 侧共享未改数组。
         let afterGuarantees =
             if obj.ReferenceEquals(afterReachable, beforeReachable) &&
                obj.ReferenceEquals(after.Contents, before.Contents) &&
@@ -60,6 +62,7 @@ module Classification =
                 World.holdings after
 
         // 复用同一个集合对象时，包含关系恒为真，不必再比较。
+        // 这一步把集合比较从 O(n) 降到引用比较。
         let guarantees =
             if obj.ReferenceEquals(beforeGuarantees, afterGuarantees) then
                 true
