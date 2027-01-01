@@ -142,11 +142,11 @@ pwsh tools/ci/smoke-desktop.ps1 -Root . -ScreenshotPath artifacts/ci-smoke.png
 5. Desktop 冒烟；
 6. 上传冒烟截图。
 
-当前测试规模是 520 条：
+当前测试规模是 532 条：
 
 ```text
-Worldline:   16
-Desktop:     27
+Worldline:   23
+Desktop:     32
 Repository: 477
 ```
 
@@ -161,7 +161,6 @@ GitOrbita/
 │   └── History/         # 提交流式图、轨道图、缓存、预热
 ├── Enclave/             # Vue + three.js 星图，构建后嵌入桌面
 ├── tools/ci/            # 布局校验与 Desktop 冒烟
-├── DeveloperDocuments/  # 决策、开发记录、架构分析
 ├── .github/workflows/   # Windows CI
 └── GitOrbita.sln
 ```
