@@ -6,6 +6,21 @@ using NUnit.Framework;
 
 namespace GitOrbita.Desktop.Tests;
 
+// These tests pin the storage contract rather than the renderer:
+//
+// 1. Rows are topological (child before parent), and a Loaded edge always has
+//    a row number greater than its child's row number.
+// 2. A single-parent chain occupies one lane and the projection reconstructs
+//    LanesBefore/LanesAfter from checkpoints without stored per-row arrays.
+// 3. Missing and Boundary are different facts: a complete window can say the
+//    parent object is absent, while a truncated window must say the parent is
+//    merely outside the requested window.
+// 4. Duplicate ref identities from the snapshot are deduplicated, not thrown.
+//
+// The fixture builds CommitRecord-shaped inputs directly so the tests do not
+// depend on a temporary Git repository or on the GUI. This also keeps the
+// contract independent of the loader optimization that will replace the
+// current CommitCache source later.
 [TestFixture]
 public sealed class CommitStoreTests
 {

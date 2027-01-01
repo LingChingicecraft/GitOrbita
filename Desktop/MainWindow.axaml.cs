@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
@@ -26,6 +26,26 @@ using GitOrbita.Desktop.Theme;
 
 namespace GitOrbita.Desktop;
 
+// MainWindow keeps a CommitGraph, not a parallel list of GraphRow objects. The
+// graph is the view over CommitStore + GraphProjection; this window only owns
+// the current graph and the selected summary row. The integration points are:
+//
+// - LoadRepositoryAsync: build the graph, install it in SwimlaneView, and set
+//   swimlaneGraph so navigation and the track tab can reuse the same store.
+// - NavigateToCommitAsync: use CommitGraph.FindRow (OID index lookup) instead
+//   of linearly scanning a row list. An out-of-window SHA still opens the
+//   detail panel directly, preserving the old behavior.
+// - ShowDetail: the swimlane hands over a summary GraphRow; the detail panel
+//   paints its header and loads body/committer on demand.
+// - LoadTracksAsync: when the track tab points at the same repository as the
+//   flow tab, pass the already-built store to TrackBuilder. The store is
+//   immutable after load, so no copy or lock is needed across tabs; a missing
+//   or different-repository store makes TrackBuilder load its own through the
+//   same contract.
+//
+// These changes are deliberately UI-local. Domain code (CommitGraphBuilder,
+// TrackBuilder, CommitStoreLoader) stays unaware of MainWindow and of which
+// tab is active.
 public partial class MainWindow : Window
 {
     private bool starMapAttached;

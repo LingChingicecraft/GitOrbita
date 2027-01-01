@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Avalonia;
@@ -11,6 +11,27 @@ using GitOrbita.Desktop.Theme;
 
 namespace GitOrbita.Desktop.Controls;
 
+// This control used to hold IReadOnlyList<GraphRow> for the whole browse
+// window. That list was itself a per-commit object graph, independent of the
+// CommitStore it was built from. The D34 flow integration changes the input to
+// CommitGraph and asks for rows only while painting the visible viewport:
+//
+// - MeasureOverride uses CommitGraph.Count for the scroll extent.
+// - Render asks CommitGraph.GetRow(i) for first..last, never for all rows.
+// - SelectAt asks for one row when the user clicks, and RowSelected still
+//   carries a GraphRow so the detail panel code does not need to know about the
+//   store. The row is a temporary view; the authoritative commit columns stay
+//   in CommitStore.
+//
+// The control deliberately does not cache lanes or commit strings. CommitGraph
+// owns the bounded view cache and GraphProjection owns lane checkpoints, so a
+// theme repaint or viewport change does not turn this control into a second
+// storage layer. Keeping it stateless beyond selection/graph is what makes the
+// lazy-row contract testable.
+//
+// The lane drawing algorithm below is unchanged: LanesBefore/LanesAfter still
+// drive vertical segments and parent curves. Only the ownership of the rows
+// changed, which keeps the visual result stable while the storage moves to SoA.
 /// <summary>
 /// Swimlane graph renderer (git log --graph style): one row per commit, one column per lane.
 /// </summary>
@@ -122,6 +143,13 @@ public sealed class SwimlaneView : Control
 
     private void SelectAt(double y)
     {
+        // The control maps a pointer Y coordinate to a row index, not to a
+        // stored GraphRow. This is the same row height math as before; the
+        // difference is that only the clicked row is materialized.
+        //
+        // Clicking above the first row or below the last row clamps to the
+        // nearest commit. That behavior is intentionally preserved because the
+        // detail panel and keyboard-free mouse navigation rely on it.
         if (this.graph is null || this.graph.Count == 0)
         {
             return;
@@ -154,6 +182,13 @@ public sealed class SwimlaneView : Control
 
         var lanesWidth = Math.Max(1, this.maxLanes) * this.LaneWidth;
 
+        // Only rows intersecting the viewport are requested from CommitGraph.
+        // A two-row margin keeps partial rows at the top/bottom painted when
+        // the scroll position is between row boundaries.
+        //
+        // This is the main UI-side memory guard: a million-row graph never
+        // becomes a million-row GraphRow list; it is a scroll extent plus a
+        // viewport-sized set of temporary views.
         var first = 0;
         var last = this.graph.Count - 1;
         var scroll = this.FindAncestorOfType<ScrollViewer>();

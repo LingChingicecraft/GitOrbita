@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,6 +11,21 @@ using GitOrbita.Desktop.History;
 
 namespace GitOrbita.Desktop.Controls;
 
+// The flow graph now hands this panel summary rows whose Body and Committer
+// fields are intentionally empty (they are not CommitStore hot columns). The
+// panel therefore has two display paths:
+//
+// 1. ShowSummary: paint subject, author, timestamps, parents and refs from the
+//    summary immediately, start the diff, then load the full commit in the
+//    background and fill body/committer/email. A version counter and a
+//    CancellationTokenSource make an older selection lose to a newer one.
+// 2. ShowRow: paint a fully loaded row (used when navigation opens a commit
+//    outside the current browse window). It cancels any in-flight summary load.
+//
+// Diff loading is independent of metadata loading. A metadata refresh must not
+// restart the diff, and a diff failure must not erase the commit header. The
+// metadata request reads only the selected SHA; it never asks the graph to
+// materialize detail fields for other rows.
 /// <summary>
 /// Reusable commit detail panel: metadata, changed files and the diff viewer.
 /// </summary>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -8,6 +8,25 @@ using GitOrbita.Repository.Session;
 
 namespace GitOrbita.Desktop.History;
 
+// TrackBuilder still produces view-model objects (TrackInfo, TrackStation,
+// TrackTurnout, TrackDiagram), but the commit data behind them now comes from
+// CommitStore instead of a private CommitCache list. Two details matter:
+//
+// - A store may be passed in by MainWindow when the track tab is showing the
+//   same repository as the flow tab. That reuses the already-built browse
+//   window and avoids loading the same commits twice. The store is immutable
+//   after CommitStoreLoader returns, so sharing it across the two tabs is safe.
+// - A branch tip can be outside the browse window. In that case the helper
+//   reads the single commit from the repository session instead of inventing a
+//   row in the store. The station is still added so branch navigation continues
+//   to work; its commit data just comes from the fallback path.
+//
+// The track builder's own reachability caches remain string-keyed because
+// TrackStation and TrackTurnout already use SHAs for UI identity. The CommitStore
+// boundary is still SoA: the helper projects one stored row into the small
+// TrackCommit view object only when that branch/commit actually needs a station.
+// A future track projection can replace these view objects with a row source,
+// but the commit columns will not need to change.
 public sealed class TrackStation
 {
     public required string Sha { get; init; }
