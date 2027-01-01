@@ -70,7 +70,6 @@ internal static class TestUtilities
             {
                 // Known upstream leak: a pack stream borrowed from FileStreamCache at
                 // disposal time is not closed (cache.Dispose only drains the LRU list).
-                // Recorded as a deviation in GitOrbita开发记录.md (R-24 candidate).
                 return;
             }
         }
