@@ -10,6 +10,7 @@
 using GitOrbita.Repository.Collections;
 using GitOrbita.Repository.IO;
 using GitOrbita.Repository.Primitive;
+using GitOrbita.Repository.Session;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -832,6 +833,106 @@ internal static class RepositoryAccessor
         {
             throw new InvalidDataException(
                 "Invalid commit object format: Step=3");
+        }
+    }
+
+    // D37 direct commit-header read. This is the low-level half of the direct
+    // browse loader: it reads the commit object bytes once and hands them to
+    // CommitHeaderParser, which constructs only the fields CommitStore needs.
+    //
+    // The old ReadCommitAsync above is intentionally left in place for detail,
+    // command-checkup, cache and star consumers. Those callers need the full
+    // message/tree/committer identity, so changing that method would trade one
+    // consumer's allocation profile for another's. The direct path is selected
+    // by the browse-store loader rather than by repository size or a config
+    // switch (workspace rule 3).
+    //
+    // Missing objects return null, matching ReadCommitAsync and the D3
+    // contract. A wrong object type, an over-large length, or a stream that
+    // ends before Length are explicit failures: a commit row must never be
+    // fabricated from partial content (R-17/R-9). The offset is an int because
+    // the whole object is read into a pooled buffer; the check against
+    // int.MaxValue keeps that invariant explicit (R-24).
+    public static async ValueTask<CommitHeader?> ReadCommitHeaderAsync(
+        Repository repository,
+        ContentAddress address,
+        CancellationToken ct)
+    {
+        var accessor = GetContentReader(repository);
+        // disableCaching=true is intentional for this path: each commit object
+        // is consumed exactly once, so populating the seekable stream LRU only
+        // retains clones the direct loader will never ask for again. The D36
+        // pack-directory snapshot is still used by OpenAsync underneath.
+        if (await accessor.OpenAsync(address, true, ct) is not { } streamResult)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (streamResult.Type != ContentKind.Commit)
+            {
+                throw new InvalidDataException(
+                    $"It isn't commit object: {address}");
+            }
+
+            // Read exactly one object. The parser cannot validate a header
+            // split across a partial read, so the length is checked before the
+            // buffer is rented (R-9). int is sufficient for one commit object;
+            // a larger value is rejected rather than overflowed (R-24).
+            var length = streamResult.Stream.Length;
+            if (length < 0 || length > int.MaxValue)
+            {
+                throw new InvalidDataException(
+                    $"Commit object is too large to read: {address}");
+            }
+
+            // The header parser needs a complete header block before it can
+            // decide whether the object is structurally valid. Renting one
+            // pooled buffer is cheaper than the old path's reader decoder and
+            // full message string, and the buffer is returned before the
+            // caller requests the next commit.
+            using var pooled = repository.pool.Take((int)length);
+            byte[] buffer = pooled;
+            // A commit is small (typically a few hundred bytes), but the
+            // stream contract still permits short reads. Loop until the exact
+            // object length is filled; a zero read at this point is a truncated
+            // object, not a valid shorter commit (R-9).
+            var offset = 0;
+            while (offset < pooled.Length)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                // Prefer the repository's ValueTask stream path; it avoids a
+                // Task allocation per small read and is implemented by the
+                // memoized/range streams used for packed and loose objects.
+                var read = streamResult.Stream is IValueTaskStream valueTaskStream
+                    ? await valueTaskStream.ReadValueTaskAsync(
+                        buffer, offset, pooled.Length - offset, ct)
+                    : await streamResult.Stream.ReadAsync(
+                        buffer, offset, pooled.Length - offset, ct);
+
+                if (read == 0)
+                {
+                    // R-9: a short body is not a shorter valid commit. Fail
+                    // instead of letting the parser see a truncated header.
+                    throw new InvalidDataException(
+                        $"Could not read commit object: {address}");
+                }
+
+                offset += read;
+            }
+
+            // Parse only after the whole object is in the pooled buffer. The
+            // returned header owns its own small arrays/strings, so the buffer
+            // can be returned to the pool in the finally block below.
+            return CommitHeaderParser.Parse(
+                address,
+                buffer.AsSpan(0, pooled.Length));
+        }
+        finally
+        {
+            streamResult.Stream.Dispose();
         }
     }
 

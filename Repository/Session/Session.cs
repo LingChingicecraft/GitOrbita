@@ -61,6 +61,19 @@ public interface IRepositorySession : IAsyncDisposable
         CommitOrder order,
         int? maxCount = null,
         CancellationToken ct = default);
+
+    /// <summary>
+    /// 流式读取浏览直读路径所需的提交头字段（不保留完整 message/tree/committer 身份）。
+    /// </summary>
+    /// <remarks>
+    /// 窗口选择和输出顺序与 <see cref="ReadCommitsAsync"/> 相同；区别是每项只包含
+    /// CommitStore 热列需要的字段，且对象 ID 保持 20 字节 ContentAddress（R-1）。
+    /// 缺失提交与边界父提交仍交给上层按 R-17 的 Boundary/Missing 状态判定。
+    /// </remarks>
+    IAsyncEnumerable<CommitHeader> ReadCommitHeadersAsync(
+        CommitOrder order,
+        int? maxCount = null,
+        CancellationToken ct = default);
 }
 
 public sealed record RepoIdentity(string Path, string? HeadBranch, string? HeadAddress);
@@ -182,7 +195,7 @@ public static class RepositorySessions
     }
 }
 
-internal sealed class RepositorySession : IRepositorySession
+internal sealed partial class RepositorySession : IRepositorySession
 {
     private readonly StructuredRepository repository;
 
