@@ -157,6 +157,15 @@ internal static class Program
                 options.RepositoryPath!, session, snapshot, options.Limit, ct);
         }
 
+        if (options.Runs("direct"))
+        {
+            // D37: measure the direct header -> CommitStore path with the
+            // requested limit. It shares the already-open session/snapshot;
+            // no CommitCache or CommitRecord list is involved.
+            report.Direct = await MeasureDirectAsync(
+                session, snapshot, options.Limit, ct);
+        }
+
         if (options.Runs("cache"))
         {
             report.Cache = await MeasureCacheAsync(
@@ -284,6 +293,50 @@ internal static class Program
             afterStore - afterRecords,
             afterProjection - afterStore,
             retainedStore,
+            Process.GetCurrentProcess().PeakWorkingSet64);
+    }
+
+    // ------------------------------------------------------------------
+    // Phase 2b: direct header stream -> CommitStore (D37)
+    // ------------------------------------------------------------------
+
+    private static async Task<DirectMeasurement> MeasureDirectAsync(
+        IRepositorySession session,
+        RepoSnapshot snapshot,
+        int limit,
+        CancellationToken ct)
+    {
+        // Unlike the store phase, this path does not create or retain a list
+        // of CommitRecords. The loader streams CommitHeader through its
+        // temporary compact builder and hands the final columns to CommitStore.
+        Collect();
+        var baseline = ManagedBytes();
+
+        var loadSw = Stopwatch.StartNew();
+        var store = await CommitStoreLoader.LoadAsync(session, snapshot, limit, ct);
+        loadSw.Stop();
+
+        Collect();
+        var afterStore = ManagedBytes();
+
+        var projectionSw = Stopwatch.StartNew();
+        var projection = GraphProjection.Build(store);
+        projectionSw.Stop();
+
+        Collect();
+        var afterProjection = ManagedBytes();
+
+        return new DirectMeasurement(
+            limit,
+            store.Count,
+            store.State.ToString(),
+            store.HasErrors,
+            loadSw.ElapsedMilliseconds,
+            projectionSw.ElapsedMilliseconds,
+            projection.MaxLanes,
+            afterStore - baseline,
+            afterProjection - afterStore,
+            afterProjection - baseline,
             Process.GetCurrentProcess().PeakWorkingSet64);
     }
 
@@ -631,8 +684,8 @@ internal sealed class ProbeOptions
 
         options:
           --repo <path>        repository to measure (read-only)
-          --limit <n>          commit window for session/store/cache phases (default 50000)
-          --phase <name>       all | session | store | cache | graph | track (default all)
+          --limit <n>          commit window for session/store/direct/cache phases (default 50000)
+          --phase <name>       all | session | store | direct | cache | graph | track (default all)
           --clear-cache        delete the probe's own CommitCache directory before cache phase
           --json <path>        write the report as JSON
           --generate <path> <count>   create a synthetic linear repository
@@ -786,6 +839,19 @@ internal sealed record StoreMeasurement(
     long RetainedBytes,
     long PeakWorkingSetBytes);
 
+internal sealed record DirectMeasurement(
+    int RequestedLimit,
+    int Rows,
+    string State,
+    bool HasErrors,
+    long LoadMilliseconds,
+    long ProjectionMilliseconds,
+    int MaxLanes,
+    long StoreBytes,
+    long ProjectionBytes,
+    long RetainedBytes,
+    long PeakWorkingSetBytes);
+
 internal sealed record CacheMeasurement(
     int RequestedLimit,
     int ColdRecords,
@@ -833,6 +899,8 @@ internal sealed class ProbeReport
     public SessionMeasurement? Session { get; set; }
 
     public StoreMeasurement? Store { get; set; }
+
+    public DirectMeasurement? Direct { get; set; }
 
     public CacheMeasurement? Cache { get; set; }
 
@@ -907,6 +975,22 @@ internal sealed class ProbeReport
                 " projectionDeltaMB=" + ToMb(store.ProjectionBytes) +
                 " retainedMB=" + ToMb(store.RetainedBytes) +
                 " peakMB=" + ToMb(store.PeakWorkingSetBytes));
+        }
+
+        if (this.Direct is { } direct)
+        {
+            builder.AppendLine(
+                "DIRECT rows=" + direct.Rows.ToString(CultureInfo.InvariantCulture) +
+                " state=" + direct.State +
+                " errors=" + direct.HasErrors +
+                " loadMs=" + direct.LoadMilliseconds.ToString(CultureInfo.InvariantCulture) +
+                " projectionMs=" + direct.ProjectionMilliseconds.ToString(CultureInfo.InvariantCulture) +
+                " maxLanes=" + direct.MaxLanes.ToString(CultureInfo.InvariantCulture));
+            builder.AppendLine(
+                "DIRECT_MEM storeDeltaMB=" + ToMb(direct.StoreBytes) +
+                " projectionDeltaMB=" + ToMb(direct.ProjectionBytes) +
+                " retainedMB=" + ToMb(direct.RetainedBytes) +
+                " peakMB=" + ToMb(direct.PeakWorkingSetBytes));
         }
 
         if (this.Cache is { } cache)
