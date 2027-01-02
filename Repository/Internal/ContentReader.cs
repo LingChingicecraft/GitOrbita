@@ -12,7 +12,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -53,7 +52,14 @@ internal sealed class ContentReader : IDisposable
     private readonly string contentBasePath;
     private readonly string packedBasePath;
     private readonly AsyncLock locker = new();
-    private readonly Dictionary<string, IndexEntry> indexCache = new();
+    // D36 pack directory snapshot. This field holds the parsed indexes and
+    // loose fanout directories that were visible at the last directory scan.
+    // It is replaced as a whole, never mutated in place, so a reader that
+    // already holds an old snapshot can keep using it while another reader
+    // refreshes the directory (C1). The snapshot is only a cache: a miss or a
+    // missing pack file must refresh it before the caller is allowed to
+    // conclude that an object is absent (R-17).
+    private PackDirectorySnapshot? packSnapshot;
     private readonly LinkedList<StreamCacheHolder> streamLRUCache = new();
     private readonly Timer streamLRUCacheExhaustTimer;
 #if DEBUG
@@ -87,7 +93,7 @@ internal sealed class ContentReader : IDisposable
     {
         using var _ = this.locker.Lock();
 
-        this.indexCache.Clear();
+        this.packSnapshot = null;
 
         lock (this.streamLRUCache)
         {
@@ -194,43 +200,43 @@ internal sealed class ContentReader : IDisposable
 
     //////////////////////////////////////////////////////////////////////////
 
-    private sealed class IndexEntry
+    // Returns the current pack directory snapshot. On the first call, and after
+    // a caller-detected miss, this scans the directory and parses every *.idx.
+    // The whole snapshot is replaced while holding the existing reader lock, so
+    // concurrent readers either observe the old complete snapshot or the new
+    // complete snapshot, never a half-updated index list (C1).
+    private async Task<PackDirectorySnapshot> GetOrRefreshPackSnapshotAsync(
+        bool refresh, CancellationToken ct)
     {
-        public readonly string BaseFileName;
-        public readonly Dictionary<ContentAddress, PackIndexEntry> Entries;
-
-        public IndexEntry(
-            string baseFileName, Dictionary<ContentAddress, PackIndexEntry> entries)
+        // The fast path does not take the lock: an immutable snapshot reference
+        // is safe to read concurrently. This is the common case during a commit
+        // walk, where thousands of lookups must not serialize on a lock.
+        if (!refresh && this.packSnapshot is { } cached)
         {
-            this.BaseFileName = baseFileName;
-            this.Entries = entries;
+            return cached;
         }
-    }
 
-    private async Task<IndexEntry> GetOrCacheIndexEntryAsync(
-        string indexFileRelativePath, CancellationToken ct)
-    {
         using var _ = await this.locker.LockAsync(ct);
 
-        if (this.indexCache.TryGetValue(indexFileRelativePath, out var cachedEntry))
+        // Double-check after acquiring the lock. Another reader may have
+        // refreshed while this one was waiting; reusing that snapshot avoids a
+        // second directory scan. The refresh flag still forces one rescan even
+        // if another reader refreshed earlier, because the caller is retrying
+        // after a miss and needs a view newer than its own failed attempt.
+        if (!refresh && this.packSnapshot is { } raced)
         {
-            return cachedEntry;
+            return raced;
         }
 
-        var dict = await IndexReader.ReadIndexAsync(
-            this.fileSystem.Combine(this.packedBasePath, indexFileRelativePath),
+        var snapshot = await PackDirectorySnapshot.ReadAsync(
             this.fileSystem,
             this.pool,
+            this.contentBasePath,
+            this.packedBasePath,
             ct);
-        cachedEntry = new(
-            this.fileSystem.Combine(
-                this.fileSystem.GetDirectoryPath(indexFileRelativePath),
-                Path.GetFileNameWithoutExtension(indexFileRelativePath)),
-            dict);
 
-        this.indexCache[indexFileRelativePath] = cachedEntry;
-
-        return cachedEntry;
+        this.packSnapshot = snapshot;
+        return snapshot;
     }
 
     //////////////////////////////////////////////////////////////////////////
@@ -600,43 +606,84 @@ internal sealed class ContentReader : IDisposable
         }
     }
 
-    private async ValueTask<ContentStream?> OpenFromPackedAsync(
-        ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
+    // Opens one object using the directory snapshot. A null return means "not
+    // found in this snapshot"; OpenAsync then refreshes the snapshot once and
+    // retries. A missing pack file is also a null return on the first pass, but
+    // on the retry pass it becomes the same structural error the old reader
+    // raised when an index pointed at no pack (R-9/R-17). Other I/O errors are
+    // not swallowed: they propagate unchanged.
+    private async ValueTask<ContentStream?> TryOpenFromSnapshotAsync(
+        ContentAddress ContentAddress,
+        bool disableCaching,
+        PackDirectorySnapshot snapshot,
+        bool isRetry,
+        CancellationToken ct)
     {
-        // Git can use any matching pack/index basename, not only the default pack-* prefix.
-        var files = await this.fileSystem.GetFilesAsync(this.packedBasePath, "*.idx", ct);
-        var entries = await this.concurrentScope.WhenAll(ct,
-            files.Select(indexFilePath =>
-                this.GetOrCacheIndexEntryAsync(indexFilePath.Substring(this.packedBasePath.Length + 1), ct)));
+        var contentPath = this.fileSystem.Combine(
+            this.contentBasePath,
+            BitConverter.ToString(ContentAddress.HashCode, 0, 1).ToLowerInvariant(),
+            BitConverter.ToString(ContentAddress.HashCode, 1).Replace("-", string.Empty).ToLowerInvariant());
 
-        if (entries.Select(indexEntry =>
-            indexEntry.Entries.TryGetValue(ContentAddress, out var packEntry) ?
-            new { indexEntry.BaseFileName, PackIndexEntry = packEntry } : null).
-            FirstOrDefault(entry => entry != null) is not { } entry)
+        // The snapshot lists which two-hex fanout directories exist. An absent
+        // directory means no loose object can live there, so the per-object
+        // existence check is skipped. A present directory still checks the
+        // exact file below; it may contain other addresses.
+        var fanout = BitConverter.ToString(
+            ContentAddress.HashCode, 0, 1).ToLowerInvariant();
+        if (snapshot.HasLooseDirectory(fanout) &&
+            await this.fileSystem.IsFileExistsAsync(contentPath, ct))
         {
+            // Loose objects keep precedence over packed ones, as before. The
+            // snapshot only removes the existence check when the whole fanout
+            // directory was absent; a present directory still checks the exact
+            // file because it can contain other addresses.
+            return await this.OpenLooseContentAsync(contentPath, ContentAddress, ct);
+        }
+
+        if (!snapshot.TryFind(
+            ContentAddress, out var pack, out var packEntry))
+        {
+            // Not in any index of this snapshot. On the first pass the caller
+            // refreshes the directory; on the retry pass the object is absent.
             return null;
         }
 
-        var packedFilePath = this.fileSystem.Combine(
-            this.packedBasePath,
-            entry.BaseFileName + ".pack");
-
-        void Throw(int step) =>
+        if (packEntry.Offset > long.MaxValue)
+        {
             throw new InvalidDataException(
-                $"Could not parse the object. ContentAddress={ContentAddress}, File={packedFilePath}, Step={step}");
-
-        if (entry.PackIndexEntry.Offset > long.MaxValue)
-        {
-            Throw(1);
+                $"Could not parse the object. ContentAddress={ContentAddress}, File={pack.PackedFilePath}, Step=1");
         }
 
-        if (!await this.fileSystem.IsFileExistsAsync(packedFilePath, ct))
+        if (!pack.PackFileExists)
         {
-            Throw(2);
+            if (isRetry)
+            {
+                // The refreshed snapshot still names this pack, but the pack
+                // file does not exist. That is a structural inconsistency, not
+                // a missing object, so it must not be reported as a clean miss.
+                throw new InvalidDataException(
+                    $"Could not parse the object. ContentAddress={ContentAddress}, File={pack.PackedFilePath}, Step=2");
+            }
+            return null;
         }
 
-        return await this.OpenFromPackedFileAsync(
-            packedFilePath, entry.PackIndexEntry.Offset, disableCaching, ct);
+        try
+        {
+            return await this.OpenFromPackedFileAsync(
+                pack.PackedFilePath, packEntry.Offset, disableCaching, ct);
+        }
+        catch (FileNotFoundException)
+        {
+            // The pack existed during the scan but disappeared before it could
+            // be opened (an external gc/repack). Refresh once before deciding
+            // the object is gone; never return stale "not found" (C1/R-17).
+            if (isRetry)
+            {
+                throw new InvalidDataException(
+                    $"Could not parse the object. ContentAddress={ContentAddress}, File={pack.PackedFilePath}, Step=2");
+            }
+            return null;
+        }
     }
 
     //////////////////////////////////////////////////////////////////////////
@@ -644,18 +691,26 @@ internal sealed class ContentReader : IDisposable
     public async ValueTask<ContentStream?> OpenAsync(
         ContentAddress ContentAddress, bool disableCaching, CancellationToken ct)
     {
-        var contentPath = this.fileSystem.Combine(
-            this.contentBasePath,
-            BitConverter.ToString(ContentAddress.HashCode, 0, 1).ToLowerInvariant(),
-            BitConverter.ToString(ContentAddress.HashCode, 1).Replace("-", string.Empty).ToLowerInvariant());
+        // Fast path: use the immutable directory snapshot for both the loose
+        // fanout check and the pack index lookup. No directory enumeration or
+        // pack-file existence check happens here on a hit.
+        var snapshot = await this.GetOrRefreshPackSnapshotAsync(
+            refresh: false, ct);
 
-        if (await this.fileSystem.IsFileExistsAsync(contentPath, ct))
+        if (await this.TryOpenFromSnapshotAsync(
+            ContentAddress, disableCaching, snapshot, false, ct) is { } stream)
         {
-            return await this.OpenLooseContentAsync(contentPath, ContentAddress, ct);
+            return stream;
         }
-        else
-        {
-            return await this.OpenFromPackedAsync(ContentAddress, disableCaching, ct);
-        }
+
+        // One refresh per miss. This bounds the extra directory scans for a
+        // genuinely absent object to one and is the only place a long-lived
+        // reader is allowed to notice an external repack (C1). The refreshed
+        // view is then retried for both loose and packed objects.
+        var refreshed = await this.GetOrRefreshPackSnapshotAsync(
+            refresh: true, ct);
+
+        return await this.TryOpenFromSnapshotAsync(
+            ContentAddress, disableCaching, refreshed, true, ct);
     }
 }
