@@ -38,45 +38,43 @@ namespace GitOrbita.Desktop.History;
 //    contains the rows that were appended, but HasErrors tells readers not to
 //    treat the window as complete.
 //
-// The v0 loader intentionally uses CommitCache as its source. That keeps the
-// existing 50k cache and prewarm behavior intact while the retained storage is
-// being replaced. A later loader can parse commit objects directly into these
-// same columns; it must keep the parent-after-child invariant and the five
-// edge states unchanged.
+// D37 replaces the source for the product browse path: LoadAsync now consumes
+// the direct CommitHeader stream implemented in CommitDirectStoreLoader. The
+// four-phase record implementation below is retained as LoadFromRecords for
+// tests and parity checks; it is no longer called by CommitGraphBuilder or
+// TrackBuilder. CommitCache remains in use for other consumers (star map,
+// command checkup, diagnostics, prewarm), so both source paths must keep the
+// same parent-after-child invariant and the same five parent-edge states.
 
 /// <summary>
-/// Builds a CommitStore from the current commit source.
+/// Builds a CommitStore from the browse commit source.
 ///
-/// v0 deliberately reuses CommitCache as the source so the existing cache and
-/// prewarm behavior stay unchanged. The store itself is still a column store:
-/// CommitRecord objects are only temporary during this load and are not kept
-/// in the store after the window has been materialized.
+/// LoadAsync uses the direct CommitHeader stream, without a CommitRecord list
+/// or CommitCache JSON. LoadFromRecords is the retained record-based path used
+/// by tests and parity checks. Both produce the same column contract and Kahn
+/// row order; the direct path never retains one object per commit.
 /// </summary>
 public static class CommitStoreLoader
 {
     /// <summary>
-    /// Loads one browse window through the existing commit cache and returns a
-    /// consistent CommitStore. Background append is not part of v0.
+    /// Loads one browse window through the direct commit-header stream and
+    /// returns a consistent CommitStore. Background append is not part of v0.
     /// </summary>
-    public static async Task<CommitStore> LoadAsync(
-        string repositoryPath,
+    // The direct loader no longer needs a repository path or CommitCache: the
+    // session already owns the opened repository and the header stream carries
+    // only the fields the store needs. Keeping the old path parameter would
+    // imply a cache fallback that this path intentionally does not have.
+    public static Task<CommitStore> LoadAsync(
         IRepositorySession session,
         RepoSnapshot snapshot,
         int maxCount,
-        CancellationToken ct)
-    {
-        var records = await CommitCache.ReadAsync(
-            repositoryPath, session, snapshot, maxCount, ct).ConfigureAwait(false);
-
-        // The cache returns a list, but only this method sees that list. The
-        // retained result is the column store created below.
-        return LoadFromRecords(records, snapshot, maxCount, ct);
-    }
+        CancellationToken ct) =>
+        CommitDirectStoreLoader.LoadAsync(session, snapshot, maxCount, ct);
 
     /// <summary>
-    /// Pure build path used by tests and by LoadAsync. The input list is the
-    /// current time-descending window; this method applies the topological
-    /// order required by the commit-graph contract.
+    /// Pure record-based build path retained for tests and parity checks. The
+    /// input list is the current time-descending window; this method applies the
+    /// topological order required by the commit-graph contract.
     /// </summary>
     public static CommitStore LoadFromRecords(
         IReadOnlyList<CommitRecord> records,

@@ -122,8 +122,11 @@ public static class TrackBuilder
 
         await using var session = opened.Session!;
         var snapshot = await session.ReadSnapshotAsync(ct);
+        // D37: the track view shares the same direct browse loader as the flow
+        // graph. It receives a CommitStore built from CommitHeader, never a
+        // CommitCache list; the existing Kahn row order is preserved.
         var commitStore = store ?? await CommitStoreLoader.LoadAsync(
-            repositoryPath, session, snapshot, SharedLimits.BrowseWindowCommits, ct);
+            session, snapshot, SharedLimits.BrowseWindowCommits, ct);
         var commitBySha = new Dictionary<string, TrackCommit?>(StringComparer.OrdinalIgnoreCase);
         var headName = snapshot.HeadBranch;
 

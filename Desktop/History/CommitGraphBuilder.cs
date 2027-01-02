@@ -281,12 +281,12 @@ public static class CommitGraphBuilder
         await using var session = opened.Session!;
         var snapshot = await session.ReadSnapshotAsync(ct);
 
-        // v0 uses the existing commit cache as the source. The retained result
-        // is CommitStore, not the cached CommitRecord list. The loader applies
-        // the browse window and the parent-after-child topological order; this
-        // builder only constructs the derived lane projection afterwards.
+        // D37: the browse window comes from the lean repository header stream.
+        // The retained result is CommitStore; no CommitCache JSON or list of
+        // CommitRecords is created on this path. The loader keeps the existing
+        // window and Kahn row order; this builder only constructs the derived
+        // lane projection afterwards.
         var store = await CommitStoreLoader.LoadAsync(
-            repositoryPath,
             session,
             snapshot,
             SharedLimits.BrowseWindowCommits,
